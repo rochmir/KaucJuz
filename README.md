@@ -2,7 +2,7 @@
 
 Aplikacja mobilna (Android) do przechowywania bonów kaucyjnych i zarządzania nimi.
 
-> **Status:** projekt na etapie koncepcji i planowania. Kod aplikacji jeszcze nie powstał – repozytorium zawiera dokumenty planistyczne, prezentację wstępną i makiety ekranów.
+> **Status:** zrealizowane kamienie milowe M0 (zespół i pomysł) i M1 (problem i produkt). Kod aplikacji jeszcze nie powstał – repozytorium zawiera dokumenty planistyczne, prezentacje i makiety ekranów.
 
 ## O projekcie
 
@@ -37,33 +37,42 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
 .
 ├── koncept.md                  # koncepcja aplikacji
 ├── plan_projektu.md            # plan projektu, role, milestone'y
-├── prezentacja1/               # (pusty)
-└── prezentacja_wstepna/        # prezentacja wstępna i makiety
-    ├── prezentacja.tex         # prezentacja w Beamer (LaTeX)
-    ├── prezentacja.pdf         # skompilowana prezentacja
-    ├── typst/                  # wersja w Typst (prezentacja.typ, slajd1-3.typ,
-    │                           #   theme.typ, fonts/, prezentacja.pdf)
-    ├── ekrany/                 # makiety ekranów w HTML (01_logowanie ... 08_przypomnienia),
-    │   │                       #   style.css, codes.js
-    │   └── png/                # wyrenderowane makiety (PNG)
-    └── render_ekrany.sh        # skrypt renderujący makiety HTML do PNG
+└── Prezentacje/
+    ├── prezentacja_wstepna/    # prezentacja wstępna i makiety
+    │   ├── prezentacja.tex     # prezentacja w Beamer (LaTeX)
+    │   ├── prezentacja.pdf     # skompilowana prezentacja
+    │   ├── typst/              # wersja w Typst (prezentacja.typ, slajd1-3.typ,
+    │   │                       #   theme.typ, fonts/, prezentacja.pdf)
+    │   ├── ekrany/             # makiety ekranów w HTML (01_logowanie ... 08_przypomnienia),
+    │   │   │                   #   style.css, codes.js
+    │   │   └── png/            # wyrenderowane makiety (PNG)
+    │   └── render_ekrany.sh    # skrypt renderujący makiety HTML do PNG
+    └── prezentacja1/           # prezentacja kamieni milowych M0–M1 (Typst)
+        ├── prezentacja.typ     # plik główny, slajd1-3.typ, theme.typ
+        └── prezentacja.pdf     # skompilowana prezentacja
 ```
 
-## Jak zbudować prezentację i makiety
+## Jak zbudować prezentacje i makiety
 
-Prezentacja (LaTeX/Beamer), w katalogu `prezentacja_wstepna/`:
+Prezentacja wstępna (LaTeX/Beamer), w katalogu `Prezentacje/prezentacja_wstepna/`:
 
 ```bash
 latexmk -pdf prezentacja.tex
 ```
 
-Prezentacja (Typst), w katalogu `prezentacja_wstepna/typst/`:
+Prezentacja wstępna (Typst), w katalogu `Prezentacje/prezentacja_wstepna/typst/`:
 
 ```bash
-typst compile prezentacja.typ
+typst compile --root .. --font-path fonts prezentacja.typ prezentacja.pdf
 ```
 
-Makiety ekranów (HTML -> PNG), z Git Bash, w katalogu `prezentacja_wstepna/`. Wymaga zainstalowanego Google Chrome (domyślna ścieżka: `/c/Program Files/Google/Chrome/Application/chrome.exe`); inną ścieżkę wskaż zmienną `CHROME`:
+Prezentacja M0–M1 (Typst), w katalogu `Prezentacje/prezentacja1/` (korzysta z makiet i fontów prezentacji wstępnej):
+
+```bash
+typst compile --root .. --font-path ../prezentacja_wstepna/typst/fonts prezentacja.typ prezentacja.pdf
+```
+
+Makiety ekranów (HTML -> PNG), z Git Bash, w katalogu `Prezentacje/prezentacja_wstepna/`. Wymaga zainstalowanego Google Chrome (domyślna ścieżka: `/c/Program Files/Google/Chrome/Application/chrome.exe`); inną ścieżkę wskaż zmienną `CHROME`:
 
 ```bash
 bash render_ekrany.sh
@@ -71,7 +80,7 @@ bash render_ekrany.sh
 CHROME="/c/sciezka/do/chrome.exe" bash render_ekrany.sh
 ```
 
-Wyniki trafiają do `prezentacja_wstepna/ekrany/png/`.
+Wyniki trafiają do `Prezentacje/prezentacja_wstepna/ekrany/png/`.
 
 ## Zespół
 
@@ -81,8 +90,8 @@ Wyniki trafiają do `prezentacja_wstepna/ekrany/png/`.
 | Kajtek | Architektura + dane |
 | Eryk | AI/ML + hardware + QA |
 
-**Opiekun:** inż. Dominik Ciura
-**Kurs:** Aplikacje mobilne, TIN, semestr 5, Politechnika Wrocławska
+- **Opiekun:** inż. Dominik Ciura
+- **Kurs:** Aplikacje mobilne, TIN, semestr 5, Politechnika Wrocławska
 
 ## Workflow
 
