@@ -1,0 +1,62 @@
+# --- System operacyjny / OneDrive ---
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store
+~$*
+*.tmp
+
+# --- Edytory / IDE ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.iml
+*.swp
+
+# --- LaTeX (pliki pomocnicze; PDF-y i PNG zostają w repo jako rezultaty) ---
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.out
+*.toc
+*.vrb
+*.bbl
+*.blg
+*.xdv
+build.log
+
+# --- Android / Gradle (na przyszłość) ---
+.gradle/
+build/
+*/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# --- Sekrety i klucze ---
+*.jks
+*.keystore
+key.properties
+keystore.properties
+secrets.properties
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+!.env.example
+
+# --- Inne ---
+node_modules/
+__pycache__/
+*.pyc

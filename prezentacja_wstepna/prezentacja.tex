@@ -1,0 +1,622 @@
+% Kaucjusz – prezentacja wstępna projektu
+% Kompilacja: pdflatex prezentacja.tex (dwukrotnie) lub latexmk -pdf prezentacja.tex
+% Ekrany: ekrany/*.html (HTML + CSS) -> ekrany/png/*.png (skrypt render_ekrany.sh)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds,shadows}
+\usepackage[normalem]{ulem}
+
+\graphicspath{{ekrany/png/}}
+
+% ---------- kolory ----------
+\definecolor{kGreen}{HTML}{1B8A5A}
+\definecolor{kDark}{HTML}{0F3D2E}
+\definecolor{kLight}{HTML}{E6F4EC}
+\definecolor{kAccent}{HTML}{F2B705}
+\definecolor{kRed}{HTML}{D64545}
+\definecolor{kGrey}{HTML}{6B7680}
+\definecolor{kBg}{HTML}{F6F8F7}
+\definecolor{kViolet}{HTML}{5B3CC4}
+
+% ---------- wygląd ----------
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=kDark}
+\setbeamercolor{structure}{fg=kGreen}
+\setbeamercolor{frametitle}{fg=kDark}
+\setbeamercolor{alerted text}{fg=kGreen}
+\setbeamercolor{block title}{bg=kGreen,fg=white}
+\setbeamercolor{block body}{bg=kLight,fg=kDark}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamerfont{block title}{series=\bfseries}
+\setbeamertemplate{blocks}[rounded]
+\setbeamertemplate{itemize item}{\color{kGreen}\raisebox{.15ex}{\small$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\color{kAccent}\raisebox{.2ex}{\scriptsize$\bullet$}}
+
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vspace*{.5em}%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=1.1em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle%
+    \ifx\insertframesubtitle\@empty\else\\[-.1em]{\normalsize\color{kGrey}\mdseries\insertframesubtitle}\fi%
+  \end{beamercolorbox}%
+  \vspace*{-.4em}%
+  \hspace*{1.1em}{\color{kAccent}\rule{2.2em}{2.5pt}}%
+}
+\makeatother
+
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{%
+    \hspace*{1.1em}{\scriptsize\color{kGrey}\textbf{\color{kGreen}Kaucjusz} \,·\, prezentacja wstępna}\hfill
+    {\scriptsize\color{kGrey}\insertframenumber/\inserttotalframenumber}\hspace*{1.1em}}%
+  \vspace*{.6em}}
+
+% ---------- pomocnicze ----------
+\newcommand{\ekran}[2][0.79\textheight]{\includegraphics[height=#1]{#2}}
+\newcommand{\etykieta}[2][kGreen]{\tikz[baseline=(t.base)]\node[fill=#1!15,text=#1!80!black,rounded corners=3pt,inner sep=2.5pt,font=\scriptsize\bfseries](t){#2};}
+
+\tikzset{
+  box/.style={draw=kGreen,fill=kLight,rounded corners=6pt,align=center,font=\small,minimum height=1.1cm,inner sep=5pt,text=kDark},
+  darkbox/.style={fill=kDark,text=white,rounded corners=6pt,align=center,font=\small,minimum height=1.1cm,inner sep=5pt},
+  aibox/.style={draw=kViolet,fill=kViolet!10,rounded corners=6pt,align=center,font=\small,minimum height=1.1cm,inner sep=5pt,text=kViolet!70!black},
+  yellowbox/.style={fill=kAccent,text=kDark,rounded corners=6pt,align=center,font=\small\bfseries,minimum height=1.1cm,inner sep=5pt},
+  arr/.style={-{Stealth[length=2.6mm]},thick,draw=kGrey},
+  lbl/.style={font=\scriptsize,text=kGrey,align=center},
+}
+
+% kafelek funkcji
+\newcommand{\feature}[3]{%
+  \begin{tikzpicture}
+    \node[fill=kBg,rounded corners=8pt,minimum width=3.35cm,minimum height=2.35cm,inner sep=0](bg){};
+    \node[circle,fill=#1,minimum size=.7cm,font=\bfseries\color{white}] at ($(bg.north west)+(.55,-.5)$){\small#2};
+    \node[anchor=north west,text width=3.0cm,inner sep=0,font={\footnotesize\hyphenpenalty=10000\exhyphenpenalty=10000},align=left] at ($(bg.north west)+(.2,-1.0)$){#3};
+  \end{tikzpicture}}
+
+\title{Kaucjusz}
+\subtitle{Aplikacja do przechowywania bonów kaucyjnych i zarządzania nimi}
+\date{Październik 2026}
+
+\begin{document}
+
+% =====================================================================
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[kDark] (current page.south west) rectangle (current page.north east);
+    \fill[kGreen] (current page.north west) -- ($(current page.north west)+(9.5,0)$) -- ($(current page.south west)+(5.5,0)$) -- (current page.south west) -- cycle;
+    \node[fill=kAccent,rounded corners=14pt,minimum size=2.3cm,font=\fontsize{48}{48}\selectfont\bfseries\color{kDark}] (logo) at ($(current page.west)+(2.9,.9)$) {K};
+    \node[anchor=west,text=white,font=\fontsize{40}{40}\selectfont\bfseries] (t) at ($(logo.east)+(.6,.35)$) {Kaucjusz};
+    \node[anchor=north west,text=white,font=\large,text width=8cm] at ($(t.south west)+(0,-.15)$) {Wszystkie bony kaucyjne\\w jednym miejscu};
+    \node[anchor=south west,text=white!80,font=\small,text width=9cm] at ($(current page.south west)+(1.3,1.0)$) {Prezentacja wstępna projektu\\planowane funkcjonalności i makiety ekranów\\[.4em]\textcolor{kAccent}{Październik 2026}};
+    \node[anchor=east] at ($(current page.east)+(-.9,0)$) {\includegraphics[height=8.0cm]{02_portfel.png}};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% =====================================================================
+\begin{frame}{Plan prezentacji}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{enumerate}
+        \setlength{\itemsep}{.6em}
+        \item Problem i grupa docelowa
+        \item Pomysł na rozwiązanie
+        \item Planowane funkcjonalności
+        \item Makiety ekranów aplikacji
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{4}
+        \setlength{\itemsep}{.6em}
+        \item Architektura i dane
+        \item Gdzie wykorzystamy AI
+        \item Plan realizacji i ryzyka
+        \item Dalszy rozwój
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Problem}
+\begin{frame}{Problem}{Papierowe bony kaucyjne są niewygodne}
+  \begin{columns}[c]
+    \begin{column}{.56\textwidth}
+      \small
+      Po oddaniu butelek i puszek do automatu dostajemy \textbf{papierowy bon}, który:
+      \vspace{.2em}
+      \begin{itemize}
+        \setlength{\itemsep}{.15em}
+        \item łatwo \textbf{zgubić} lub wyrzucić razem z paragonami,
+        \item szybko się \textbf{niszczy} -- papier termiczny blaknie,
+        \item ma \textbf{termin ważności}, o którym łatwo zapomnieć,
+        \item jest ważny tylko w \textbf{konkretnej sieci sklepów},
+        \item trudno go \textbf{przekazać} innej osobie (np. domownikowi).
+      \end{itemize}
+      \vspace{.3em}
+      \begin{block}{Efekt}
+        Pieniądze z kaucji przepadają, a użytkownik nie wie, ile bonów i na jaką kwotę ma przy sobie.
+      \end{block}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \foreach \r/\x/\y/\c in {-12/0/0/white, 7/.5/-.2/white, -3/.25/-.1/white}{
+          \node[draw=kGrey!50,fill=\c,rotate=\r,minimum width=2.3cm,minimum height=3.6cm,drop shadow={opacity=.15}] at (\x,\y) {};
+        }
+        \node[rotate=-3,font=\ttfamily\scriptsize,align=left,text=kGrey] at (.25,.2) {BON KAUCYJNY\\----------\\RAZEM: 2,50\\Ważny do:\\\textcolor{kRed}{\sout{31.12.2025}}};
+        \node[rotate=-3,fill=kRed,text=white,font=\scriptsize\bfseries,rounded corners=2pt] at (.4,-1.1) {PRZETERMINOWANY};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Grupa docelowa}
+  \centering
+  \Large Wszyscy użytkownicy \textbf{systemu kaucyjnego} w Polsce
+  \vspace{1.2em}
+
+  \normalsize
+  \begin{columns}[T]
+    \begin{column}{.3\textwidth}\centering
+      \tikz\node[circle,fill=kGreen,minimum size=1.2cm,text=white,font=\large\bfseries]{1};\\[.4em]
+      \textbf{Gospodarstwa domowe}\\[.2em]
+      \small regularnie oddają opakowania, zbierają wiele bonów do różnych sklepów
+    \end{column}
+    \begin{column}{.3\textwidth}\centering
+      \tikz\node[circle,fill=kAccent,minimum size=1.2cm,text=kDark,font=\large\bfseries]{2};\\[.4em]
+      \textbf{Okazjonalni użytkownicy}\\[.2em]
+      \small mają pojedyncze bony i najczęściej o nich zapominają
+    \end{column}
+    \begin{column}{.3\textwidth}\centering
+      \tikz\node[circle,fill=kDark,minimum size=1.2cm,text=white,font=\large\bfseries]{3};\\[.4em]
+      \textbf{Rodziny i współlokatorzy}\\[.2em]
+      \small chcą przekazywać bony osobie, która akurat robi zakupy
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Rozwiązanie}
+\begin{frame}{Rozwiązanie: aplikacja \textcolor{kGreen}{Kaucjusz}}{Cyfrowy portfel na bony kaucyjne}
+  \begin{columns}[c]
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.55em}
+        \item \textbf{Zeskanuj} bon zaraz po wyjściu z automatu -- papier można wyrzucić.
+        \item Wszystkie bony \textbf{w jednym miejscu}, posortowane wg sieci i daty ważności.
+        \item Przy kasie pokaż \textbf{kod kreskowy lub QR} prosto z telefonu.
+        \item Aplikacja \textbf{przypomni}, zanim bon straci ważność.
+        \item \textbf{Udostępnij} bon lub grupę bonów linkiem -- odbiorca nie potrzebuje konta.
+        \item Zawsze wiesz, \textbf{ile pieniędzy} masz w bonach.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering\ekran[.8\textheight]{04_bon.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Funkcjonalności}
+\begin{frame}{Planowane funkcjonalności}{Zakres podstawowy (MVP)}
+  \centering
+  \vspace{.2cm}
+  \feature{kGreen}{1}{\textbf{Skanowanie bonów}\\kod + odczyt danych z bonu}\hfill%
+  \feature{kGreen}{2}{\textbf{Sortowanie i filtry}\\wg sieci sklepów i daty ważności}\hfill%
+  \feature{kGreen}{3}{\textbf{Kod kreskowy / QR}\\wyświetlanie bonu przy kasie}\hfill%
+  \feature{kGreen}{4}{\textbf{Przypomnienia}\\o kończącej się ważności}
+
+  \vspace{.3cm}
+  \feature{kAccent}{5}{\textbf{Zestawienie kwot}\\aktywne, wykorzystane, przeterminowane}\hfill%
+  \feature{kAccent}{6}{\textbf{Konta użytkowników}\\rejestracja i logowanie}\hfill%
+  \feature{kAccent}{7}{\textbf{Zdalna baza danych}\\serwer za tunelem Cloudflare}\hfill%
+  \feature{kAccent}{8}{\textbf{Udostępnianie}\\link do bonu lub grupy, bez logowania}
+\end{frame}
+
+% =====================================================================
+\section{Ekrany}
+\begin{frame}{Konta użytkowników}{Ekran logowania}
+  \begin{columns}[c]
+    \begin{column}{.36\textwidth}
+      \centering\ekran{01_logowanie.png}
+    \end{column}
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.6em}
+        \item Rejestracja i logowanie e-mailem i hasłem.
+        \item Opcjonalnie logowanie przez Google / Apple.
+        \item Konto wiąże bony z użytkownikiem -- dane są \textbf{bezpieczne na serwerze} i dostępne na każdym urządzeniu.
+        \item Reset hasła przez e-mail.
+      \end{itemize}
+      \vspace{.8em}
+      \begin{block}{Dlaczego konto?}
+        Bez konta nie da się zsynchronizować bonów między urządzeniami ani bezpiecznie ich udostępniać.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Portfel bonów}{Ekran główny: lista, sortowanie, filtrowanie}
+  \begin{columns}[c]
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.55em}
+        \item Na górze \textbf{suma aktywnych bonów} oraz liczniki: aktywne, wygasające w ciągu 7 dni, wykorzystane.
+        \item \textbf{Filtry} wg sieci sklepów (Lidl, Biedronka, Żabka, \ldots).
+        \item \textbf{Sortowanie} wg daty ważności -- najpilniejsze bony na górze.
+        \item Kolorowe etykiety: \etykieta[kRed]{Wygasa jutro} \etykieta[kAccent]{Za 4 dni} \etykieta{Za 3 tyg.}
+        \item Duży przycisk \textbf{„+”} -- szybkie dodanie nowego bonu.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering\ekran{02_portfel.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Skanowanie bonów}{Od zdjęcia do zapisanego bonu w kilka sekund}
+  \begin{columns}[c]
+    \begin{column}{.36\textwidth}
+      \centering\ekran{03_skanowanie.png}
+    \end{column}
+    \begin{column}{.62\textwidth}
+      \centering
+      \begin{tikzpicture}[node distance=.35cm and .55cm,
+          every node/.append style={minimum height=.9cm,minimum width=2.3cm}]
+        \node[darkbox] (cam) {Aparat\\[-.2em]\scriptsize zdjęcie bonu};
+        \node[box,above right=-.1cm and .55cm of cam] (bar) {Dekoder kodu\\[-.2em]\scriptsize ML Kit / ZXing};
+        \node[box,below right=-.1cm and .55cm of cam] (ocr) {OCR tekstu\\[-.2em]\scriptsize ML Kit / Tesseract};
+        \node[aibox,right=of ocr] (llm) {Mały LLM\\[-.2em]\scriptsize tekst $\rightarrow$ JSON};
+        \node[yellowbox,right=of bar] (form) {Formularz\\[-.2em]\scriptsize\mdseries do sprawdzenia};
+        \draw[arr] (cam) -- (bar);
+        \draw[arr] (cam) -- (ocr);
+        \draw[arr] (ocr) -- (llm);
+        \draw[arr] (llm) -- (form);
+        \draw[arr] (bar) -- (form);
+      \end{tikzpicture}
+
+      \raggedright
+      \vspace{.4em}
+      \footnotesize
+      \begin{itemize}
+        \setlength{\itemsep}{.2em}
+        \item Kod kreskowy/QR odczytuje zwykła biblioteka -- bez AI.
+        \item Z tekstu bonu wyciągamy: \textbf{sieć, kwotę, datę wydania i termin ważności}.
+        \item Wynik w ustalonym schemacie JSON $\Rightarrow$ łatwa walidacja.
+        \item Gdy model nie jest pewny -- użytkownik poprawia pola ręcznie.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Wyświetlanie bonu przy kasie}{Kod kreskowy lub QR}
+  \begin{columns}[c]
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.55em}
+        \item Bon wyświetlany jako \textbf{kod kreskowy} (jak na papierze) lub \textbf{kod QR} -- przełącznik jednym dotknięciem.
+        \item Automatyczne \textbf{rozjaśnienie ekranu}, żeby skaner przy kasie odczytał kod bez problemu.
+        \item Szczegóły bonu: status, data wydania, automat, ustawione przypomnienie.
+        \item \textbf{Gest przesunięcia} oznacza bon jako wykorzystany -- bez szukania przycisków przy kasie.
+        \item Szybkie przejście do udostępniania.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering\ekran{04_bon.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Przypomnienia o ważności}{Powiadomienia push}
+  \begin{columns}[c]
+    \begin{column}{.36\textwidth}
+      \centering\ekran{08_przypomnienia.png}
+    \end{column}
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.55em}
+        \item Powiadomienie \textbf{X dni przed końcem ważności} -- termin ustawiany przez użytkownika.
+        \item Bony \textbf{grupowane} w jeden komunikat zamiast wielu osobnych:
+        \begin{itemize}
+          \item[] \textit{„Masz 3 bony do Żabki na 4,50~zł -- 2 z nich tracą ważność w piątek.”}
+        \end{itemize}
+        \item Akcje z poziomu powiadomienia: \textbf{Pokaż bony}, \textbf{Przypomnij jutro}.
+        \item Pomysł na rozwinięcie: widżet z sumą aktywnych bonów oraz powiadomienie w pobliżu sklepu danej sieci.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Zestawienie kwot}{Ile mam pieniędzy w bonach?}
+  \begin{columns}[c]
+    \begin{column}{.6\textwidth}
+      Podsumowanie wartości bonów w podziale na:
+      \vspace{.4em}
+
+      \footnotesize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Kategoria} & \textbf{Znaczenie} & \textbf{Przykład} \\
+        \midrule
+        \textcolor{kDark}{\textbf{Wszystkie}} & suma wszystkich bonów & 97,50 zł \\
+        \textcolor{kGreen}{\textbf{Aktywne}} & do wykorzystania & 23,50 zł \\
+        \textcolor{kAccent!80!black}{\textbf{Wykorzystane}} & zrealizowane w sklepie & 63,50 zł \\
+        \textcolor{kRed}{\textbf{Przeterminowane}} & utracone pieniądze & 10,50 zł \\
+        \bottomrule
+      \end{tabular}
+      \normalsize
+      \vspace{.8em}
+      \begin{itemize}
+        \setlength{\itemsep}{.4em}
+        \item Wykres miesięczny -- ile oddajemy w kaucjach.
+        \item Eko-statystyki: liczba opakowań, szacunkowa oszczędność CO$_2$.
+        \item Krótkie podsumowanie miesiąca generowane przez AI.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering\ekran{05_statystyki.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Udostępnianie bonów}{Pojedynczo lub grupowo, przez link -- bez logowania odbiorcy}
+  \begin{columns}[c]
+    \begin{column}{.29\textwidth}
+      \centering\ekran[.7\textheight]{06_udostepnianie.png}\\
+      {\scriptsize\color{kGrey} właściciel: wybór bonów}
+    \end{column}
+    \begin{column}{.29\textwidth}
+      \centering\ekran[.7\textheight]{07_widok_udostepniony.png}\\
+      {\scriptsize\color{kGrey} odbiorca: strona w przeglądarce}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \setlength{\itemsep}{.35em}
+        \item Wybór jednego lub \textbf{wielu bonów} tej samej sieci.
+        \item Grupa widoczna u odbiorcy jako \textbf{jeden bon} z łączną kwotą.
+        \item Odbiorca otwiera link w przeglądarce -- \textbf{nie potrzebuje konta} ani aplikacji.
+        \item Status \textbf{synchronizowany z oryginałem} -- wykorzystanie widać po obu stronach.
+        \item Bezpieczeństwo: data wygaśnięcia linku i możliwość jego unieważnienia.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Jak działa synchronizacja udostępnionej grupy?}
+  \centering
+  \begin{tikzpicture}
+    \node[darkbox,minimum width=2.7cm,minimum height=1.3cm] (own) {Właściciel\\\scriptsize aplikacja mobilna};
+    \node[box,right=2.2cm of own,minimum width=3.6cm,minimum height=2.3cm,fill=white] (srv) {};
+    \node[font=\small\bfseries,text=kDark] at ($(srv.north)+(0,-.35)$) {Serwer};
+    \node[fill=kLight,rounded corners=3pt,font=\scriptsize,minimum width=3cm] (g) at ($(srv.center)+(0,-.05)$) {Udostępnienie \texttt{K7f2-qX9}};
+    \node[fill=kAccent!40,rounded corners=3pt,font=\scriptsize,minimum width=3cm,below=.12cm of g] (b) {Bon 1 · Bon 2 · Bon 3};
+    \node[yellowbox,right=2.2cm of srv,minimum width=2.7cm,minimum height=1.3cm] (rec) {Odbiorca\\\scriptsize\mdseries przeglądarka, bez konta};
+
+    \draw[arr] ([yshift=.25cm]own.east) -- node[lbl,above]{tworzy link} ([yshift=.25cm]own.east -| srv.west);
+    \draw[arr] ([yshift=-.25cm]own.east -| srv.west) -- node[lbl,below]{status bonów} ([yshift=-.25cm]own.east);
+    \draw[arr] ([yshift=.25cm]rec.west) -- node[lbl,above]{otwiera link} ([yshift=.25cm]rec.west -| srv.east);
+    \draw[arr] ([yshift=-.25cm]rec.west -| srv.east) -- node[lbl,below]{bon grupowy} ([yshift=-.25cm]rec.west);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{.45\textwidth}
+      \begin{block}{Jedno źródło prawdy}
+        Link wskazuje na \textbf{te same rekordy} bonów -- nie na kopie. Oznaczenie bonu jako wykorzystanego u jednej strony od razu widzi druga.
+      \end{block}
+    \end{column}
+    \begin{column}{.45\textwidth}
+      \begin{block}{Kontrola dostępu}
+        Losowy, trudny do odgadnięcia identyfikator linku, termin wygaśnięcia i możliwość unieważnienia przez właściciela.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Architektura}
+\begin{frame}{Architektura systemu}{Wstępna koncepcja}
+  \centering
+  \begin{tikzpicture}[node distance=.45cm and 1.0cm]
+    \node[darkbox,minimum width=2.8cm,minimum height=1.25cm] (app) {Aplikacja mobilna\\\scriptsize skaner, portfel,\\[-.3em]\scriptsize powiadomienia};
+    \node[yellowbox,minimum width=2.8cm,below=of app] (web) {Strona WWW\\\scriptsize\mdseries udostępnione bony};
+    \node[box,right=1.2cm of $(app)!.5!(web)$,minimum width=2.4cm,minimum height=1.3cm,fill=white,draw=kAccent,line width=1pt] (cf) {Tunel\\Cloudflare\\\scriptsize HTTPS};
+    \node[box,right=of cf,minimum width=2.6cm,minimum height=1.3cm] (api) {Serwer API\\\scriptsize REST, logowanie,\\[-.3em]\scriptsize udostępnianie};
+    \node[box,above right=.05cm and .9cm of api,minimum width=2.2cm] (db) {Baza danych\\\scriptsize bony, konta};
+    \node[aibox,below right=.05cm and .9cm of api,minimum width=2.2cm] (llm) {LLM\\\scriptsize lokalny / API};
+
+    \begin{scope}[on background layer]
+      \node[draw=kGrey,dashed,rounded corners=8pt,fit=(api)(db)(llm),inner sep=.3cm,label={[lbl,anchor=south]north:serwer domowy / VPS}] {};
+    \end{scope}
+
+    \draw[arr] (app.east) -- (cf);
+    \draw[arr] (web.east) -- (cf);
+    \draw[arr] (cf) -- (api);
+    \draw[arr] (api) -- (db);
+    \draw[arr] (api) -- (llm);
+  \end{tikzpicture}
+
+  \vspace{.3em}
+  \footnotesize
+  \begin{itemize}
+    \item Dane bonów przechowywane w \textbf{bazie na zdalnym serwerze}, udostępnionym przez \textbf{darmowy tunel Cloudflare} (bez publicznego IP i otwierania portów).
+    \item Lokalna kopia bonów w telefonie -- bon da się pokazać przy kasie \textbf{nawet bez internetu}.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Model danych}{Wstępny projekt bazy}
+  \centering
+  \begin{tikzpicture}[
+      ent/.style={draw=kGreen,rounded corners=4pt,fill=white,align=left,font=\scriptsize\ttfamily,inner sep=4pt,text width=3.1cm},
+      hd/.style={fill=kGreen,text=white,font=\footnotesize\bfseries,rounded corners=4pt,inner sep=3pt,text width=3.1cm,align=center},
+      rel/.style={draw=kGrey,thick}]
+    \node[hd] (h1) at (0,0) {Uzytkownik};
+    \node[ent,below=0 of h1] (e1) {id\\email\\haslo\_hash\\dni\_przypomnienia};
+    \node[hd] (h2) at (4.3,0) {Bon};
+    \node[ent,below=0 of h2] (e2) {id\\uzytkownik\_id\\siec\_id\\kod, typ\_kodu\\kwota\\data\_wydania\\wazny\_do\\status};
+    \node[hd] (h3) at (8.6,0) {Siec};
+    \node[ent,below=0 of h3] (e3) {id\\nazwa\\domyslna\_waznosc};
+    \node[hd] (h4) at (2.15,-3.7) {Udostepnienie};
+    \node[ent,below=0 of h4] (e4) {id, token\\uzytkownik\_id\\wygasa, aktywne};
+    \node[hd] (h5) at (6.45,-3.7) {Udostepnienie\_Bon};
+    \node[ent,below=0 of h5] (e5) {udostepnienie\_id\\bon\_id};
+
+    \draw[rel] (e1.east |- h1.south) ++(0,-.3) -- node[lbl,above]{1 : N} ($(e2.west |- h2.south)+(0,-.3)$);
+    \draw[rel] ($(e3.west |- h3.south)+(0,-.3)$) -- node[lbl,above]{1 : N} ($(e2.east |- h2.south)+(0,-.3)$);
+    \draw[rel] (e1.south) |- (h4.west);
+    \draw[rel] (h4.east) -- node[lbl,above]{1 : N} (h5.west);
+    \draw[rel] (e2.south) -- (h5.north -| e2.south);
+  \end{tikzpicture}
+
+  \vspace{.3em}
+  {\small Status bonu: \etykieta{aktywny} \etykieta[kAccent]{wykorzystany} \etykieta[kRed]{przeterminowany} -- liczony także na podstawie daty \texttt{wazny\_do}.}
+\end{frame}
+
+% =====================================================================
+\section{AI}
+\begin{frame}{Gdzie sensownie użyć AI?}{Mały model językowy tam, gdzie daje realną wartość}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{4.3cm}X>{\centering\arraybackslash}p{1.8cm}@{}}
+    \toprule
+    Zastosowanie & Jak to działa & Priorytet \\
+    \midrule
+    Odczyt danych ze zdjęcia & OCR daje „brudny” tekst, LLM zamienia go na JSON (sieć, kwota, daty) & \etykieta{wysoki} \\
+    Normalizacja sieci sklepów & „LIDL Sp. z o.o.”, „Lidl PL” $\rightarrow$ „Lidl”; reguły ważności z bazy & \etykieta{wysoki} \\
+    Wykrywanie duplikatów & ten sam kod lub bardzo podobny tekst $\rightarrow$ ostrzeżenie & \etykieta[kAccent]{średni} \\
+    Inteligentne przypomnienia & zbiorczy, czytelny komunikat generowany raz dziennie & \etykieta[kAccent]{średni} \\
+    Asystent w języku naturalnym & „Ile mam bonów do Biedronki?” $\rightarrow$ filtr (function calling) & \etykieta[kGrey]{później} \\
+    Podsumowania miesięczne & opisowe statystyki oddanych opakowań & \etykieta[kGrey]{później} \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{.4em}
+  \scriptsize\color{kGrey}
+  Modele: lokalnie (np. Gemma, Qwen, Phi przez Ollama na serwerze) albo tani model z API. AI zawsze z~\textbf{walidacją} i możliwością ręcznej poprawki.
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Przegląd makiet ekranów}
+  \centering
+  \includegraphics[height=.39\textheight]{01_logowanie.png}\hfill
+  \includegraphics[height=.39\textheight]{02_portfel.png}\hfill
+  \includegraphics[height=.39\textheight]{03_skanowanie.png}\hfill
+  \includegraphics[height=.39\textheight]{04_bon.png}\\[.15em]
+  \includegraphics[height=.39\textheight]{05_statystyki.png}\hfill
+  \includegraphics[height=.39\textheight]{06_udostepnianie.png}\hfill
+  \includegraphics[height=.39\textheight]{07_widok_udostepniony.png}\hfill
+  \includegraphics[height=.39\textheight]{08_przypomnienia.png}
+\end{frame}
+
+% =====================================================================
+\section{Plan}
+\begin{frame}{Plan realizacji}{Etapy prac}
+  \centering
+  \begin{tikzpicture}[
+      st/.style={rounded corners=6pt,minimum width=3.3cm,minimum height=.85cm,font=\small\bfseries,text=white},
+      ds/.style={text width=3.3cm,font=\scriptsize,align=left,anchor=north}]
+    \foreach \i/\c/\t/\d in {
+      0/kDark/{1. Fundamenty}/{projekt bazy, serwer API, tunel Cloudflare, konta użytkowników},
+      1/kGreen/{2. Portfel bonów}/{ręczne dodawanie, lista, sortowanie i filtry, kod kreskowy / QR},
+      2/kGreen!70!kAccent/{3. Skanowanie}/{dekodowanie kodu, OCR, odczyt danych przez LLM, przypomnienia},
+      3/kAccent/{4. Udostępnianie}/{linki, bony grupowe, synchronizacja statusu, zestawienia kwot}}{
+      \node[st,fill=\c] (s\i) at (\i*3.55,0) {\t};
+      \node[ds] at ($(s\i.south)+(0,-.2)$) {\d};
+    }
+    \foreach \i/\j in {0/1,1/2,2/3}{\draw[arr,draw=kGrey!60] (s\i) -- (s\j);}
+    \draw[kGrey!40,line width=2pt] (-1.65,-2.4) -- (12.3,-2.4);
+    \node[font=\scriptsize\bfseries,text=kGreen] at (1.8,-2.7) {MVP};
+    \node[font=\scriptsize\bfseries,text=kAccent!80!black] at (9.1,-2.7) {pełna wersja};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Ryzyka i wyzwania}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{block}{Dostępność serwera}
+        \small Darmowy tunel Cloudflare wymaga stale działającego komputera/serwera.\\
+        \textbf{Plan B:} darmowy plan Supabase / Firebase lub tani VPS.
+      \end{block}
+      \vspace{.3em}
+      \begin{block}{Różne formaty bonów}
+        \small Każda sieć i automat drukuje bony inaczej.\\
+        \textbf{Rozwiązanie:} OCR + LLM zamiast sztywnych reguł, ręczna poprawka.
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{block}{Odczyt kodu z ekranu przy kasie}
+        \small Nie każdy skaner dobrze czyta kody z telefonu.\\
+        \textbf{Rozwiązanie:} rozjaśnianie ekranu, wybór kod kreskowy / QR, testy w sklepach.
+      \end{block}
+      \vspace{.3em}
+      \begin{block}{Bezpieczeństwo udostępniania}
+        \small Link daje dostęp do pieniędzy z bonu.\\
+        \textbf{Rozwiązanie:} losowe tokeny, wygasanie i unieważnianie linków.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Pomysły na dalszy rozwój}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.5em}
+        \item Eksport bonu do \textbf{Google Wallet / Apple Wallet}.
+        \item \textbf{Widżet} na ekranie głównym z sumą aktywnych bonów.
+        \item \textbf{Geofencing}: „Masz bony do tego sklepu”.
+        \item \textbf{Tryb offline} z synchronizacją po odzyskaniu sieci.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{.5em}
+        \item \textbf{Grupy rodzinne} -- wspólny portfel bonów.
+        \item \textbf{Eko-statystyki}: oddane opakowania, oszczędność CO$_2$.
+        \item \textbf{Archiwum} wykorzystanych bonów, eksport do CSV.
+        \item \textbf{Asystent AI} odpowiadający na pytania o bony.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[kDark] (current page.south west) rectangle (current page.north east);
+    \fill[kGreen] (current page.north east) -- ($(current page.north east)+(-6,0)$) -- ($(current page.south east)+(-3,0)$) -- (current page.south east) -- cycle;
+    \node[anchor=west,text=white,font=\fontsize{30}{30}\selectfont\bfseries] (t) at ($(current page.west)+(1.3,1.2)$) {Dziękuję za uwagę};
+    \node[anchor=north west,text=white!85,font=\large,text width=8.5cm] at ($(t.south west)+(0,-.35)$) {\textbf{\textcolor{kAccent}{Kaucjusz}} -- żaden bon kaucyjny\\więcej nie przepadnie.};
+    \node[anchor=south west,text=white!70,font=\small] at ($(current page.south west)+(1.3,1.0)$) {Pytania i uwagi?};
+    \node[anchor=east] at ($(current page.east)+(-.9,0)$) {\includegraphics[height=8.0cm]{07_widok_udostepniony.png}};
+  \end{tikzpicture}
+\end{frame}
+}
+
+\end{document}

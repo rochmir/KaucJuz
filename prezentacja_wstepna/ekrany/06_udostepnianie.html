@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kaucjusz – udostępnianie bonów</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .check {
+    width: 24px; height: 24px; border-radius: 8px;
+    border: 2px solid #c9d1cd; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 14px; color: #fff; font-weight: 800;
+  }
+  .check.on { background: var(--green); border-color: var(--green); }
+  .voucher { padding: 10px 12px; margin-bottom: 7px; }
+  .voucher .logo { width: 38px; height: 38px; font-size: 11px; }
+  .link {
+    background: var(--grey-light); border-radius: 12px; padding: 11px 12px;
+    font-family: Consolas, monospace; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .link b { font-family: "Segoe UI", sans-serif; color: var(--green); font-size: 13px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; font-size: 14px; border-top: 1px solid #eef1ef; }
+  .opt .small { display: block; }
+  .sheet-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="phone"><div class="screen">
+  <div class="notch"></div>
+  <div class="statusbar"><span>9:41</span><span class="icons">▂▄▆ ◔ ▮</span></div>
+  <div class="appbar"><div class="back">✕</div><h1>Udostępnij bony</h1><span class="small"><b style="color:var(--green)">3</b> wybrane</span></div>
+  <div class="content">
+    <div class="voucher"><div class="check on">✓</div><div class="logo biedronka">B</div><div class="info"><div class="name">Biedronka</div><div class="meta">do 08.11.2026</div></div><div class="value">6,00 zł</div></div>
+    <div class="voucher"><div class="check on">✓</div><div class="logo biedronka">B</div><div class="info"><div class="name">Biedronka</div><div class="meta">do 15.11.2026</div></div><div class="value">1,00 zł</div></div>
+    <div class="voucher"><div class="check on">✓</div><div class="logo biedronka">B</div><div class="info"><div class="name">Biedronka</div><div class="meta">do 02.12.2026</div></div><div class="value">0,50 zł</div></div>
+    <div class="voucher" style="opacity:.6"><div class="check"></div><div class="logo lidl">LIDL</div><div class="info"><div class="name">Lidl</div><div class="meta">do 31.12.2026</div></div><div class="value">2,50 zł</div></div>
+
+    <div class="card mt12" style="box-shadow:0 -6px 24px rgba(0,0,0,.08)">
+      <div class="row-between">
+        <div><div class="sheet-title">Bon grupowy · 7,50 zł</div><div class="small">Odbiorca zobaczy 3 bony jako jeden</div></div>
+        <div class="logo group">×3</div>
+      </div>
+      <div class="link mt12">kaucjusz.app/s/K7f2-qX9<b>Kopiuj</b></div>
+      <div class="opt mt12"><div>Synchronizuj status<span class="small">wykorzystanie widoczne u obu stron</span></div><div class="switch"></div></div>
+      <div class="opt"><div>Link wygasa<span class="small">po tej dacie link przestaje działać</span></div><b>za 7 dni ▾</b></div>
+      <div class="opt"><div>Dostęp bez logowania</div><div class="switch"></div></div>
+      <div class="btn mt8">Udostępnij link</div>
+    </div>
+  </div>
+</div></div>
+</body>
+</html>

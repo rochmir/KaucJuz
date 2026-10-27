@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kaucjusz – logowanie</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hero {
+    background: linear-gradient(160deg, var(--green) 0%, var(--green-dark) 100%);
+    color: #fff;
+    padding: 30px 30px 60px;
+    text-align: center;
+    border-radius: 0 0 40px 40px;
+  }
+  .hero .mark {
+    width: 92px; height: 92px; margin: 10px auto 16px;
+    border-radius: 28px; background: var(--accent);
+    display: grid; place-items: center;
+    font-size: 50px; color: var(--green-dark);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .hero h1 { font-size: 34px; font-weight: 800; letter-spacing: .5px; }
+  .hero p { opacity: .85; margin-top: 6px; font-size: 15px; }
+  .form { padding: 0 26px; margin-top: -30px; }
+  .form .card { padding: 22px 18px 8px; }
+  .or { text-align: center; color: var(--grey); font-size: 12px; margin: 16px 0; }
+  .social { display: flex; gap: 10px; }
+  .social .btn { flex: 1; font-size: 14px; padding: 13px; }
+  .foot { text-align: center; font-size: 14px; margin-top: 22px; color: var(--grey); }
+  .foot b { color: var(--green); }
+</style>
+</head>
+<body>
+<div class="phone"><div class="screen">
+  <div class="notch"></div>
+  <div class="hero">
+    <div class="statusbar" style="color:#fff;padding:6px 0 0"><span>9:41</span><span class="icons">▂▄▆ ◔ ▮</span></div>
+    <div class="mark">♻</div>
+    <h1>Kaucjusz</h1>
+    <p>Wszystkie bony kaucyjne<br>w jednym miejscu</p>
+  </div>
+  <div class="form">
+    <div class="card">
+      <div class="field"><label>E-mail</label><div class="input focus">ania.kowalska@poczta.pl</div></div>
+      <div class="field"><label>Hasło</label><div class="input">••••••••••<span class="small">👁</span></div></div>
+      <div class="small" style="text-align:right;margin:-2px 0 14px;color:var(--green);font-weight:600">Nie pamiętasz hasła?</div>
+    </div>
+    <div class="btn">Zaloguj się</div>
+    <div class="or">— lub —</div>
+    <div class="social">
+      <div class="btn secondary">G&nbsp; Google</div>
+      <div class="btn secondary">&nbsp;Apple</div>
+    </div>
+    <div class="foot">Nie masz konta? <b>Zarejestruj się</b></div>
+  </div>
+</div></div>
+</body>
+</html>

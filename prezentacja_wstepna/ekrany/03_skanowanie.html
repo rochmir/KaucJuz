@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kaucjusz – skanowanie bonu</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .screen { background: #0b1410; }
+  .camera {
+    height: 410px;
+    position: relative;
+    background:
+      radial-gradient(ellipse at 50% 40%, #3a4a42 0%, #121c17 70%);
+  }
+  .paper {
+    position: absolute; left: 95px; top: 40px;
+    width: 170px; height: 262px;
+    background: #fbfaf5;
+    transform: rotate(-4deg);
+    box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    padding: 14px 12px;
+    font-family: Consolas, monospace;
+    font-size: 8.5px; color: #333; line-height: 1.5;
+  }
+  .paper .h { text-align: center; font-weight: 700; font-size: 11px; }
+  .paper .barcode { height: 40px; margin-top: 8px; }
+  .frame {
+    position: absolute; left: 80px; top: 30px; width: 200px; height: 300px;
+  }
+  .frame i {
+    position: absolute; width: 34px; height: 34px;
+    border: 4px solid var(--accent);
+  }
+  .frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 12px 0 0 0; }
+  .frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 12px 0 0; }
+  .frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 12px; }
+  .frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 12px 0; }
+  .scanline {
+    position: absolute; left: 86px; right: 86px; top: 200px; height: 3px;
+    background: var(--accent); box-shadow: 0 0 14px 3px rgba(242,183,5,.7);
+  }
+  .cam-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; padding: 0 22px;
+    color: #fff; font-size: 20px;
+  }
+  .cam-top span { width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,.4); display: grid; place-items: center; }
+  .sheet {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 28px 28px 0 0;
+    margin-top: -20px;
+    padding: 10px 20px 0;
+    position: relative;
+  }
+  .grip { width: 44px; height: 5px; border-radius: 3px; background: #ccd5d0; margin: 0 auto 12px; }
+  .ok { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ok .tick { width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .ok b { font-size: 17px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .field .input { padding: 10px 12px; font-size: 14px; }
+  .field { margin-bottom: 9px; }
+</style>
+</head>
+<body>
+<div class="phone"><div class="screen dark">
+  <div class="notch"></div>
+  <div class="statusbar"><span>9:41</span><span class="icons">▂▄▆ ◔ ▮</span></div>
+  <div class="camera">
+    <div class="cam-top"><span>✕</span><span>⚡</span></div>
+    <div class="paper">
+      <div class="h">LIDL Sp. z o.o. sp.k.</div>
+      <div style="text-align:center">AUTOMAT BUTELKOMAT 03</div>
+      <br>
+      BON KAUCYJNY<br>
+      Butelka PET 5 x 0,50<br>
+      ------------------------<br>
+      <b>RAZEM: 2,50 PLN</b><br>
+      Data: 01.10.2026 17:42<br>
+      Ważny do: 31.12.2026<br>
+      <div class="barcode" data-barcode="77" data-unit="2"></div>
+    </div>
+    <div class="frame"><i></i><i></i><i></i><i></i></div>
+    <div class="scanline"></div>
+  </div>
+  <div class="sheet">
+    <div class="grip"></div>
+    <div class="ok">
+      <div class="tick">✓</div>
+      <div style="flex:1"><b>Bon odczytany</b><div class="small">Kod EAN-13 + tekst z paragonu</div></div>
+      <span class="ai-tag">✦ AI</span>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Sieć</label><div class="input">Lidl <span class="hint">✓</span></div></div>
+      <div class="field"><label>Kwota</label><div class="input">2,50 zł <span class="hint">✓</span></div></div>
+      <div class="field"><label>Data wydania</label><div class="input">01.10.2026</div></div>
+      <div class="field"><label>Ważny do</label><div class="input focus">31.12.2026</div></div>
+    </div>
+    <div class="field"><label>Kod bonu</label><div class="input" style="font-family:Consolas,monospace;letter-spacing:2px">5901234 123457</div></div>
+    <div class="btn mt8">Zapisz bon</div>
+  </div>
+</div></div>
+<script src="codes.js"></script>
+</body>
+</html>

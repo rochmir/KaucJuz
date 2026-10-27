@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kaucjusz – przypomnienia</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .screen {
+    background:
+      radial-gradient(circle at 20% 15%, #2f8f66 0%, transparent 45%),
+      radial-gradient(circle at 85% 70%, #b48a05 0%, transparent 45%),
+      linear-gradient(180deg, #123a2c 0%, #0b1f18 100%);
+    color: #fff;
+  }
+  .clock { text-align: center; margin-top: 30px; }
+  .clock .d { font-size: 17px; opacity: .85; }
+  .clock .t { font-size: 86px; font-weight: 300; line-height: 1; margin-top: 4px; }
+  .notifs { padding: 0 14px; margin-top: 36px; }
+  .notif {
+    background: rgba(255,255,255,.88);
+    color: var(--text);
+    border-radius: 22px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    backdrop-filter: blur(10px);
+  }
+  .notif .h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--grey); }
+  .notif .h .app { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); color: var(--green-dark); display: grid; place-items: center; font-size: 13px; }
+  .notif .h .time { margin-left: auto; }
+  .notif .title { font-weight: 700; font-size: 15px; margin-top: 6px; }
+  .notif .body { font-size: 14px; margin-top: 2px; line-height: 1.35; }
+  .notif .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .notif .acts div { flex: 1; text-align: center; background: rgba(0,0,0,.06); border-radius: 12px; padding: 8px; font-size: 13px; font-weight: 600; }
+  .stack { height: 12px; margin: -6px 12px 10px; background: rgba(255,255,255,.5); border-radius: 0 0 18px 18px; }
+  .widget {
+    margin: 8px 14px 0;
+    background: rgba(255,255,255,.14);
+    border-radius: 22px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .widget .ico { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--green-dark); display: grid; place-items: center; font-size: 24px; }
+  .widget b { font-size: 22px; display: block; }
+  .bottom { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 40px; }
+  .bottom span { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="phone"><div class="screen dark">
+  <div class="notch"></div>
+  <div class="statusbar"><span>9:41</span><span class="icons">▂▄▆ ◔ ▮</span></div>
+  <div class="clock"><div class="d">czwartek, 1 października</div><div class="t">9:41</div></div>
+  <div class="widget"><div class="ico">♻</div><div><span style="font-size:12px;opacity:.85">Kaucjusz · aktywne bony</span><b>23,50 zł</b></div><div style="margin-left:auto;font-size:12px;opacity:.85;text-align:right">11 bonów<br>3 wygasają</div></div>
+  <div class="notifs">
+    <div class="notif">
+      <div class="h"><span class="app">♻</span>KAUCJUSZ<span class="time">teraz</span></div>
+      <div class="title">Bony do Żabki tracą ważność</div>
+      <div class="body">Masz 3 bony do Żabki na 4,50 zł – 2 z nich tracą ważność w piątek.</div>
+      <div class="acts"><div>Pokaż bony</div><div>Przypomnij jutro</div></div>
+    </div>
+    <div class="notif">
+      <div class="h"><span class="app">♻</span>KAUCJUSZ<span class="time">2 godz. temu</span></div>
+      <div class="title">Jesteś w pobliżu Lidla 📍</div>
+      <div class="body">Masz tu do wykorzystania 2 bony na łączną kwotę 3,50 zł.</div>
+    </div>
+    <div class="stack"></div>
+  </div>
+  <div class="bottom"><span>🔦</span><span>📷</span></div>
+</div></div>
+</body>
+</html>
