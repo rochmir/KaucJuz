@@ -2,7 +2,7 @@
 
 Aplikacja mobilna (Android) do przechowywania bonów kaucyjnych i zarządzania nimi.
 
-> **Status:** zrealizowane kamienie milowe M0 (zespół i pomysł) i M1 (problem i produkt). Kod aplikacji jeszcze nie powstał – repozytorium zawiera dokumenty planistyczne, prezentacje i makiety ekranów.
+> **Status:** zrealizowane kamienie milowe M0 (zespół i pomysł) i M1 (problem i produkt). Kamienie M2 (architektura) i M3 (UX/UI) są w toku; ich ADR-y mają status propozycji. Kod aplikacji jeszcze nie powstał – repozytorium zawiera dokumenty planistyczne, prezentacje i makiety ekranów.
 
 ## O projekcie
 
@@ -11,14 +11,17 @@ Aplikacja mobilna (Android) do przechowywania bonów kaucyjnych i zarządzania n
 **Grupa docelowa:** wszyscy użytkownicy systemu kaucyjnego.
 
 **Planowane funkcje:**
-- skanowanie bonów kaucyjnych,
+- skanowanie bonów kaucyjnych (kod kreskowy i zdjęcie bonu),
 - sortowanie bonów według sieci sklepów i daty ważności,
 - wyświetlanie bonu jako kodu kreskowego lub QR,
-- przypomnienia o zbliżającym się końcu ważności,
+- przypomnienia o zbliżającym się końcu ważności (lokalnie, na telefonie; bez powiadomień push z serwera),
 - zestawienie kwot: wszystkie, aktywne, wykorzystane i przeterminowane bony,
-- konta użytkowników i przechowywanie danych w bazie na zdalnym serwerze (udostępnianym przez darmowy tunel Cloudflare),
-- udostępnianie bonów (pojedynczo lub grupowo) linkiem dla niezalogowanych; status udostępnionych bonów synchronizuje się z oryginałami,
-- funkcja AI: odczyt danych ze zdjęcia bonu (OCR + LLM zamieniający tekst na JSON: sieć, kwota, termin ważności), z formularzem do ręcznej poprawki jako fallbackiem.
+- konta użytkowników oraz kopia i synchronizacja bonów między urządzeniami (serwer; wybór backendu w ADR-002),
+- udostępnianie bonów (pojedynczo lub grupowo) linkiem dla niezalogowanych; link ma token, termin ważności i możliwość unieważnienia; status udostępnionych bonów synchronizuje się z oryginałami, a oznaczenie „wykorzystany” jest wspólne (pierwsze oznaczenie wygrywa),
+- strona udostępnionego bonu: statyczna strona w przeglądarce, bez logowania i instalacji, z kodem do zeskanowania przy kasie,
+- planowana własna sieć neuronowa na telefonie: odczyt danych ze zdjęcia bonu (linie tekstu z OCR są klasyfikowane na pola: sieć, kwota, data wydania, termin ważności), z formularzem „Sprawdź dane” do ręcznej poprawki, gdy pewność jest niska. Zdjęcie i tekst z OCR zostają na telefonie; na serwer trafiają gotowe pola bonu przy synchronizacji.
+
+**Zasada „najpierw klient”:** wszystko, co można zrobić na telefonie (a na stronie udostępnionego bonu w przeglądarce), robimy na kliencie. Serwer ma tylko cztery zadania: konta i logowanie; kopia i synchronizacja bonów; linki udostępniania (token, ważność, unieważnienie); wspólny status bonu. O ważności bonu w kasie decyduje system sklepu.
 
 Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_projektu.md). Opis koncepcji: [`koncept.md`](koncept.md).
 
@@ -29,7 +32,9 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
 - architektura MVVM (UI -> ViewModel -> Repository -> Room / API), Hilt
 - Room (SQLite) jako lokalna baza, synchronizacja offline-first z WorkManager
 - CameraX, ML Kit (Barcode, Text Recognition), ZXing (generowanie kodów)
-- LLM wywoływany przez serwer (klucz API nie trafia do aplikacji)
+- LiteRT (TensorFlow Lite) do uruchamiania własnej sieci klasyfikującej na telefonie (planowane)
+- Material Symbols Rounded (biblioteka ikon; licencję artefaktu Compose sprawdzimy przed wydaniem)
+- backend do decyzji w ADR-002: zalecana usługa zarządzana, do potwierdzenia przez Kajtka; alternatywa: własny serwer za Cloudflare Tunnel
 
 ## Struktura repozytorium
 
@@ -47,9 +52,15 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
     │   │   │                   #   style.css, codes.js
     │   │   └── png/            # wyrenderowane makiety (PNG)
     │   └── render_ekrany.sh    # skrypt renderujący makiety HTML do PNG
-    └── prezentacja1/           # prezentacja kamieni milowych M0–M1 (Typst)
-        ├── prezentacja.typ     # plik główny, slajd1-3.typ, theme.typ
-        └── prezentacja.pdf     # skompilowana prezentacja
+    ├── prezentacja1/           # prezentacja kamieni milowych M0–M1 (Typst)
+    │   ├── prezentacja.typ     # plik główny, slajd1-3.typ, theme.typ
+    │   └── prezentacja.pdf     # skompilowana prezentacja
+    └── prezentacja2/           # prezentacja kamieni milowych M2–M3 (Typst), logo i makiety
+        ├── prezentacja.typ     # plik główny, slajd1-7.typ, theme.typ
+        ├── prezentacja.pdf     # skompilowana prezentacja
+        ├── animacja/           # animacja ładowania: podgląd HTML, KaucjuszLoader.kt (szkic, nieskompilowany)
+        ├── assets/             # logo i ikony (źródło: logo_src.typ)
+        └── ekrany/             # makiety HTML: aplikacja i strona udostępnionego bonu
 ```
 
 ## Jak zbudować prezentacje i makiety
@@ -70,6 +81,12 @@ Prezentacja M0–M1 (Typst), w katalogu `Prezentacje/prezentacja1/` (korzysta z 
 
 ```bash
 typst compile --root .. --font-path ../prezentacja_wstepna/typst/fonts prezentacja.typ prezentacja.pdf
+```
+
+Prezentacja M2–M3 (Typst), w katalogu `Prezentacje/prezentacja2/`:
+
+```bash
+typst compile --root .. --font-path fonts prezentacja.typ prezentacja.pdf
 ```
 
 Makiety ekranów (HTML -> PNG), z Git Bash, w katalogu `Prezentacje/prezentacja_wstepna/`. Wymaga zainstalowanego Google Chrome (domyślna ścieżka: `/c/Program Files/Google/Chrome/Application/chrome.exe`); inną ścieżkę wskaż zmienną `CHROME`:

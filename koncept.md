@@ -12,11 +12,22 @@
 - Skanowanie bonów kaucyjnych.
 - Sortowanie bonów według sieci sklepów i daty ważności.
 - Wyświetlanie bonu w postaci kodu kreskowego lub QR.
-- Przypomnienia o zbliżającym się końcu ważności bonu.
+- Przypomnienia o zbliżającym się końcu ważności bonu (lokalnie, na telefonie).
 - Zestawienie kwot: wszystkich bonów, aktywnych, wykorzystanych i przeterminowanych.
-- Przechowywanie danych w bazie na zdalnym serwerze (udostępnionym przez darmowy tunel Cloudflare).
+- Kopia i synchronizacja bonów między urządzeniami na zdalnym serwerze (wybór backendu w toku).
 - Konta użytkowników.
-- Udostępnianie bonów – pojedynczo lub grupowo – w formie linku dla niezalogowanych użytkowników. Udostępniona grupa ma być widoczna jako klika bonów w jednym łączu, a jej status ma się synchronizować z oryginałami.
+- Udostępnianie bonów – pojedynczo lub grupowo – w formie linku dla niezalogowanych użytkowników. Udostępniona grupa ma być widoczna jako kilka bonów w jednym łączu, a jej status ma się synchronizować z oryginałami. Link ma termin ważności i można go unieważnić. Odbiorca otwiera go w przeglądarce, bez logowania i instalacji. Status „wykorzystany” jest wspólny: pierwsze oznaczenie wygrywa, a o ważności bonu w kasie decyduje sklep.
+- Planowana funkcja AI: odczyt danych ze zdjęcia bonu. Własna mała sieć na telefonie przypisuje linie tekstu z OCR do pól (sieć, kwota, data wydania, termin ważności). Gdy pewność jest niska, otwiera się formularz „Sprawdź dane” do ręcznej poprawki. Zdjęcie i tekst z OCR zostają na telefonie; na serwer trafiają gotowe pola bonu przy synchronizacji.
+
+## Zasada „najpierw klient”
+
+Wszystko, co można zrobić na telefonie (a na stronie udostępnionego bonu w przeglądarce), robimy na kliencie. Serwer ma tylko cztery zadania: konta i logowanie, kopię i synchronizację bonów, linki udostępniania (token, ważność, unieważnienie) oraz wspólny status bonu. OCR, sortowanie, statystyki i przypomnienia działają lokalnie.
+
+## Logo i wygląd
+
+- Motyw „obieg”: żywa zieleń, miękkie karty bez obrysów, kolorowe pigułki statusów (aktywny, kończy się, przeterminowany, udostępnione) z ikoną i słowem.
+- Typografia: Lato (kwoty i logo grubo, nagłówki pogrubione, reszta zwykła). Ikony: Material Symbols Rounded.
+- Logo jest inspirowane polskim znakiem kaucji (zaokrąglona ramka, pętla ze strzałek), ale ma napis „Kaucjusz” zamiast „KAUCJA” i kwoty. Nie jest kopią znaku ustawowego.
 
 <!--
 === INSPIRACJE: GDZIE SENSOWNIE UŻYĆ AI (PROSTEGO LLM) ===

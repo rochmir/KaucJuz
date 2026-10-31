@@ -424,7 +424,7 @@ Plik `ekrany/web_udostepniony.html` otwieramy w przeglądarce (dwuklik). Zrzuty:
 
 ---
 
-## 7. Co trzeba zaktualizować w dokumentach (jeszcze nie zrobione)
+## 7. Co zmieniono w dokumentach
 
 | Dokument | Zmiana |
 |---|---|
