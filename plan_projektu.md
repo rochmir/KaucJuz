@@ -11,7 +11,7 @@
 |---|---|---|---|
 | **Roch** | Product Owner + UI/UX | wizja produktu, wymagania, makiety i prototyp, design system, wszystkie ekrany w Jetpack Compose, nawigacja, prezentacja i demo | Problem/wymagania/produkt (10), UX/UI (10), Demo (10) |
 | **Kajtek** | Architektura + dane | architektura MVVM, model danych, Room (SQLite), serwer/zdalna baza, konta użytkowników, synchronizacja online/offline, udostępnianie linków | Architektura (10), Dane/ONLINE/OFFLINE (10), Implementacja Android (15 – współdzielone) |
-| **Eryk** | AI/ML + hardware + QA | kamera (CameraX), dekodowanie kodów (ML Kit Barcode), OCR (ML Kit Text Recognition), trening i eksport własnej sieci klasyfikującej (LiteRT), parser i walidacja, przypomnienia o ważności (lokalnie), strategia testów | AI/ML (15), hardware (w ramach 10 za dane/hardware), Testowanie (10) |
+| **Eryk** | AI/ML + hardware + QA | kamera (CameraX), dekodowanie kodów (ML Kit Barcode), OCR (ML Kit Text Recognition), trening i eksport własnej sieci klasyfikującej (PyTorch, ExecuTorch), parser i walidacja, przypomnienia o ważności (lokalnie), strategia testów | AI/ML (15), hardware (w ramach 10 za dane/hardware), Testowanie (10) |
 
 **Zasady wspólne:**
 - Każdy pisze testy jednostkowe do swojego kodu; Eryk prowadzi strategię testów i testy integracyjne/UI.
@@ -30,7 +30,7 @@
 | MVVM | UI (Compose) → ViewModel → Repository → Room / API | Kajtek |
 | Komponent hardware | **kamera** – skanowanie bonu (kod + zdjęcie do OCR) | Eryk |
 | Trwałe dane – SQLite | **Room** jako lokalna baza (źródło prawdy w trybie offline) | Kajtek |
-| AI/ML (uzasadnione) | OCR (ML Kit Text Recognition) + własna mała sieć klasyfikująca na urządzeniu (LiteRT): linie tekstu z bonu na pola (sieć, kwota, data wydania, termin ważności) | Eryk |
+| AI/ML (uzasadnione) | OCR (ML Kit Text Recognition) + własna mała sieć klasyfikująca na urządzeniu (ExecuTorch): linie tekstu z bonu na pola (sieć, kwota, data wydania, termin ważności) | Eryk |
 
 **Uzasadnienie AI:** ręczne przepisywanie danych z bonu jest główną barierą użycia aplikacji. OCR i własna sieć na telefonie pozwalają dodać bon jednym zdjęciem, bez wysyłania zdjęcia na zewnętrzne API i bez kosztów oraz klucza API. Formularz „Sprawdź dane” służy jako zapas, gdy model nie jest pewny. Kurs wymaga własnego wkładu AI/ML, a zespół sam trenuje, ocenia i eksportuje model.
 
@@ -142,7 +142,7 @@
 | Zadanie | Kto |
 |---|---|
 | OCR zdjęcia bonu (ML Kit Text Recognition) | Eryk |
-| Własna sieć klasyfikująca: klasyfikacja linii tekstu z OCR na etykiety (SIEC, KWOTA, DATA_WYDANIA, WAZNY_DO, KOD, INNE); trening (np. Google Colab, PyTorch albo Keras), eksport do LiteRT | Eryk |
+| Własna sieć klasyfikująca: klasyfikacja linii tekstu z OCR na etykiety (SIEC, KWOTA, DATA_WYDANIA, WAZNY_DO, KOD, INNE); trening w PyTorchu (np. Google Colab), eksport do ExecuTorch | Eryk |
 | Parser i walidacja: daty, kwota, dopasowanie nazwy sieci do tabeli `Store` (dołączonej do aplikacji) | Eryk + Kajtek |
 | Dane treningowe: zdjęcia zebrane od M3 oraz syntetyczne bony (generator szablonów, zniekształcenia typowe dla OCR, np. O/0, l/1) | Eryk |
 | UI: podgląd rozpoznanych danych, oznaczenie niepewnych pól, ręczna poprawka | Roch |

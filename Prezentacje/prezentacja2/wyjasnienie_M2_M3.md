@@ -86,7 +86,7 @@ Compose UI  ->  ViewModel  ->  Repository  ->  Room (offline, źródło prawdy)
 | Serwer | cztery obowiązki z sekcji 3.2 | Kajtek |
 | Strona udostępnionego bonu | statyczna strona w przeglądarce (sekcja 6) | Kajtek (logika), Roch (wygląd) |
 | Skanowanie (hardware) | CameraX, ML Kit Barcode, uprawnienia | Eryk |
-| **ML na urządzeniu (nowy)** | ML Kit Text Recognition, sieć klasyfikująca (LiteRT), parser i walidacja | Eryk |
+| **ML na urządzeniu (nowy)** | ML Kit Text Recognition, sieć klasyfikująca (ExecuTorch), parser i walidacja | Eryk |
 | Powiadomienia | przypomnienia lokalne o końcu ważności (WorkManager) | Eryk |
 
 ### 3.5 Model danych (encje z `plan_projektu.md`)
@@ -164,8 +164,8 @@ Kod bonu odczytuje ML Kit Barcode i nie wymaga żadnej sieci.
 ### 4.3 Propozycja modelu
 
 - Mały model znakowy: **1D CNN albo BiLSTM** na znakach linii, z dołożonymi cechami układu (położenie i rozmiar linii na bonie).
-- Trening w Pythonie (PyTorch albo Keras), np. w Google Colab.
-- Eksport do **LiteRT / TensorFlow Lite** i uruchamianie na telefonie.
+- Trening w Pythonie (PyTorch), np. w Google Colab.
+- Eksport do **ExecuTorch** i uruchamianie na telefonie.
 - Szczegóły (architektura, rozmiar) należą do Eryka i trafią do ADR-003.
 
 ### 4.4 Dlaczego
@@ -428,7 +428,7 @@ Plik `ekrany/web_udostepniony.html` otwieramy w przeglądarce (dwuklik). Zrzuty:
 
 | Dokument | Zmiana |
 |---|---|
-| `README.md` | status (M2/M3 w toku); „Planowane funkcje”: zamiast „OCR + LLM” opis własnej sieci na urządzeniu; nowa zasada „najpierw klient” i rola serwera ograniczona do czterech zadań; stos technologiczny: usunąć „LLM wywoływany przez serwer”, dodać LiteRT i bibliotekę ikon; backend po decyzji ADR-002; funkcja „strona udostępnionego bonu”; struktura repozytorium: dodać `prezentacja2/` |
+| `README.md` | status (M2/M3 w toku); „Planowane funkcje”: zamiast „OCR + LLM” opis własnej sieci na urządzeniu; nowa zasada „najpierw klient” i rola serwera ograniczona do czterech zadań; stos technologiczny: usunąć „LLM wywoływany przez serwer”, dodać ExecuTorch i bibliotekę ikon; backend po decyzji ADR-002; funkcja „strona udostępnionego bonu”; struktura repozytorium: dodać `prezentacja2/` |
 | `plan_projektu.md` | M2: ADR o LLM zastąpić ADR-003, dodać ADR-001/002/004/005 z numerami; M3: design system = motyw „obieg”, makieta strony udostępnionego bonu; M5: serwer ograniczony do czterech zadań, strona statyczna; M6: usunąć „LLM -> JSON” i „endpoint na serwerze”, dodać trening sieci, dane syntetyczne i „porównanie: regex vs sieć”; tabela wymagań (AI/ML) i uzasadnienie AI; rola Eryka (trening i eksport modelu zamiast „parsowania LLM-em”); „Po MVP” w M1; „Pomysły poza zakresem” (asystent LLM, przypomnienia LLM zostają luźnymi pomysłami) |
 | `koncept.md` | opis funkcji AI, zasada „najpierw klient”, logo i wygląd (sprawdzić treść przed edycją) |
 | `prezentacja1/`, `prezentacja_wstepna/` | bez zmian: dokumentują stan z M0–M1 |

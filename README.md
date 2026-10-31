@@ -32,7 +32,7 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
 - architektura MVVM (UI -> ViewModel -> Repository -> Room / API), Hilt
 - Room (SQLite) jako lokalna baza, synchronizacja offline-first z WorkManager
 - CameraX, ML Kit (Barcode, Text Recognition), ZXing (generowanie kodów)
-- LiteRT (TensorFlow Lite) do uruchamiania własnej sieci klasyfikującej na telefonie (planowane)
+- PyTorch do treningu i ExecuTorch do uruchamiania własnej sieci klasyfikującej na telefonie (planowane)
 - Material Symbols Rounded (biblioteka ikon; licencję artefaktu Compose sprawdzimy przed wydaniem)
 - backend do decyzji w ADR-002: zalecana usługa zarządzana, do potwierdzenia przez Kajtka; alternatywa: własny serwer za Cloudflare Tunnel
 
