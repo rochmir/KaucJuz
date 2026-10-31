@@ -1,0 +1,129 @@
+/* Kaucjusz – makiety ekranów, motyw „obieg”: żywa zieleń, miękkie cienie, bez ramek */
+@font-face { font-family: "Lato"; font-weight: 400; src: url("../fonts/Lato-Regular.ttf"); }
+@font-face { font-family: "Lato"; font-weight: 700; src: url("../fonts/Lato-Bold.ttf"); }
+@font-face { font-family: "Lato"; font-weight: 900; src: url("../fonts/Lato-Black.ttf"); }
+
+:root {
+  --tlo: #F3F9F6; --pow: #FFFFFF; --tusz: #0C2419; --pom: #587066; --linia: #E2ECE7;
+  --zielen: #16D67A; --turkus: #0FC7A0; --zielen-tekst: #007A47; --mieta: #DDF9EB;
+  --slonce: #FFC22E; --slonce-tlo: #FFF3CF; --slonce-tekst: #8A5A00;
+  --koral: #FF5C5C; --koral-tlo: #FFE6E4; --koral-tekst: #C4202B;
+  --blekit: #2E7BFF; --blekit-tlo: #E3EEFF; --blekit-tekst: #1B5FD0;
+  --cien: 0 6px 20px rgba(12, 36, 25, .07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; font-family: "Lato", sans-serif; color: var(--tusz); }
+body { width: 392px; height: 812px; display: flex; align-items: center; justify-content: center; }
+
+/* ikony inline (Material Symbols Rounded) */
+.i { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; display: block; }
+.i.s { width: 15px; height: 15px; }
+.i.l { width: 26px; height: 26px; }
+.flip { transform: rotate(180deg); }
+
+/* telefon: ekran 360 px szerokości */
+.phone { width: 376px; height: 796px; border-radius: 46px; background: #0C2419; padding: 8px; }
+.screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: var(--tlo); display: flex; flex-direction: column; position: relative; }
+.statusbar { height: 34px; padding: 12px 26px 0; display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.statusbar .st { display: flex; gap: 5px; align-items: center; }
+.sig { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.sig b { width: 3px; background: var(--tusz); display: block; border-radius: 2px; }
+.bat { width: 24px; height: 12px; border: 1.5px solid var(--tusz); border-radius: 4px; padding: 1.5px; }
+.bat b { display: block; height: 100%; width: 75%; background: var(--tusz); border-radius: 2px; }
+
+.appbar { padding: 6px 20px 10px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 54px; }
+.appbar h1 { font-size: 20px; font-weight: 700; flex: 1; text-align: center; }
+.appbar .logo { height: 40px; display: block; }
+.appbar .sp { flex: 1; }
+.iconbtn { width: 42px; height: 42px; border-radius: 50%; background: var(--pow); box-shadow: var(--cien); display: grid; place-items: center; }
+
+.content { flex: 1; overflow: hidden; padding: 4px 18px 0; }
+
+/* hero z gradientem */
+.hero { position: relative; overflow: hidden; border-radius: 24px; padding: 18px 20px 16px; color: var(--tusz);
+  background: linear-gradient(135deg, #16D67A 0%, #0FC7A0 100%); box-shadow: 0 10px 26px rgba(15, 199, 160, .28); }
+.hero .wm { position: absolute; right: -26px; top: -18px; width: 170px; opacity: .13; }
+.hero .label { font-size: 13px; font-weight: 700; position: relative; }
+.hero .amount { font-size: 42px; font-weight: 900; line-height: 1.1; margin: 2px 0 12px; position: relative; }
+.hero .amount small { font-size: 22px; font-weight: 900; }
+.hero .stats { display: flex; gap: 8px; position: relative; }
+.hero .stat { flex: 1; background: rgba(255, 255, 255, .6); border-radius: 14px; padding: 7px 10px; }
+.hero .stat .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; }
+.hero .stat b { display: block; font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+/* filtry: pigułki */
+.pills { display: flex; gap: 8px; margin: 14px 0 10px; align-items: center; }
+.pill { padding: 8px 14px; border-radius: 999px; background: var(--pow); box-shadow: var(--cien); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pill.on { background: var(--tusz); color: #fff; }
+.pills .i { color: var(--pom); margin-left: auto; }
+.sekcja { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 4px 8px; font-size: 12px; color: var(--pom); }
+.sekcja b { color: var(--tusz); font-size: 15px; font-weight: 700; }
+
+/* awatary sieci: koło z inicjałem w kolorze marki */
+.av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 18px; flex-shrink: 0; }
+.av.biedronka { background: #E30613; } .av.lidl { background: #0050AA; } .av.kaufland { background: #E10915; } .av.zabka { background: #00843D; }
+.av.xl { width: 56px; height: 56px; font-size: 24px; }
+
+/* lista bonów */
+.voucher { background: var(--pow); border-radius: 20px; box-shadow: var(--cien); padding: 12px 16px 12px 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.voucher .info { flex: 1; }
+.voucher .name { font-weight: 700; font-size: 16px; }
+.voucher .meta { font-size: 12px; color: var(--pom); margin-top: 2px; }
+.voucher .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.voucher .value { font-weight: 900; font-size: 20px; }
+.voucher.old { opacity: .62; }
+.voucher.old .value { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* statusy: miękka pigułka = kolor + ikona + słowo */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 9px 3px 6px; border-radius: 999px; white-space: nowrap; }
+.badge.green { background: var(--mieta); color: var(--zielen-tekst); }
+.badge.sun { background: var(--slonce-tlo); color: var(--slonce-tekst); }
+.badge.coral { background: var(--koral-tlo); color: var(--koral-tekst); }
+.badge.blue { background: var(--blekit-tlo); color: var(--blekit-tekst); }
+
+/* dolna nawigacja z wypukłym FAB-em */
+.bottomnav { height: 76px; background: var(--pow); border-radius: 26px 26px 0 0; box-shadow: 0 -6px 20px rgba(12, 36, 25, .07); display: flex; justify-content: space-around; align-items: flex-start; padding: 12px 6px 0; flex-shrink: 0; position: relative; }
+.bottomnav .item { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--pom); gap: 3px; width: 66px; font-weight: 700; }
+.bottomnav .item.on { color: var(--zielen-tekst); }
+.fab { width: 60px; height: 60px; border-radius: 50%; margin-top: -30px; display: grid; place-items: center; color: var(--tusz);
+  background: linear-gradient(135deg, #16D67A, #0FC7A0); box-shadow: 0 8px 20px rgba(15, 199, 160, .45); border: 5px solid var(--tlo); }
+.fab .i { width: 26px; height: 26px; }
+
+/* przyciski */
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px; border-radius: 16px; font-weight: 700; font-size: 15px; color: var(--tusz);
+  background: linear-gradient(135deg, #16D67A, #0FC7A0); box-shadow: 0 8px 18px rgba(15, 199, 160, .3); }
+.btn.soft { background: var(--blekit-tlo); color: var(--blekit-tekst); box-shadow: none; }
+.btn.ghost { background: var(--pow); box-shadow: var(--cien); }
+.mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; }
+.small { font-size: 12px; color: var(--pom); }
+
+/* karta ogólna */
+.card { background: var(--pow); border-radius: 20px; box-shadow: var(--cien); padding: 14px 18px; }
+
+/* kody */
+.barcode { display: flex; height: 92px; align-items: stretch; justify-content: center; }
+.barcode span { background: #000; display: block; }
+.barcode span.w { background: transparent; }
+.qr { display: grid; gap: 0; margin: 0 auto; width: max-content; }
+.qr div { background: #fff; }
+.qr div.b { background: #000; }
+.code-digits { text-align: center; font-family: Consolas, monospace; letter-spacing: 4px; font-size: 14px; margin-top: 6px; }
+.toggle { display: flex; background: var(--tlo); border-radius: 999px; padding: 4px; }
+.toggle div { flex: 1; text-align: center; padding: 8px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--pom); }
+.toggle div.on { background: var(--pow); color: var(--tusz); box-shadow: var(--cien); }
+
+/* formularz po skanowaniu */
+.scanned { display: flex; align-items: center; gap: 10px; background: var(--mieta); border-radius: 16px; padding: 10px 14px; font-size: 13px; font-weight: 700; color: var(--zielen-tekst); margin-bottom: 10px; }
+.scanned span { color: var(--tusz); font-weight: 400; }
+.field { background: var(--pow); border-radius: 18px; box-shadow: var(--cien); padding: 12px 16px 12px; margin-bottom: 10px; }
+.field.warn { background: var(--slonce-tlo); box-shadow: none; }
+.field .lab { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--pom); }
+.field.warn .lab { color: var(--slonce-tekst); }
+.field .val { display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: 700; margin-top: 2px; }
+.field .val .i { color: var(--pom); width: 18px; height: 18px; }
+.conf { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; font-weight: 700; color: var(--zielen-tekst); }
+.conf .bar { flex: 1; height: 4px; border-radius: 4px; background: var(--linia); overflow: hidden; }
+.conf .bar i { display: block; height: 100%; border-radius: 4px; background: var(--zielen); }
+.field.warn .conf { color: var(--slonce-tekst); }
+.field.warn .conf .bar { background: rgba(138, 90, 0, .15); }
+.field.warn .conf .bar i { background: var(--slonce); }

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Kaucjusz – udostępniony bon (makieta strony)</title>
+<style>
+@font-face { font-family: "Lato"; font-weight: 400; src: url("../fonts/Lato-Regular.ttf"); }
+@font-face { font-family: "Lato"; font-weight: 700; src: url("../fonts/Lato-Bold.ttf"); }
+@font-face { font-family: "Lato"; font-weight: 900; src: url("../fonts/Lato-Black.ttf"); }
+:root {
+  --tlo: #F3F9F6; --pow: #FFFFFF; --tusz: #0C2419; --pom: #587066; --linia: #E2ECE7;
+  --zielen: #16D67A; --turkus: #0FC7A0; --zielen-tekst: #007A47; --mieta: #DDF9EB;
+  --slonce: #FFC22E; --slonce-tlo: #FFF3CF; --slonce-tekst: #8A5A00;
+  --koral-tlo: #FFE6E4; --koral-tekst: #C4202B;
+  --blekit: #2E7BFF; --blekit-tlo: #E3EEFF; --blekit-tekst: #1B5FD0;
+  --cien: 0 6px 20px rgba(12, 36, 25, .07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: "Lato", sans-serif; color: var(--tusz); background: var(--tlo); }
+.i { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; display: block; }
+.i.s { width: 15px; height: 15px; }
+.flip { transform: rotate(180deg); }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+/* ---- strona ---- */
+.strona { background: var(--tlo); min-height: 100vh; }
+.gora { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; }
+.gora img { height: 40px; display: block; }
+.bezlog { display: inline-flex; align-items: center; gap: 6px; background: var(--blekit-tlo); color: var(--blekit-tekst); font-size: 12px; font-weight: 700; padding: 6px 12px 6px 9px; border-radius: 999px; }
+.uklad { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); padding: 0 18px 24px; max-width: 1040px; margin: 0 auto;
+  grid-template-areas: "nadawca" "kod" "lista" "cta"; }
+.nadawca { grid-area: nadawca; } .kod { grid-area: kod; } .lista { grid-area: lista; } .cta { grid-area: cta; }
+.karta { background: var(--pow); border-radius: 20px; box-shadow: var(--cien); padding: 16px 18px; }
+.av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 18px; flex-shrink: 0; background: #E30613; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 10px 4px 7px; border-radius: 999px; white-space: nowrap; }
+.pill.green { background: var(--mieta); color: var(--zielen-tekst); }
+.pill.grey { background: var(--linia); color: var(--pom); }
+.pill.sun { background: var(--slonce-tlo); color: var(--slonce-tekst); }
+.pill.coral { background: var(--koral-tlo); color: var(--koral-tekst); }
+.male { font-size: 12px; color: var(--pom); }
+
+.nadawca { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+@media (max-width: 899px) { .stan .male { display: none; } .nadawca .pill { display: none; } .nadawca .av { width: 38px; height: 38px; } }
+.nadawca b { font-size: 16px; font-weight: 700; display: block; }
+.nadawca .meta { font-size: 12.5px; color: var(--pom); margin-top: 2px; }
+.nadawca .info { flex: 1; }
+
+.kod { padding: 16px 18px 18px; }
+.kod .top { display: flex; align-items: center; gap: 12px; }
+.kod .top .t { flex: 1; }
+.kod .top .t b { font-size: 18px; font-weight: 700; display: block; }
+.kod .top .t span { font-size: 13px; color: var(--pom); }
+.kod .kwota { font-size: 34px; font-weight: 900; }
+.toggle { display: flex; background: var(--tlo); border-radius: 999px; padding: 4px; margin: 14px 0; }
+.toggle button { flex: 1; background: none; padding: 9px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--pom); }
+.toggle button.on { background: var(--pow); color: var(--tusz); box-shadow: var(--cien); }
+.obszar { position: relative; background: #fff; border-radius: 16px; border: 1px solid var(--linia); padding: 18px 10px 12px; }
+.barcode { display: flex; height: 112px; align-items: stretch; justify-content: center; }
+.barcode span { background: #000; display: block; }
+.barcode span.w { background: transparent; }
+.qr { display: grid; gap: 0; margin: 0 auto; width: max-content; }
+.qr div { background: #fff; } .qr div.b { background: #000; }
+.cyfry { text-align: center; font-family: Consolas, monospace; letter-spacing: 4px; font-size: 15px; margin-top: 8px; }
+.nakladka { position: absolute; inset: 0; border-radius: 16px; background: rgba(255,255,255,.88); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 6px; font-weight: 900; font-size: 18px; color: var(--pom); }
+.uzyty .nakladka { display: flex; }
+.stan { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.nawig { display: flex; gap: 8px; margin-top: 14px; }
+.nawig .b { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; background: var(--tlo); font-weight: 700; font-size: 14px; }
+.nawig .b[disabled] { opacity: .4; cursor: default; }
+.glowny { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 15px; border-radius: 16px; font-weight: 700; font-size: 15px; color: var(--tusz);
+  background: linear-gradient(135deg, #16D67A, #0FC7A0); box-shadow: 0 8px 18px rgba(15,199,160,.3); }
+.glowny[disabled] { background: var(--linia); box-shadow: none; color: var(--pom); cursor: default; }
+.potw { margin-top: 10px; background: var(--slonce-tlo); border-radius: 16px; padding: 14px; display: none; }
+.potw.pokaz { display: block; }
+.potw p { font-size: 14px; margin-bottom: 10px; }
+.potw .rzad { display: flex; gap: 8px; }
+.potw .rzad button { flex: 1; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; }
+.potw .tak { background: var(--tusz); color: #fff; } .potw .nie { background: #fff; }
+
+.lista h2 { font-size: 15px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.lista h2 span { font-size: 12px; font-weight: 400; color: var(--pom); }
+.wiersz { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; width: 100%; background: none; text-align: left; }
+.wiersz.akt { background: var(--mieta); }
+.wiersz .n { flex: 1; font-weight: 700; font-size: 15px; }
+.wiersz .n small { display: block; font-weight: 400; font-size: 12px; color: var(--pom); }
+.wiersz .k { font-weight: 900; font-size: 17px; }
+.wiersz.uz .k { text-decoration: line-through; color: var(--pom); }
+.wiersz .av { width: 36px; height: 36px; font-size: 15px; }
+
+.cta { background: linear-gradient(135deg, #16D67A, #0FC7A0); border-radius: 20px; padding: 18px; box-shadow: 0 10px 26px rgba(15,199,160,.28); }
+.cta b { font-size: 17px; font-weight: 700; display: block; }
+.cta p { font-size: 13px; margin: 4px 0 12px; }
+.cta .p { display: inline-flex; align-items: center; gap: 8px; background: var(--tusz); color: #fff; font-weight: 700; font-size: 14px; padding: 11px 16px; border-radius: 14px; }
+.stopka { max-width: 1040px; margin: 0 auto; padding: 0 18px 20px; font-size: 12px; color: var(--pom); }
+
+/* stan: link wygasł */
+.martwy { display: none; grid-area: kod; text-align: center; padding: 34px 20px; }
+.martwy .ik { width: 64px; height: 64px; border-radius: 50%; background: var(--koral-tlo); color: var(--koral-tekst); display: grid; place-items: center; margin: 0 auto 14px; }
+.martwy .ik .i { width: 32px; height: 32px; }
+.martwy h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+.martwy p { font-size: 15px; color: var(--pom); max-width: 420px; margin: 0 auto; }
+.wygasl .zywy { display: none !important; }
+.wygasl .martwy { display: block; }
+.wygasl .uklad { grid-template-areas: "kod" "cta"; max-width: 560px; }
+
+/* desktop: dwie kolumny */
+@media (min-width: 900px) {
+  .gora { max-width: 1040px; margin: 0 auto; padding: 18px; }
+  .uklad { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; column-gap: 24px;
+    grid-template-areas: "kod nadawca" "kod lista" "kod cta"; }
+  .wygasl .uklad { grid-template-columns: 1fr; grid-template-areas: "kod" "cta"; }
+  .barcode { height: 150px; }
+}
+
+/* ---- ramki podglądu (tylko do zrzutów: ?rama=telefon / ?rama=komputer) ---- */
+.pasek, .pasek-pc { display: none; }
+body.rama-tel { width: 392px; height: 812px; display: flex; align-items: center; justify-content: center; background: transparent; overflow: hidden; }
+body.rama-tel .okno { width: 376px; height: 796px; border-radius: 46px; background: #0C2419; padding: 8px; }
+body.rama-tel .ekran { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: var(--tlo); display: flex; flex-direction: column; }
+body.rama-tel .strona { flex: 1; overflow: hidden; min-height: 0; position: relative; }
+body.rama-tel .strona::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, var(--tlo)); }
+body.rama-tel .pasek { display: block; background: var(--pow); padding: 12px 22px 10px; }
+.pasek .st { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.adres { display: flex; align-items: center; gap: 8px; background: var(--tlo); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+.adres .i { color: var(--zielen-tekst); width: 16px; height: 16px; }
+body.rama-pc { width: 1280px; height: 800px; overflow: hidden; background: #fff; }
+body.rama-pc .okno, body.rama-pc .ekran { height: 100%; display: flex; flex-direction: column; }
+body.rama-pc .pasek-pc { display: block; background: #E7EEEA; padding: 10px 14px 10px; }
+.pasek-pc .kropki { display: flex; gap: 7px; margin-bottom: 8px; }
+.pasek-pc .kropki b { width: 11px; height: 11px; border-radius: 50%; background: #C9D6CF; display: block; }
+.pasek-pc .wiersz2 { display: flex; align-items: center; gap: 12px; }
+.pasek-pc .adres { flex: 1; max-width: 640px; background: #fff; }
+body.rama-pc .strona { flex: 1; overflow: hidden; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="okno"><div class="ekran">
+  <div class="pasek"><div class="st"><span>9:41</span><span>5G ▮</span></div><div class="adres"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M222.15-74.5q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-429.7q0-28.2 20.01-48.28 20.02-20.09 48.12-20.09h65.22v-90.73q0-80.37 56.27-136.86 56.26-56.49 136.41-56.49t136.36 56.49q56.22 56.49 56.22 136.86v90.73h65.22q28.2 0 48.28 20.09 20.09 20.08 20.09 48.28v429.7q0 28.1-20.09 48.12-20.08 20.01-48.28 20.01h-515.7Zm0-68.13h515.7v-429.7h-515.7v429.7ZM534.5-302.51q22.5-22.03 22.5-52.97 0-30-22.67-54.5t-54.5-24.5q-31.83 0-54.33 24.5t-22.5 55q0 30.5 22.67 52.5t54.5 22q31.83 0 54.33-22.03Zm-179-338.19h249v-90.68q0-52.39-36.15-88.71-36.15-36.32-88.18-36.32-52.02 0-88.34 36.32-36.33 36.32-36.33 88.71v90.68ZM222.15-142.63v-429.7 429.7Z"/></svg>kaucjusz.app/s/K7f2-qX9</div></div>
+  <div class="pasek-pc"><div class="kropki"><b></b><b></b><b></b></div><div class="wiersz2"><div class="adres"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M222.15-74.5q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-429.7q0-28.2 20.01-48.28 20.02-20.09 48.12-20.09h65.22v-90.73q0-80.37 56.27-136.86 56.26-56.49 136.41-56.49t136.36 56.49q56.22 56.49 56.22 136.86v90.73h65.22q28.2 0 48.28 20.09 20.09 20.08 20.09 48.28v429.7q0 28.1-20.09 48.12-20.08 20.01-48.28 20.01h-515.7Zm0-68.13h515.7v-429.7h-515.7v429.7ZM534.5-302.51q22.5-22.03 22.5-52.97 0-30-22.67-54.5t-54.5-24.5q-31.83 0-54.33 24.5t-22.5 55q0 30.5 22.67 52.5t54.5 22q31.83 0 54.33-22.03Zm-179-338.19h249v-90.68q0-52.39-36.15-88.71-36.15-36.32-88.18-36.32-52.02 0-88.34 36.32-36.33 36.32-36.33 88.71v90.68ZM222.15-142.63v-429.7 429.7Z"/></svg>kaucjusz.app/s/K7f2-qX9</div></div></div>
+
+  <div class="strona" id="strona">
+    <div class="gora">
+      <img src="../assets/logo.svg" alt="Kaucjusz">
+      <span class="bezlog"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M222.15-74.5q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-429.7q0-28.2 20.01-48.28 20.02-20.09 48.12-20.09h65.22v-90.73q0-80.37 56.27-136.86 56.26-56.49 136.41-56.49t136.36 56.49q56.22 56.49 56.22 136.86v90.73h65.22q28.2 0 48.28 20.09 20.09 20.08 20.09 48.28v429.7q0 28.1-20.09 48.12-20.08 20.01-48.28 20.01h-515.7Zm0-68.13h515.7v-429.7h-515.7v429.7ZM534.5-302.51q22.5-22.03 22.5-52.97 0-30-22.67-54.5t-54.5-24.5q-31.83 0-54.33 24.5t-22.5 55q0 30.5 22.67 52.5t54.5 22q31.83 0 54.33-22.03Zm-179-338.19h249v-90.68q0-52.39-36.15-88.71-36.15-36.32-88.18-36.32-52.02 0-88.34 36.32-36.33 36.32-36.33 88.71v90.68ZM222.15-142.63v-429.7 429.7Z"/></svg>bez logowania</span>
+    </div>
+
+    <div class="uklad">
+      <div class="karta nadawca zywy">
+        <div class="av" style="background:var(--blekit)">A</div>
+        <div class="info"><b>Od: Ania K.</b><div class="meta">Bon grupowy · 3 bony · 7,50 zł</div><div class="meta">Link ważny do 19.10.2026</div></div>
+        <span class="pill" style="background:var(--blekit-tlo);color:var(--blekit-tekst)"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M686.7-74.02q-49.63 0-84.56-34.87-34.92-34.86-34.92-84.39 0-8 4.76-32.29L279.2-397.02q-17 17.34-38.66 27.05-21.67 9.71-47.02 9.71-49.79 0-84.64-34.67Q74.02-429.61 74.02-480q0-50.39 34.86-85.07 34.85-34.67 84.64-34.67 24.48 0 45.94 9.3 21.46 9.29 38.21 25.7l294.07-168.93q-1.76-7.76-3.14-16.03-1.38-8.26-1.38-16.78 0-49.63 34.94-84.68 34.93-35.06 84.57-35.06 49.64 0 84.56 35.06 34.93 35.06 34.93 84.7 0 49.63-34.89 84.56-34.89 34.92-84.73 34.92-23.96 0-45-9.24-21.03-9.24-37.75-24.48L307.5-516.48q3 8.21 4.5 17.9 1.5 9.69 1.5 18.25 0 8.57-1 16.43-1 7.86-3.24 15.86l295.35 168.21q16.72-15.49 37.58-24.34 20.85-8.85 44.69-8.85 50.21 0 84.77 34.87 34.57 34.88 34.57 84.7t-34.94 84.62q-34.94 34.81-84.58 34.81Zm-.09-66.46q22.63 0 37.89-15.24 15.26-15.25 15.26-37.79 0-22.53-15.26-37.79-15.26-15.27-38.06-15.27-22.59 0-37.68 15.3t-15.09 37.78q0 22.49 15.15 37.75 15.15 15.26 37.79 15.26Zm-493.1-286.24q22.53 0 38.03-15.24 15.5-15.25 15.5-38.02 0-22.78-15.51-38.04-15.51-15.26-38.12-15.26t-37.77 15.24q-15.16 15.25-15.16 38.02 0 22.78 15.24 38.04 15.25 15.26 37.79 15.26Zm530.99-302q15.26-15.29 15.26-37.89 0-22.49-15.29-37.82-15.3-15.33-37.91-15.33-22.6 0-37.86 15.36-15.27 15.37-15.27 38.08 0 22.5 15.42 37.69 15.42 15.2 37.9 15.2 22.49 0 37.75-15.29Zm-37.54 535.2ZM193.76-480Zm492.96-286.48Z"/></svg>udostępnione</span>
+      </div>
+
+      <div class="karta kod zywy" id="kod">
+        <div class="top">
+          <div class="av">B</div>
+          <div class="t"><b>Biedronka</b><span id="numer">Bon 1 z 3</span></div>
+          <div class="kwota" id="kwota">6,00 zł</div>
+        </div>
+        <div class="toggle"><button class="on" id="tb">Kod kreskowy</button><button id="tq">Kod QR</button></div>
+        <div class="obszar" id="obszar">
+          <div class="barcode" id="barcode"></div>
+          <div class="qr" id="qr" style="display:none"></div>
+          <div class="cyfry" id="cyfry">5 901234 123457</div>
+          <div class="nakladka"><svg class="i " xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M542.63-425.5q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.37-280q-28.33 0-48.35-20.02Q160-320.04 160-348.37v-394.26q0-28.2 20.02-48.29Q200.04-811 228.37-811h629q28.1 0 48.12 20.08 20.01 20.09 20.01 48.29v394.26q0 28.33-20.01 48.35Q885.47-280 857.37-280h-629Zm97.13-65.5H760q0-42 29-71t71-29v-200q-42 0-71-29.12t-29-70.88H325.5q0 41.76-29 70.88-29 29.12-71 29.12v200q42 0 71 29t29 71Zm440.43 191h-663.3q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-423.3q0-14.43 9.87-24.25T68.74-680q14.5 0 24.19 9.82 9.7 9.82 9.7 24.25v423.3h663.3q14.43 0 24.25 9.87t9.82 24.37q0 14.5-9.82 24.19-9.82 9.7-24.25 9.7Zm-540.43-191v-400 400Z"/></svg>Wykorzystany</div>
+        </div>
+        <div class="stan"><span id="status"></span><span class="male">aktualizacja: przed chwilą</span></div>
+        <div class="nawig">
+          <button class="b" id="prev"><svg class="i s flip" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg>Poprzedni</button>
+          <button class="b" id="next">Następny<svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg></button>
+        </div>
+        <button class="glowny" id="uzyj"><svg class="i " xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m420.52-395.22-93.45-93.45q-9.96-9.96-24.42-9.96t-25.61 10.96q-9.95 10.19-9.95 24.63 0 14.43 10.19 24.39l119.13 120.13q10.31 10.19 24.05 10.19t24.17-10.19l236.13-236.37q11.2-10.96 11.2-25.3t-11.2-25.48q-10.96-9.96-25.92-9.46t-25.1 10.46L420.52-395.22Zm59.51 321.2q-83.46 0-157.54-31.88-74.07-31.88-129.39-87.2-55.32-55.32-87.2-129.36-31.88-74.04-31.88-157.51 0-84.46 31.88-158.54 31.88-74.07 87.16-128.9 55.28-54.84 129.34-86.82 74.06-31.99 157.55-31.99 84.48 0 158.59 31.97 74.1 31.97 128.91 86.77 54.82 54.8 86.79 128.88 31.98 74.08 31.98 158.6 0 83.5-31.99 157.57-31.98 74.07-86.82 129.36-54.83 55.29-128.87 87.17-74.04 31.88-158.51 31.88Zm-.03-68.13q141.04 0 239.45-98.75 98.4-98.76 98.4-239.1 0-141.04-98.4-239.45-98.41-98.4-239.57-98.4-140.16 0-238.95 98.4-98.78 98.41-98.78 239.57 0 140.16 98.75 238.95 98.76 98.78 239.1 98.78ZM480-480Z"/></svg>Oznacz jako wykorzystany</button>
+        <div class="potw" id="potw">
+          <p><b>Na pewno?</b> Bon zostanie oznaczony jako wykorzystany dla wszystkich, którzy mają ten link.</p>
+          <div class="rzad"><button class="tak" id="tak">Tak, oznacz</button><button class="nie" id="nie">Anuluj</button></div>
+        </div>
+      </div>
+
+      <div class="karta lista zywy">
+        <h2>Bony w tej grupie <span id="pozostalo">do wykorzystania: 7,50 zł</span></h2>
+        <div id="wiersze"></div>
+      </div>
+
+      <div class="cta">
+        <b>Chcesz przechowywać własne bony?</b>
+        <p>Pobierz aplikację Kaucjusz: skanuje bony, pilnuje terminów i działa bez internetu.</p>
+        <span class="p"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg>Pobierz aplikację Kaucjusz</span>
+      </div>
+
+      <div class="karta martwy">
+        <div class="ik"><svg class="i " xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M515.63-493.54v-165.87q0-14.12-9.29-23.38-9.28-9.25-23.29-9.25t-23.34 9.25q-9.34 9.26-9.34 23.38v178.93q0 6.72 2.24 12.4 2.24 5.69 6.72 11.23l141.13 146.13Q610.48-300 624.9-300.5q14.43-.5 24.38-10.22 9.96-9.71 9.96-23.91t-9.96-24.15L515.63-493.54Zm-35.6 419.52q-83.46 0-157.51-31.95-74.05-31.94-129.32-87.21-55.28-55.26-87.23-129.3-31.95-74.03-31.95-157.49 0-83.46 32-157.54 32-74.07 87.2-129.27 55.2-55.2 129.25-87.32 74.05-32.12 157.53-32.12t157.53 32.12q74.05 32.12 129.25 87.32 55.2 55.2 87.32 129.25 32.12 74.05 32.12 157.53T854.1-322.47q-32.12 74.05-87.32 129.25-55.2 55.2-129.24 87.2t-157.51 32ZM480-480Zm-.12 337.85q139.16 0 238.57-99.17 99.4-99.16 99.4-238.56t-99.37-238.69Q619.11-817.85 480-817.85q-139.28 0-238.57 99.26-99.28 99.25-99.28 238.59 0 139.52 99.28 238.68 99.28 99.17 238.45 99.17Z"/></svg></div>
+        <h1>Link wygasł</h1>
+        <p>Minął termin ważności tego linku albo właściciel go unieważnił. Poproś o nowy link.</p>
+      </div>
+    </div>
+    <div class="stopka">Makieta: strona nie łączy się z serwerem, a adres i token są poglądowe. Każdy, kto ma link, może użyć bonu; tak to działa.</div>
+  </div>
+</div></div>
+
+<div hidden>
+  <span id="p-akt" class="pill green"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m420.52-395.22-93.45-93.45q-9.96-9.96-24.42-9.96t-25.61 10.96q-9.95 10.19-9.95 24.63 0 14.43 10.19 24.39l119.13 120.13q10.31 10.19 24.05 10.19t24.17-10.19l236.13-236.37q11.2-10.96 11.2-25.3t-11.2-25.48q-10.96-9.96-25.92-9.46t-25.1 10.46L420.52-395.22Zm59.51 321.2q-83.46 0-157.54-31.88-74.07-31.88-129.39-87.2-55.32-55.32-87.2-129.36-31.88-74.04-31.88-157.51 0-84.46 31.88-158.54 31.88-74.07 87.16-128.9 55.28-54.84 129.34-86.82 74.06-31.99 157.55-31.99 84.48 0 158.59 31.97 74.1 31.97 128.91 86.77 54.82 54.8 86.79 128.88 31.98 74.08 31.98 158.6 0 83.5-31.99 157.57-31.98 74.07-86.82 129.36-54.83 55.29-128.87 87.17-74.04 31.88-158.51 31.88Zm-.03-68.13q141.04 0 239.45-98.75 98.4-98.76 98.4-239.1 0-141.04-98.4-239.45-98.41-98.4-239.57-98.4-140.16 0-238.95 98.4-98.78 98.41-98.78 239.57 0 140.16 98.75 238.95 98.76 98.78 239.1 98.78ZM480-480Z"/></svg>aktywny, zsynchronizowany</span>
+  <span id="p-uz" class="pill grey"><svg class="i s" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M542.63-425.5q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.37-280q-28.33 0-48.35-20.02Q160-320.04 160-348.37v-394.26q0-28.2 20.02-48.29Q200.04-811 228.37-811h629q28.1 0 48.12 20.08 20.01 20.09 20.01 48.29v394.26q0 28.33-20.01 48.35Q885.47-280 857.37-280h-629Zm97.13-65.5H760q0-42 29-71t71-29v-200q-42 0-71-29.12t-29-70.88H325.5q0 41.76-29 70.88-29 29.12-71 29.12v200q42 0 71 29t29 71Zm440.43 191h-663.3q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-423.3q0-14.43 9.87-24.25T68.74-680q14.5 0 24.19 9.82 9.7 9.82 9.7 24.25v423.3h663.3q14.43 0 24.25 9.87t9.82 24.37q0 14.5-9.82 24.19-9.82 9.7-24.25 9.7Zm-540.43-191v-400 400Z"/></svg>wykorzystany, zsynchronizowany</span>
+</div>
+
+<script src="codes.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), b = document.body;
+  if (q.get("rama") === "telefon") b.classList.add("rama-tel");
+  if (q.get("rama") === "komputer") b.classList.add("rama-pc");
+  if (q.get("stan") === "wygasl") b.classList.add("wygasl");
+
+  var bony = [
+    { nr: "Bon 1 z 3", kw: 600, txt: "6,00 zł", cyf: "5 901234 123457", seed: 77, uzyty: false },
+    { nr: "Bon 2 z 3", kw: 100, txt: "1,00 zł", cyf: "5 901234 123464", seed: 31, uzyty: false },
+    { nr: "Bon 3 z 3", kw: 50, txt: "0,50 zł", cyf: "5 901234 123471", seed: 52, uzyty: false }
+  ];
+  var cur = 0, tryb = "kreskowy";
+  function $(id) { return document.getElementById(id); }
+  function zl(g) { return (g / 100).toFixed(2).replace(".", ",") + " zł"; }
+  function szeroki() { return window.innerWidth >= 900; }
+
+  function rysuj() {
+    var x = bony[cur];
+    drawBarcode($("barcode"), x.seed, szeroki() ? 5 : 4);
+    $("qr").innerHTML = "";
+    drawQR($("qr"), x.seed, 25, szeroki() ? 8 : 7);
+  }
+  function odswiez() {
+    var x = bony[cur];
+    $("numer").textContent = x.nr; $("kwota").textContent = x.txt; $("cyfry").textContent = x.cyf;
+    $("status").innerHTML = $(x.uzyty ? "p-uz" : "p-akt").outerHTML.replace(' id="p-' + (x.uzyty ? "uz" : "akt") + '"', "");
+    $("obszar").classList.toggle("uzyty", x.uzyty);
+    $("uzyj").disabled = x.uzyty;
+    $("uzyj").lastChild.textContent = x.uzyty ? "Bon wykorzystany" : "Oznacz jako wykorzystany";
+    $("prev").disabled = cur === 0; $("next").disabled = cur === bony.length - 1;
+    $("potw").classList.remove("pokaz");
+    $("barcode").style.display = tryb === "kreskowy" ? "flex" : "none";
+    $("qr").style.display = tryb === "qr" ? "grid" : "none";
+    $("tb").classList.toggle("on", tryb === "kreskowy"); $("tq").classList.toggle("on", tryb === "qr");
+    var w = "", reszta = 0;
+    bony.forEach(function (y, i) {
+      if (!y.uzyty) reszta += y.kw;
+      w += '<button class="wiersz' + (i === cur ? " akt" : "") + (y.uzyty ? " uz" : "") + '" data-i="' + i + '"><div class="av">B</div><div class="n">Biedronka<small>' + y.nr + (y.uzyty ? " · wykorzystany" : " · aktywny") + '</small></div><div class="k">' + y.txt + '</div></button>';
+    });
+    $("wiersze").innerHTML = w;
+    $("pozostalo").textContent = "do wykorzystania: " + zl(reszta);
+    document.querySelectorAll(".wiersz").forEach(function (el) {
+      el.onclick = function () { cur = +el.dataset.i; rysuj(); odswiez(); };
+    });
+  }
+  $("tb").onclick = function () { tryb = "kreskowy"; odswiez(); };
+  $("tq").onclick = function () { tryb = "qr"; odswiez(); };
+  $("prev").onclick = function () { if (cur > 0) { cur--; rysuj(); odswiez(); } };
+  $("next").onclick = function () { if (cur < bony.length - 1) { cur++; rysuj(); odswiez(); } };
+  $("uzyj").onclick = function () { $("potw").classList.add("pokaz"); };
+  $("nie").onclick = function () { $("potw").classList.remove("pokaz"); };
+  $("tak").onclick = function () { bony[cur].uzyty = true; odswiez(); };
+  window.addEventListener("resize", rysuj);
+  rysuj(); odswiez();
+})();
+</script>
+</body>
+</html>
