@@ -60,3 +60,6 @@ GoogleService-Info.plist
 node_modules/
 __pycache__/
 *.pyc
+
+# --- Kaucjusz: strona WWW (lokalne dane serwera) ---
+KaucjuszAPP_web_server/data/

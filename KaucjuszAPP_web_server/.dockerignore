@@ -1,0 +1,9 @@
+README.md
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore
+.env
+.env.*
+data
+node_modules

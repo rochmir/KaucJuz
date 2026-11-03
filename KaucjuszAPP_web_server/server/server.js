@@ -1,0 +1,356 @@
+'use strict';
+// Kaucjusz – mały serwer strony: pliki statyczne + przyjmowanie zdjęć bonów i zapisów na testy.
+// Node 22, bez zależności zewnętrznych.
+
+const http = require('node:http');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const PORT = Number(process.env.PORT) || 8080;
+const DATA_DIR = path.resolve(process.env.DATA_DIR || '/data');
+const MAX_ZDJEC_DZIENNIE = Number(process.env.MAX_ZDJEC_DZIENNIE) || 2000;
+const MAX_BAJTOW = (Number(process.env.MAX_GB) || 5) * 1024 ** 3;
+const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+
+const MAX_ZDJECIE = 8 * 1024 * 1024; // 8 MB
+const LIMIT_ZDJEC_IP = 40; // na godzinę
+const LIMIT_TESTY_IP = 10; // na godzinę
+const GODZINA = 60 * 60 * 1000;
+
+const ZDJECIA_DIR = path.join(DATA_DIR, 'zdjecia');
+const TMP_DIR = path.join(DATA_DIR, 'tmp');
+const TESTERZY_PLIK = path.join(DATA_DIR, 'testerzy.jsonl');
+
+const NAGLOWKI = {
+  'Content-Security-Policy':
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+const TYPY = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+// ---------- stan w pamięci ----------
+const ipZdjecia = new Map(); // ip -> [znaczniki czasu]; nigdy nie trafia na dysk
+const ipTesty = new Map();
+const testerzy = new Set();
+let zajeteBajty = 0;
+let dzien = dzisiaj();
+let zdjecDzis = 0;
+
+function dzisiaj() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function log(...a) {
+  console.log(new Date().toISOString(), ...a);
+}
+
+// zwraca true, jeśli limit przekroczony; w przeciwnym razie zapisuje próbę
+function limitIp(mapa, ip, max) {
+  const teraz = Date.now();
+  const lista = (mapa.get(ip) || []).filter((t) => teraz - t < GODZINA);
+  if (lista.length >= max) {
+    mapa.set(ip, lista);
+    return true;
+  }
+  lista.push(teraz);
+  mapa.set(ip, lista);
+  return false;
+}
+
+setInterval(() => {
+  const teraz = Date.now();
+  for (const mapa of [ipZdjecia, ipTesty]) {
+    for (const [ip, lista] of mapa) {
+      if (!lista.some((t) => teraz - t < GODZINA)) mapa.delete(ip);
+    }
+  }
+}, 10 * 60 * 1000).unref();
+
+function ipKlienta(req) {
+  const cf = req.headers['cf-connecting-ip'];
+  return (typeof cf === 'string' && cf) || req.socket.remoteAddress || 'nieznany';
+}
+
+// ---------- odpowiedzi ----------
+function wyslij(res, kod, tresc, typ, extra) {
+  res.writeHead(kod, { ...NAGLOWKI, 'Content-Type': typ, ...extra });
+  res.end(tresc);
+}
+
+function json(res, kod, obj) {
+  wyslij(res, kod, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+}
+
+function blad(res, kod, tekst, zamknij) {
+  const extra = zamknij ? { Connection: 'close' } : undefined;
+  res.writeHead(kod, { ...NAGLOWKI, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  res.end(JSON.stringify({ ok: false, blad: tekst }));
+}
+
+// ---------- start: katalogi, liczniki ----------
+async function rozmiarKatalogu(dir) {
+  let suma = 0;
+  let wpisy;
+  try {
+    wpisy = await fsp.readdir(dir, { withFileTypes: true });
+  } catch {
+    return { bajty: 0, pliki: 0 };
+  }
+  let pliki = 0;
+  for (const w of wpisy) {
+    const p = path.join(dir, w.name);
+    if (w.isDirectory()) {
+      const r = await rozmiarKatalogu(p);
+      suma += r.bajty;
+      pliki += r.pliki;
+    } else if (w.isFile()) {
+      suma += (await fsp.stat(p)).size;
+      pliki += 1;
+    }
+  }
+  return { bajty: suma, pliki };
+}
+
+async function start() {
+  await fsp.mkdir(ZDJECIA_DIR, { recursive: true });
+  await fsp.mkdir(TMP_DIR, { recursive: true });
+  // sprzątanie niedokończonych wysyłek po poprzednim uruchomieniu
+  for (const f of await fsp.readdir(TMP_DIR)) await fsp.unlink(path.join(TMP_DIR, f)).catch(() => {});
+  zajeteBajty = (await rozmiarKatalogu(ZDJECIA_DIR)).bajty;
+  zdjecDzis = (await rozmiarKatalogu(path.join(ZDJECIA_DIR, dzien))).pliki;
+  try {
+    for (const linia of fs.readFileSync(TESTERZY_PLIK, 'utf8').split('\n')) {
+      if (!linia.trim()) continue;
+      try {
+        testerzy.add(JSON.parse(linia).email);
+      } catch {
+        /* pomiń uszkodzoną linię */
+      }
+    }
+  } catch {
+    /* brak pliku – to normalne */
+  }
+  server.listen(PORT, () => log(`Serwer działa na porcie ${PORT}`));
+}
+
+// ---------- zdjęcia ----------
+async function obsluzZdjecie(req, res) {
+  if (req.method !== 'POST') return blad(res, 405, 'Niedozwolona metoda.');
+  const typ = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (typ !== 'image/jpeg') return blad(res, 415, 'Przyjmujemy tylko zdjęcia JPEG.', true);
+  if (req.headers['x-zgoda'] !== 'tak') return blad(res, 400, 'Brak zgody na wykorzystanie zdjęcia.', true);
+
+  const deklarowane = Number(req.headers['content-length']);
+  if (deklarowane > MAX_ZDJECIE) return blad(res, 413, 'Zdjęcie jest za duże (maksymalnie 8 MB).', true);
+
+  if (limitIp(ipZdjecia, ipKlienta(req), LIMIT_ZDJEC_IP)) {
+    return blad(res, 429, 'Wysłano już dużo zdjęć. Spróbuj ponownie za godzinę.', true);
+  }
+  if (dzisiaj() !== dzien) {
+    dzien = dzisiaj();
+    zdjecDzis = 0;
+  }
+  if (zdjecDzis >= MAX_ZDJEC_DZIENNIE) return blad(res, 429, 'Dzienny limit zdjęć został wyczerpany. Wróć jutro.', true);
+  if (zajeteBajty + (deklarowane || 0) > MAX_BAJTOW) return blad(res, 507, 'Brak miejsca na serwerze. Spróbuj później.', true);
+
+  const tmp = path.join(TMP_DIR, `${crypto.randomUUID()}.part`);
+  let rozmiar = 0;
+  let poczatek = Buffer.alloc(0);
+  let przerwano = false;
+  const plik = fs.createWriteStream(tmp, { flags: 'wx' });
+
+  const sprzatnij = () => fsp.unlink(tmp).catch(() => {});
+
+  req.on('data', (kawalek) => {
+    if (przerwano) return;
+    rozmiar += kawalek.length;
+    if (rozmiar > MAX_ZDJECIE) {
+      przerwano = true;
+      plik.destroy();
+      sprzatnij();
+      blad(res, 413, 'Zdjęcie jest za duże (maksymalnie 8 MB).', true);
+      res.on('finish', () => req.destroy());
+      return;
+    }
+    if (poczatek.length < 3) poczatek = Buffer.concat([poczatek, kawalek.subarray(0, 3)]);
+    if (!plik.write(kawalek)) {
+      req.pause();
+      plik.once('drain', () => req.resume());
+    }
+  });
+  req.on('aborted', () => {
+    przerwano = true;
+    plik.destroy();
+    sprzatnij();
+  });
+  req.on('error', () => {
+    przerwano = true;
+    plik.destroy();
+    sprzatnij();
+  });
+  plik.on('error', () => {
+    if (przerwano) return;
+    przerwano = true;
+    sprzatnij();
+    blad(res, 500, 'Nie udało się zapisać zdjęcia.', true);
+  });
+  req.on('end', () => {
+    if (przerwano) return;
+    plik.end(async () => {
+      try {
+        if (rozmiar < 4 || poczatek[0] !== 0xff || poczatek[1] !== 0xd8 || poczatek[2] !== 0xff) {
+          await sprzatnij();
+          return blad(res, 400, 'To nie wygląda na zdjęcie JPEG.');
+        }
+        if (zajeteBajty + rozmiar > MAX_BAJTOW) {
+          await sprzatnij();
+          return blad(res, 507, 'Brak miejsca na serwerze. Spróbuj później.');
+        }
+        const katalog = path.join(ZDJECIA_DIR, dzisiaj());
+        await fsp.mkdir(katalog, { recursive: true });
+        await fsp.rename(tmp, path.join(katalog, `${crypto.randomUUID()}.jpg`));
+        zajeteBajty += rozmiar;
+        zdjecDzis += 1;
+        log('Zapisano zdjęcie');
+        json(res, 200, { ok: true });
+      } catch (e) {
+        await sprzatnij();
+        log('Błąd zapisu zdjęcia:', e.code || e.message);
+        blad(res, 500, 'Nie udało się zapisać zdjęcia.');
+      }
+    });
+  });
+}
+
+// ---------- zapis na testy ----------
+const REGEX_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
+
+function obsluzTesty(req, res) {
+  if (req.method !== 'POST') return blad(res, 405, 'Niedozwolona metoda.');
+  if (limitIp(ipTesty, ipKlienta(req), LIMIT_TESTY_IP)) {
+    return blad(res, 429, 'Zbyt wiele prób. Spróbuj ponownie za godzinę.', true);
+  }
+  const kawalki = [];
+  let rozmiar = 0;
+  let przerwano = false;
+  req.on('data', (k) => {
+    if (przerwano) return;
+    rozmiar += k.length;
+    if (rozmiar > 2048) {
+      przerwano = true;
+      blad(res, 413, 'Za dużo danych.', true);
+      res.on('finish', () => req.destroy());
+      return;
+    }
+    kawalki.push(k);
+  });
+  req.on('error', () => {
+    przerwano = true;
+  });
+  req.on('end', () => {
+    if (przerwano) return;
+    let d;
+    try {
+      d = JSON.parse(Buffer.concat(kawalki).toString('utf8'));
+    } catch {
+      return blad(res, 400, 'Niepoprawne dane.');
+    }
+    if (!d || typeof d !== 'object') return blad(res, 400, 'Niepoprawne dane.');
+    // pułapka na boty: udajemy sukces i nic nie zapisujemy
+    if (typeof d.strona === 'string' && d.strona.trim() !== '') return json(res, 200, { ok: true, juz: false });
+    const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !REGEX_EMAIL.test(email)) return blad(res, 400, 'Podaj poprawny adres e-mail.');
+    if (testerzy.has(email)) return json(res, 200, { ok: true, juz: true });
+    const linia = JSON.stringify({ email, android: d.android === true, zgoda: true, data: new Date().toISOString() }) + '\n';
+    fs.appendFile(TESTERZY_PLIK, linia, (err) => {
+      if (err) {
+        log('Błąd zapisu listy testów:', err.code);
+        return blad(res, 500, 'Nie udało się zapisać. Spróbuj później.');
+      }
+      testerzy.add(email);
+      log('Nowy zapis na testy');
+      json(res, 200, { ok: true, juz: false });
+    });
+  });
+}
+
+// ---------- pliki statyczne ----------
+const STRONA_404 = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nie znaleziono – Kaucjusz</title><link rel="stylesheet" href="/css/style.css"></head><body><main class="blad404"><h1>Tu nic nie ma</h1><p>Strony, której szukasz, nie znaleźliśmy.</p><a class="btn" href="/">Wróć na stronę główną</a></main></body></html>`;
+
+function nieZnaleziono(res, head) {
+  wyslij(res, 404, head ? '' : STRONA_404, 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' });
+}
+
+async function obsluzStatyczny(req, res, sciezka) {
+  const head = req.method === 'HEAD';
+  if (req.method !== 'GET' && !head) return blad(res, 405, 'Niedozwolona metoda.');
+  let rel;
+  try {
+    rel = decodeURIComponent(sciezka);
+  } catch {
+    return nieZnaleziono(res, head);
+  }
+  if (rel.includes('\0')) return nieZnaleziono(res, head);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const pelna = path.resolve(PUBLIC_DIR, '.' + path.sep + rel);
+  if (pelna !== PUBLIC_DIR && !pelna.startsWith(PUBLIC_DIR + path.sep)) return nieZnaleziono(res, head);
+  const typ = TYPY[path.extname(pelna).toLowerCase()];
+  if (!typ) return nieZnaleziono(res, head);
+  let st;
+  try {
+    st = await fsp.stat(pelna);
+  } catch {
+    return nieZnaleziono(res, head);
+  }
+  if (!st.isFile()) return nieZnaleziono(res, head);
+  res.writeHead(200, {
+    ...NAGLOWKI,
+    'Content-Type': typ,
+    'Content-Length': st.size,
+    'Cache-Control': typ.startsWith('text/html') ? 'no-cache' : 'public, max-age=86400',
+  });
+  if (head) return res.end();
+  const strumien = fs.createReadStream(pelna);
+  strumien.on('error', () => res.destroy());
+  strumien.pipe(res);
+}
+
+// ---------- serwer ----------
+const server = http.createServer((req, res) => {
+  const sciezka = (req.url || '/').split('?')[0];
+  if (sciezka === '/healthz') return wyslij(res, 200, 'ok', 'text/plain; charset=utf-8', { 'Cache-Control': 'no-store' });
+  if (sciezka === '/api/zdjecia') return void obsluzZdjecie(req, res);
+  if (sciezka === '/api/testy') return obsluzTesty(req, res);
+  if (sciezka.startsWith('/api/')) return blad(res, 404, 'Nie znaleziono.');
+  void obsluzStatyczny(req, res, sciezka);
+});
+server.requestTimeout = 60 * 1000;
+server.headersTimeout = 15 * 1000;
+
+function zamknij() {
+  log('Zamykanie serwera');
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+process.on('SIGTERM', zamknij);
+process.on('SIGINT', zamknij);
+
+start().catch((e) => {
+  console.error('Nie udało się uruchomić serwera:', e);
+  process.exit(1);
+});

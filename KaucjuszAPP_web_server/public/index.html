@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaucjusz – bony kaucyjne zawsze pod ręką</title>
+<meta name="description" content="Kaucjusz to aplikacja na Androida, która przechowuje Twoje bony kaucyjne, pilnuje terminów ważności i pokazuje kod przy kasie. Projekt studencki – wypróbuj demo i zapisz się do testów.">
+<meta name="theme-color" content="#16D67A">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="Kaucjusz – bony kaucyjne zawsze pod ręką">
+<meta property="og:description" content="Aplikacja, która zbiera Twoje bony kaucyjne w jednym miejscu i przypomina o terminie. Wypróbuj demo!">
+<meta property="og:url" content="https://kaucjusz.rupary.pl/">
+<meta property="og:image" content="https://kaucjusz.rupary.pl/img/logo.svg">
+<link rel="icon" type="image/svg+xml" href="/img/ikona.svg">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="gora">
+  <div class="wrap">
+    <a class="logo" href="#start" aria-label="Kaucjusz – początek strony">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/img/logo_ciemne.svg">
+        <img src="/img/logo.svg" alt="Kaucjusz" width="85" height="40">
+      </picture>
+    </a>
+    <nav class="nav" aria-label="Główna nawigacja">
+      <a href="#czym-jest">Czym jest</a>
+      <a href="#jak-to-dziala">Jak to działa</a>
+      <a href="#demo">Demo</a>
+      <a href="#zalozenia">Założenia</a>
+      <a href="#zdjecia">Zdjęcia bonów</a>
+      <a href="#tworcy">Twórcy</a>
+      <a class="cta" href="#testy">Zapisz się do testów</a>
+    </nav>
+  </div>
+</header>
+
+<main id="start">
+
+<section class="hero" aria-labelledby="hero-tytul">
+  <div class="wrap">
+    <div>
+      <h1 id="hero-tytul">Bony kaucyjne <span>zawsze pod ręką</span></h1>
+      <p>Kaucjusz zbiera Twoje bony w jednym miejscu, pilnuje terminów i pokazuje kod przy kasie. Koniec z zagubionymi karteczkami.</p>
+      <div class="przyciski">
+        <a class="btn" href="#demo"><span class="i ic-eye" aria-hidden="true"></span>Wypróbuj demo</a>
+        <a class="btn miekki" href="#testy">Zapisz się do testów</a>
+      </div>
+    </div>
+    <div class="karta-portfel" aria-hidden="true">
+      <img class="znak" src="/img/petla.svg" alt="">
+      <div class="et">Portfel łącznie</div>
+      <div class="kw">97,50 <small>zł</small></div>
+      <div class="mini">
+        <div class="mini-bon"><span class="av biedronka">B</span><b>Biedronka<small>kończy się wkrótce</small></b><span class="kw2">6,00 zł</span></div>
+        <div class="mini-bon"><span class="av lidl">L</span><b>Lidl<small>aktywny</small></b><span class="kw2">2,50 zł</span></div>
+        <div class="mini-bon"><span class="av kaufland">K</span><b>Kaufland<small>aktywny</small></b><span class="kw2">4,00 zł</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="czym-jest" aria-labelledby="czym-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="czym-tytul">Czym jest Kaucjusz</h2>
+      <span class="strzalka"></span>
+    </div>
+    <div class="siatka g2">
+      <div class="karta">
+        <div class="ikona-kolo coral"><span class="i l ic-warn" aria-hidden="true"></span></div>
+        <h3>Problem</h3>
+        <p>Papierowe bony kaucyjne łatwo zgubić, pognieść albo wyprać w kieszeni. Często leżą w szufladzie tak długo, że przepadają po terminie, a razem z nimi Twoje pieniądze.</p>
+      </div>
+      <div class="karta mieta">
+        <div class="ikona-kolo"><span class="i l ic-wallet" aria-hidden="true"></span></div>
+        <h3>Rozwiązanie</h3>
+        <p>Kaucjusz to aplikacja na Androida, która trzyma wszystkie bony w telefonie. Widzisz, ile masz do wykorzystania, co niedługo straci ważność, a przy kasie pokazujesz kod prosto z ekranu.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="jak-to-dziala" aria-labelledby="jak-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="jak-tytul">Jak to działa</h2>
+      <span class="strzalka"></span>
+    </div>
+    <ol class="siatka g4" style="list-style:none">
+      <li class="karta">
+        <div class="nr">1</div>
+        <h3>Zrób zdjęcie bonu</h3>
+        <p>Wystarczy jedno zdjęcie. Bon możesz potem wyrzucić.</p>
+      </li>
+      <li class="karta">
+        <div class="nr">2</div>
+        <h3>Reszta dzieje się sama</h3>
+        <p>Aplikacja sama odczyta sieć, kwotę i termin ważności. Ty tylko sprawdzasz.</p>
+      </li>
+      <li class="karta">
+        <div class="nr">3</div>
+        <h3>Pokaż kod przy kasie</h3>
+        <p>Kod kreskowy lub QR wyświetlasz z telefonu, bez szukania papierka.</p>
+      </li>
+      <li class="karta">
+        <div class="nr">4</div>
+        <h3>Przypomnimy o terminie</h3>
+        <p>Damy znać, zanim bon straci ważność.</p>
+      </li>
+    </ol>
+    <div class="karta dodatek mieta">
+      <div class="ikona-kolo blue"><span class="i l ic-share" aria-hidden="true"></span></div>
+      <p><strong>Bon możesz też komuś udostępnić.</strong> Wyślij bliskim zwykły link. Otworzą go w przeglądarce, bez instalowania aplikacji i bez zakładania konta.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="demo-sekcja" aria-labelledby="demo-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="demo-tytul">Wypróbuj demo</h2>
+      <span class="strzalka"></span>
+    </div>
+    <div class="uklad">
+      <div class="demo-tekst">
+        <p class="lead">Tak mniej więcej wygląda Kaucjusz w telefonie. Kliknij w ekran i pobaw się bonami.</p>
+        <ul>
+          <li><span class="i ic-wallet" aria-hidden="true"></span>Zobacz portfel i przefiltruj bony według sieci.</li>
+          <li><span class="i ic-qr" aria-hidden="true"></span>Otwórz bon, żeby zobaczyć kod, i oznacz go jako wykorzystany.</li>
+          <li><span class="i ic-scan" aria-hidden="true"></span>Dotknij zielonego przycisku skanera, żeby dodać nowy bon.</li>
+        </ul>
+        <p class="male">To wersja poglądowa: kody są ozdobne i nie działają przy kasie, a bony są przykładowe.</p>
+      </div>
+      <div class="demo-prawa">
+        <div id="demo-skala" class="skala"><noscript><p class="karta">Demo wymaga włączonego JavaScriptu.</p></noscript></div>
+        <button type="button" id="demo-reset" class="btn miekki maly">Resetuj demo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="zalozenia" aria-labelledby="zal-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="zal-tytul">Na czym nam zależy</h2>
+      <span class="strzalka"></span>
+    </div>
+    <div class="siatka g4">
+      <div class="karta">
+        <div class="ikona-kolo"><span class="i l ic-lock" aria-hidden="true"></span></div>
+        <h3>Prywatność</h3>
+        <p>Zdjęcia Twoich bonów zostają na Twoim telefonie.</p>
+      </div>
+      <div class="karta">
+        <div class="ikona-kolo sun"><span class="i l ic-clock" aria-hidden="true"></span></div>
+        <h3>Działa bez internetu</h3>
+        <p>Kod pokażesz przy kasie nawet tam, gdzie nie ma zasięgu.</p>
+      </div>
+      <div class="karta">
+        <div class="ikona-kolo blue"><span class="i l ic-ok" aria-hidden="true"></span></div>
+        <h3>Prosto i bez reklam</h3>
+        <p>Żadnych wyskakujących okienek. Tylko Twoje bony.</p>
+      </div>
+      <div class="karta">
+        <div class="ikona-kolo coral"><span class="i l ic-pay" aria-hidden="true"></span></div>
+        <h3>Za darmo</h3>
+        <p>To projekt studencki, więc nic nie kosztuje.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wyzwania" aria-labelledby="wyz-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="wyz-tytul">Co jest trudne</h2>
+      <p class="lead">Bon to z pozoru mała karteczka, ale sporo się z nią dzieje.</p>
+      <span class="strzalka"></span>
+    </div>
+    <div class="siatka g2">
+      <div class="karta wyzwanie"><div class="ikona-kolo sun"><span class="i ic-shop" aria-hidden="true"></span></div><div><h3>Każda sieć drukuje inaczej</h3><p>Układ, czcionki i miejsce na kod różnią się od sklepu do sklepu.</p></div></div>
+      <div class="karta wyzwanie"><div class="ikona-kolo coral"><span class="i ic-warn" aria-hidden="true"></span></div><div><h3>Papier blaknie i się gniecie</h3><p>Wyblakły lub pognieciony paragon trudniej odczytać nawet człowiekowi.</p></div></div>
+      <div class="karta wyzwanie"><div class="ikona-kolo blue"><span class="i ic-event" aria-hidden="true"></span></div><div><h3>Różne terminy ważności</h3><p>Raz to kilka tygodni, raz kilka miesięcy, a czasem data jest ukryta w drobnym druku.</p></div></div>
+      <div class="karta wyzwanie"><div class="ikona-kolo"><span class="i ic-clock" aria-hidden="true"></span></div><div><h3>Kasa bez zasięgu</h3><p>Kod musi być pod ręką dokładnie wtedy, gdy telefon nie ma internetu.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="zdjecia" aria-labelledby="zdj-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="zdj-tytul">Pomóż nam – wyślij zdjęcia bonów</h2>
+      <p class="lead">Uczymy aplikację rozpoznawać bony. Każde zdjęcie pomaga.</p>
+      <span class="strzalka"></span>
+    </div>
+
+    <div class="ostrzezenie" role="note">
+      <span class="i l ic-warn" aria-hidden="true"></span>
+      <p><strong>Prosimy o zdjęcia bonów już wykorzystanych lub przeterminowanych.</strong> Kod na ważnym bonie może wykorzystać każdy, kto go zobaczy, więc ważnych bonów nie wysyłaj.</p>
+    </div>
+
+    <div class="karta" style="margin-bottom:16px">
+      <h3>Jak zrobić dobre zdjęcie</h3>
+      <ul class="wskazowki">
+        <li><span class="i ic-ok" aria-hidden="true"></span>Cały bon w kadrze, dobrze oświetlony.</li>
+        <li><span class="i ic-ok" aria-hidden="true"></span>Mile widziane bony z różnych sieci.</li>
+        <li><span class="i ic-ok" aria-hidden="true"></span>Pomięte i wyblakłe też się przydadzą.</li>
+        <li><span class="i ic-ok" aria-hidden="true"></span>W kadrze nie powinno być twarzy, kart płatniczych ani danych osobowych.</li>
+      </ul>
+    </div>
+
+    <div class="siatka g2">
+      <!-- Droga A: wysyłka przez stronę -->
+      <form id="form-zdjecia" class="karta droga" novalidate>
+        <h3><span class="i ic-camera" aria-hidden="true"></span>Prześlij przez stronę</h3>
+        <div class="wybor">
+          <label class="btn miekki maly"><input type="file" id="plik-galeria" accept="image/*" multiple><span class="i ic-plus" aria-hidden="true"></span>Wybierz zdjęcia</label>
+          <label class="btn miekki maly"><input type="file" id="plik-aparat" accept="image/*" capture="environment"><span class="i ic-camera" aria-hidden="true"></span>Zrób zdjęcie</label>
+        </div>
+        <p class="male">Maksymalnie 10 zdjęć naraz. Przed wysłaniem zmniejszamy je w Twojej przeglądarce i usuwamy z nich ukryte dane, np. lokalizację.</p>
+        <ul id="miniatury" class="miniatury" aria-label="Wybrane zdjęcia"></ul>
+        <label class="zgoda"><input type="checkbox" id="zgoda-zdjecia" required><span>Zgadzam się na wykorzystanie tych zdjęć do nauki aplikacji, zgodnie z <a href="/prywatnosc.html">polityką prywatności</a>.</span></label>
+        <div id="pasek-zdjecia" class="pasek" hidden role="progressbar" aria-label="Postęp wysyłania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <button type="submit" id="wyslij-zdjecia" class="btn">Wyślij</button>
+        <div id="msg-zdjecia" class="komunikat" role="status" aria-live="polite"></div>
+      </form>
+
+      <!-- Droga B: mail -->
+      <div class="karta droga">
+        <h3><span class="i ic-next" aria-hidden="true"></span>Albo wyślij mailem</h3>
+        <p>Wolisz tradycyjnie? Napisz do nas, a my zajmiemy się resztą.</p>
+        <div><a id="mailto" class="btn" href="mailto:284679@student.pwr.edu.pl">Napisz maila</a></div>
+        <p class="male"><strong>Pamiętaj, żeby dołączyć zdjęcia jako załączniki.</strong> Adres email nadawcy będzie widoczny w naszej skrzynce.</p>
+        <div class="adres">
+          <code>284679@student.pwr.edu.pl</code>
+          <button type="button" id="kopiuj-adres" class="btn miekki maly">Kopiuj adres</button>
+        </div>
+        <div id="msg-kopiuj" class="komunikat" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testy" aria-labelledby="testy-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="testy-tytul">Zapisz się do testów</h2>
+      <p class="lead">Szykujemy testy wersji na Androida. Terminu startu jeszcze nie znamy, dlatego damy znać mailem, gdy tylko ruszymy.</p>
+      <span class="strzalka"></span>
+    </div>
+    <form id="form-testy" class="karta droga" style="max-width:560px" novalidate>
+      <label class="pole"><span>Twój adres e-mail</span><input type="email" id="testy-email" name="email" autocomplete="email" inputmode="email" required maxlength="254"></label>
+      <label class="zgoda"><input type="checkbox" id="testy-android" name="android"><span>Mam telefon z Androidem</span></label>
+      <label class="zgoda"><input type="checkbox" id="testy-zgoda" required><span>Zgadzam się, żebyście kontaktowali się ze mną wyłącznie w sprawie testów aplikacji. Szczegóły w <a href="/prywatnosc.html">polityce prywatności</a>.</span></label>
+      <div class="pulapka" aria-hidden="true"><label>Nie wypełniaj tego pola<input type="text" id="testy-strona" name="strona" tabindex="-1" autocomplete="off"></label></div>
+      <button type="submit" id="wyslij-testy" class="btn">Zapisz mnie</button>
+      <div id="msg-testy" class="komunikat" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
+<section id="tworcy" aria-labelledby="tworcy-tytul">
+  <div class="wrap">
+    <div class="sekcja-glowa">
+      <h2 id="tworcy-tytul">Twórcy</h2>
+      <span class="strzalka"></span>
+    </div>
+    <div class="siatka g3">
+      <div class="karta tworca"><div class="av-duzy" aria-hidden="true">R</div><h3>Roch</h3><p>Pomysł, wygląd i projekt aplikacji</p></div>
+      <div class="karta tworca"><div class="av-duzy" aria-hidden="true">K</div><h3>Kajtek</h3><p>Działanie aplikacji, dane i synchronizacja</p></div>
+      <div class="karta tworca"><div class="av-duzy" aria-hidden="true">E</div><h3>Eryk</h3><p>Aparat, rozpoznawanie bonów i testy</p></div>
+    </div>
+    <p class="opiekun">Projekt studencki z kursu „Aplikacje mobilne”, Politechnika Wrocławska.<br>Opiekun: inż. Dominik Ciura.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="stopka">
+  <div class="wrap">
+    <div class="linki">
+      <a href="/prywatnosc.html">Polityka prywatności</a>
+      <a href="mailto:284679@student.pwr.edu.pl">284679@student.pwr.edu.pl</a>
+    </div>
+    <p class="zastrzezenie">Kaucjusz to projekt studencki. Nie jest powiązany z operatorami systemu kaucyjnego ani z sieciami sklepów. Nazwy sieci w demo służą wyłącznie do ilustracji.</p>
+  </div>
+</footer>
+
+<script src="/js/demo.js" defer></script>
+<script src="/js/main.js" defer></script>
+</body>
+</html>

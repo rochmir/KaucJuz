@@ -1,0 +1,101 @@
+# Kaucjusz – strona WWW i mały serwer
+
+Strona `kaucjusz.rupary.pl`: opis projektu, interaktywne demo aplikacji, zbieranie zdjęć bonów do nauki (przez stronę lub mailem), zapis na testy i polityka prywatności. Całość to jeden obraz Docker (Node 22, bez zależności npm).
+
+## Jak powstaje obraz
+
+Push do gałęzi `main` ze zmianami w `KaucjuszAPP_web_server/` uruchamia workflow `.github/workflows/kaucjusz-web.yml`. Buduje on obraz (`linux/amd64` i `linux/arm64`) i wysyła go do GHCR jako `ghcr.io/rochmir/kaucjusz-web` z tagami `latest` i `sha-<skrót>`. Workflow można też odpalić ręcznie (`workflow_dispatch`).
+
+## Jednorazowa konfiguracja GHCR
+
+Wybierz jedno:
+
+- **Pakiet publiczny:** GitHub, Packages, `kaucjusz-web`, Package settings, Change visibility, Public. Serwer pobiera obraz bez logowania.
+- **Pakiet prywatny:** na serwerze zaloguj się `docker login ghcr.io -u rochmir` i podaj jako hasło token PAT z uprawnieniem `read:packages`.
+
+## Wdrożenie na serwerze (Debian)
+
+Repozytorium nie jest potrzebne. Wystarczy plik `docker-compose.yml` (i opcjonalnie `.env`):
+
+```bash
+mkdir -p ~/kaucjusz && cd ~/kaucjusz
+# skopiuj tu docker-compose.yml oraz (opcjonalnie) .env na podstawie .env.example
+docker compose pull
+docker compose up -d
+```
+
+**Aktualizacja** to te same dwie komendy: `docker compose pull && docker compose up -d`.
+
+Sprawdzenie: `curl http://127.0.0.1:8080/healthz` powinno zwrócić `ok`.
+
+### Cloudflare Tunnel (cloudflared)
+
+W `config.yml` tunelu dodaj wpis (port jak w `KAUCJUSZ_PORT`):
+
+```yaml
+ingress:
+  - hostname: kaucjusz.rupary.pl
+    service: http://localhost:8080
+  - service: http_status:404
+```
+
+Potem utwórz rekord DNS i zrestartuj cloudflared:
+
+```bash
+cloudflared tunnel route dns <nazwa-tunelu> kaucjusz.rupary.pl
+sudo systemctl restart cloudflared
+```
+
+Port jest domyślnie otwarty tylko na `127.0.0.1`. Jeśli cloudflared działa w innym kontenerze lub na innej maszynie, usuń `127.0.0.1:` w `docker-compose.yml` albo podłącz go do tej samej sieci Dockera i wskaż `http://kaucjusz-web:8080`.
+
+## Zmienne środowiskowe
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `KAUCJUSZ_PORT` | `8080` | port na hoście (tylko compose) |
+| `PORT` | `8080` | port w kontenerze |
+| `DATA_DIR` | `/data` | katalog na dane |
+| `MAX_ZDJEC_DZIENNIE` | `2000` | dzienny limit przyjętych zdjęć |
+| `MAX_GB` | `5` | maksymalna zajętość katalogu zdjęć |
+
+Limity w pamięci: 40 zdjęć na godzinę i 10 zapisów na testy na godzinę na jedno IP (z nagłówka `CF-Connecting-IP`). Adresy IP nie są zapisywane na dysk.
+
+## Dane
+
+W wolumenie `/data`:
+
+- `zdjecia/RRRR-MM-DD/<uuid>.jpg` – przesłane zdjęcia, bez żadnych danych o nadawcy,
+- `testerzy.jsonl` – zapisy na testy (jedna linia JSON: `email`, `android`, `zgoda`, `data`).
+
+Nazwa wolumenu ma prefiks nazwy projektu compose (domyślnie nazwa katalogu), np. `kaucjusz_kaucjusz-dane`. Sprawdź ją:
+
+```bash
+docker volume ls
+```
+
+Pobranie kopii danych do bieżącego katalogu (podstaw właściwą nazwę wolumenu):
+
+```bash
+docker run --rm -v kaucjusz-web_kaucjusz-dane:/data -v "$PWD":/out alpine cp -r /data /out/
+```
+
+### Usuwanie danych osoby
+
+- **E-mail z zapisu na testy:** usuń linię z tym adresem z `testerzy.jsonl` (np. `docker run --rm -v <wolumen>:/data alpine sed -i '/adres@przyklad.pl/d' /data/testerzy.jsonl`), a następnie `docker compose restart`, bo serwer trzyma listę w pamięci.
+- **Zdjęcia:** nie są powiązane z osobą. Po dacie wysyłki podanej przez zainteresowanego możesz przejrzeć katalog z tego dnia i usunąć właściwe pliki. Zdjęcia nadesłane mailem usuń ze skrzynki.
+
+## Podgląd lokalny bez Dockera
+
+Potrzebny jest tylko Node 22:
+
+```bash
+cd KaucjuszAPP_web_server
+DATA_DIR=./data node server/server.js
+# strona: http://localhost:8080
+```
+
+Katalog `KaucjuszAPP_web_server/data/` jest ignorowany przez git.
+
+## Budowanie lokalne
+
+W `docker-compose.yml` odkomentuj linię `build: .` (w katalogu `KaucjuszAPP_web_server`), a potem `docker compose up -d --build`.
