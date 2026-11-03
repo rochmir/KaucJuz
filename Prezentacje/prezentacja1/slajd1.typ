@@ -37,7 +37,7 @@
 
   #place(top + left, dx: logoX + logoSize + 0.6cm, dy: logoY + 0.12cm, stack(
     spacing: 0.32cm,
-    text(size: 40pt, weight: "bold", fill: white, "Kaucjusz"),
+    text(size: 40pt, weight: "bold", fill: white, "KaucJuż"),
     block(width: 6.5cm, {
       set par(leading: 0.4em)
       text(size: 14.4pt, fill: white)[Postęp prac: \ kamienie milowe M0 i M1]

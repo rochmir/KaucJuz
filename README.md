@@ -1,4 +1,4 @@
-# Kaucjusz
+# KaucJuż
 
 Aplikacja mobilna (Android) do przechowywania bonów kaucyjnych i zarządzania nimi.
 
@@ -42,7 +42,7 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
 .
 ├── koncept.md                  # koncepcja aplikacji
 ├── plan_projektu.md            # plan projektu, role, milestone'y
-├── KaucjuszAPP_web_server/     # strona kaucjusz.rupary.pl + mały serwer (obraz Docker)
+├── KaucJuz_web_server/     # strona kaucjuz.rupary.pl + mały serwer (obraz Docker)
 └── Prezentacje/
     ├── prezentacja_wstepna/    # prezentacja wstępna i makiety
     │   ├── prezentacja.tex     # prezentacja w Beamer (LaTeX)
@@ -59,7 +59,7 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
     └── prezentacja2/           # prezentacja kamieni milowych M2–M3 (Typst), logo i makiety
         ├── prezentacja.typ     # plik główny, slajd1-7.typ, theme.typ
         ├── prezentacja.pdf     # skompilowana prezentacja
-        ├── animacja/           # animacja ładowania: podgląd HTML, KaucjuszLoader.kt (szkic, nieskompilowany)
+        ├── animacja/           # animacja ładowania: podgląd HTML, KaucJuzLoader.kt (szkic, nieskompilowany)
         ├── assets/             # logo i ikony (źródło: logo_src.typ)
         └── ekrany/             # makiety HTML: aplikacja i strona udostępnionego bonu
 ```

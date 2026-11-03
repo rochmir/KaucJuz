@@ -1,5 +1,5 @@
 FROM node:22-alpine
-LABEL org.opencontainers.image.source=https://github.com/rochmir/KaucjuszAPP
+LABEL org.opencontainers.image.source=https://github.com/rochmir/KaucJuz
 WORKDIR /app
 COPY server/ server/
 COPY public/ public/

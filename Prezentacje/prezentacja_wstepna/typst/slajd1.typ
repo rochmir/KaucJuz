@@ -27,7 +27,7 @@
   // nazwa + hasło
   #place(top + left, dx: logoX + logoSize + 0.6cm, dy: logoY + 0.12cm, stack(
     spacing: 0.32cm,
-    text(size: 40pt, weight: "bold", fill: white, "Kaucjusz"),
+    text(size: 40pt, weight: "bold", fill: white, "KaucJuż"),
     block(width: 6.5cm, {
       set par(leading: 0.4em)
       text(size: 14.4pt, fill: white)[Wszystkie bony kaucyjne \ w jednym miejscu]
@@ -42,7 +42,7 @@
       set text(size: 10pt)
       text(fill: white.transparentize(20%))[Papierowe bony giną, blakną i przepadają – a~z~nimi kaucja.]
       linebreak()
-      text(weight: "bold", fill: white)[Kaucjusz trzyma je w telefonie.]
+      text(weight: "bold", fill: white)[KaucJuż trzyma je w telefonie.]
     }),
     text(size: 10pt, fill: kAccent, weight: "bold", "Październik 2026"),
   ))

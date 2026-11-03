@@ -113,7 +113,7 @@
   #v(1fr)
   #block(width: 100%, fill: kDark, radius: 6pt, inset: (x: 10pt, y: 5.5pt), above: 0pt, below: 0pt)[
     #set text(fill: white, size: 10.5pt)
-    #text(fill: kAccent, weight: "bold")[Kaucjusz] – żaden bon kaucyjny więcej nie przepadnie.
+    #text(fill: kAccent, weight: "bold")[KaucJuż] – żaden bon kaucyjny więcej nie przepadnie.
     #h(1fr)
     #text(fill: kAccent, weight: "bold", size: 11pt)[Pytania?]
   ]

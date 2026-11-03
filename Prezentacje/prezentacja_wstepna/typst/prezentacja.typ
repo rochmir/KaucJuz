@@ -1,4 +1,4 @@
-﻿// Kaucjusz – zajawka projektu (3 slajdy), wersja Typst
+﻿// KaucJuż – zajawka projektu (3 slajdy), wersja Typst
 // Źródło stylu i treści: ../prezentacja.tex
 // Kompilacja z katalogu typst/:
 //   typst compile --root .. --font-path fonts prezentacja.typ prezentacja.pdf

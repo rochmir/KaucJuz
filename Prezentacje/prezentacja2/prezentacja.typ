@@ -1,4 +1,4 @@
-// Kaucjusz – kamienie milowe M2–M3 (7 slajdów), Typst
+// KaucJuż – kamienie milowe M2–M3 (7 slajdów), Typst
 // Motyw „etykieta”: theme.typ; logo i ikony: assets/; makiety: ekrany/png/
 // Kompilacja z katalogu prezentacja2/:
 //   typst compile --root .. --font-path fonts prezentacja.typ prezentacja.pdf

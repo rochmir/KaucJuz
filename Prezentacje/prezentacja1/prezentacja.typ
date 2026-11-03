@@ -1,4 +1,4 @@
-// Kaucjusz – kamienie milowe M0–M1 (3 slajdy), Typst
+// KaucJuż – kamienie milowe M0–M1 (3 slajdy), Typst
 // Motyw i makiety z ../prezentacja_wstepna/
 // Kompilacja z katalogu prezentacja1/:
 //   typst compile --root .. --font-path ../prezentacja_wstepna/typst/fonts prezentacja.typ prezentacja.pdf

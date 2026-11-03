@@ -1,4 +1,4 @@
-% Kaucjusz – prezentacja wstępna projektu
+% KaucJuż – prezentacja wstępna projektu
 % Kompilacja: pdflatex prezentacja.tex (dwukrotnie) lub latexmk -pdf prezentacja.tex
 % Ekrany: ekrany/*.html (HTML + CSS) -> ekrany/png/*.png (skrypt render_ekrany.sh)
 \documentclass[aspectratio=169,11pt]{beamer}
@@ -56,7 +56,7 @@
 
 \setbeamertemplate{footline}{%
   \hbox to \paperwidth{%
-    \hspace*{1.1em}{\scriptsize\color{kGrey}\textbf{\color{kGreen}Kaucjusz} \,·\, prezentacja wstępna}\hfill
+    \hspace*{1.1em}{\scriptsize\color{kGrey}\textbf{\color{kGreen}KaucJuż} \,·\, prezentacja wstępna}\hfill
     {\scriptsize\color{kGrey}\insertframenumber/\inserttotalframenumber}\hspace*{1.1em}}%
   \vspace*{.6em}}
 
@@ -81,7 +81,7 @@
     \node[anchor=north west,text width=3.0cm,inner sep=0,font={\footnotesize\hyphenpenalty=10000\exhyphenpenalty=10000},align=left] at ($(bg.north west)+(.2,-1.0)$){#3};
   \end{tikzpicture}}
 
-\title{Kaucjusz}
+\title{KaucJuż}
 \subtitle{Aplikacja do przechowywania bonów kaucyjnych i zarządzania nimi}
 \date{Październik 2026}
 
@@ -95,7 +95,7 @@
     \fill[kDark] (current page.south west) rectangle (current page.north east);
     \fill[kGreen] (current page.north west) -- ($(current page.north west)+(9.5,0)$) -- ($(current page.south west)+(5.5,0)$) -- (current page.south west) -- cycle;
     \node[fill=kAccent,rounded corners=14pt,minimum size=2.3cm,font=\fontsize{48}{48}\selectfont\bfseries\color{kDark}] (logo) at ($(current page.west)+(2.9,.9)$) {K};
-    \node[anchor=west,text=white,font=\fontsize{40}{40}\selectfont\bfseries] (t) at ($(logo.east)+(.6,.35)$) {Kaucjusz};
+    \node[anchor=west,text=white,font=\fontsize{40}{40}\selectfont\bfseries] (t) at ($(logo.east)+(.6,.35)$) {KaucJuż};
     \node[anchor=north west,text=white,font=\large,text width=8cm] at ($(t.south west)+(0,-.15)$) {Wszystkie bony kaucyjne\\w jednym miejscu};
     \node[anchor=south west,text=white!80,font=\small,text width=9cm] at ($(current page.south west)+(1.3,1.0)$) {Prezentacja wstępna projektu\\planowane funkcjonalności i makiety ekranów\\[.4em]\textcolor{kAccent}{Październik 2026}};
     \node[anchor=east] at ($(current page.east)+(-.9,0)$) {\includegraphics[height=8.0cm]{02_portfel.png}};
@@ -190,7 +190,7 @@
 
 % =====================================================================
 \section{Rozwiązanie}
-\begin{frame}{Rozwiązanie: aplikacja \textcolor{kGreen}{Kaucjusz}}{Cyfrowy portfel na bony kaucyjne}
+\begin{frame}{Rozwiązanie: aplikacja \textcolor{kGreen}{KaucJuż}}{Cyfrowy portfel na bony kaucyjne}
   \begin{columns}[c]
     \begin{column}{.6\textwidth}
       \begin{itemize}
@@ -612,7 +612,7 @@
     \fill[kDark] (current page.south west) rectangle (current page.north east);
     \fill[kGreen] (current page.north east) -- ($(current page.north east)+(-6,0)$) -- ($(current page.south east)+(-3,0)$) -- (current page.south east) -- cycle;
     \node[anchor=west,text=white,font=\fontsize{30}{30}\selectfont\bfseries] (t) at ($(current page.west)+(1.3,1.2)$) {Dziękuję za uwagę};
-    \node[anchor=north west,text=white!85,font=\large,text width=8.5cm] at ($(t.south west)+(0,-.35)$) {\textbf{\textcolor{kAccent}{Kaucjusz}} -- żaden bon kaucyjny\\więcej nie przepadnie.};
+    \node[anchor=north west,text=white!85,font=\large,text width=8.5cm] at ($(t.south west)+(0,-.35)$) {\textbf{\textcolor{kAccent}{KaucJuż}} -- żaden bon kaucyjny\\więcej nie przepadnie.};
     \node[anchor=south west,text=white!70,font=\small] at ($(current page.south west)+(1.3,1.0)$) {Pytania i uwagi?};
     \node[anchor=east] at ($(current page.east)+(-.9,0)$) {\includegraphics[height=8.0cm]{07_widok_udostepniony.png}};
   \end{tikzpicture}

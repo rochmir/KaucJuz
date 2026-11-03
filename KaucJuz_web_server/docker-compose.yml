@@ -1,0 +1,20 @@
+# KaucJuż – strona + serwer. Do uruchomienia na serwerze wystarczy ten plik (+ opcjonalnie .env).
+services:
+  kaucjuz-web:
+    image: ghcr.io/rochmir/kaucjuz-web:latest
+    # Do budowania lokalnie (w katalogu z repo) odkomentuj:
+    # build: .
+    restart: unless-stopped
+    # Port wybierasz zmienną KAUCJUZ_PORT (domyślnie 8080).
+    # Usuń "127.0.0.1:", jeśli cloudflared działa w innym kontenerze lub na innej maszynie
+    # (albo podłącz go do tej samej sieci Dockera i wskaż usługę kaucjuz-web:8080).
+    ports:
+      - "127.0.0.1:${KAUCJUZ_PORT:-8080}:8080"
+    environment:
+      MAX_ZDJEC_DZIENNIE: "${MAX_ZDJEC_DZIENNIE:-2000}"
+      MAX_GB: "${MAX_GB:-5}"
+    volumes:
+      - kaucjuz-dane:/data
+
+volumes:
+  kaucjuz-dane:

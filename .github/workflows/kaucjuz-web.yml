@@ -1,11 +1,11 @@
-name: Kaucjusz – obraz strony
+name: KaucJuż – obraz strony
 
 on:
   push:
     branches: [main]
     paths:
-      - "KaucjuszAPP_web_server/**"
-      - ".github/workflows/kaucjusz-web.yml"
+      - "KaucJuz_web_server/**"
+      - ".github/workflows/kaucjuz-web.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,13 +27,13 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/rochmir/kaucjusz-web
+          images: ghcr.io/rochmir/kaucjuz-web
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: KaucjuszAPP_web_server
+          context: KaucJuz_web_server
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

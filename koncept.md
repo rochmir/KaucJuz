@@ -1,4 +1,4 @@
-# Kaucjusz
+# KaucJuż
 
 **Opis:** Aplikacja do wygodnego przechowywania niewykorzystanych bonów kaucyjnych i zarządzania nimi.
 
@@ -27,7 +27,7 @@ Wszystko, co można zrobić na telefonie (a na stronie udostępnionego bonu w pr
 
 - Motyw „obieg”: żywa zieleń, miękkie karty bez obrysów, kolorowe pigułki statusów (aktywny, kończy się, przeterminowany, udostępnione) z ikoną i słowem.
 - Typografia: Lato (kwoty i logo grubo, nagłówki pogrubione, reszta zwykła). Ikony: Material Symbols Rounded.
-- Logo jest inspirowane polskim znakiem kaucji (zaokrąglona ramka, pętla ze strzałek), ale ma napis „Kaucjusz” zamiast „KAUCJA” i kwoty. Nie jest kopią znaku ustawowego.
+- Logo jest inspirowane polskim znakiem kaucji (zaokrąglona ramka, pętla ze strzałek), ale ma napis „KaucJuż” zamiast „KAUCJA” i kwoty. Nie jest kopią znaku ustawowego.
 
 <!--
 === INSPIRACJE: GDZIE SENSOWNIE UŻYĆ AI (PROSTEGO LLM) ===

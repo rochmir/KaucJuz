@@ -1,5 +1,5 @@
 'use strict';
-// Kaucjusz – mały serwer strony: pliki statyczne + przyjmowanie zdjęć bonów i zapisów na testy.
+// KaucJuż – mały serwer strony: pliki statyczne + przyjmowanie zdjęć bonów i zapisów na testy.
 // Node 22, bez zależności zewnętrznych.
 
 const http = require('node:http');
@@ -289,7 +289,7 @@ function obsluzTesty(req, res) {
 }
 
 // ---------- pliki statyczne ----------
-const STRONA_404 = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nie znaleziono – Kaucjusz</title><link rel="stylesheet" href="/css/style.css"></head><body><main class="blad404"><h1>Tu nic nie ma</h1><p>Strony, której szukasz, nie znaleźliśmy.</p><a class="btn" href="/">Wróć na stronę główną</a></main></body></html>`;
+const STRONA_404 = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nie znaleziono – KaucJuż</title><link rel="stylesheet" href="/css/style.css"></head><body><main class="blad404"><h1>Tu nic nie ma</h1><p>Strony, której szukasz, nie znaleźliśmy.</p><a class="btn" href="/">Wróć na stronę główną</a></main></body></html>`;
 
 function nieZnaleziono(res, head) {
   wyslij(res, 404, head ? '' : STRONA_404, 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' });

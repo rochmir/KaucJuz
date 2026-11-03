@@ -1,4 +1,4 @@
-// Kaucjusz – źródło logo (etykieta z pętlą strzałek, zainspirowana polskim znakiem kaucji)
+// KaucJuż – źródło logo (etykieta z pętlą strzałek, zainspirowana polskim znakiem kaucji)
 // Eksport (z katalogu prezentacja2/):
 //   typst compile --font-path fonts --input variant=jasne  assets/logo_src.typ assets/logo.svg        --format svg
 //   typst compile --font-path fonts --input variant=ciemne assets/logo_src.typ assets/logo_ciemne.svg --format svg
@@ -51,29 +51,35 @@
   })
 }
 
-// Sam napis „Kaucjusz” w polu 128×60 pt (to samo położenie co w logo)
-#let napis(ink: rgb("#0C2419")) = {
+// Sam napis „KaucJuż” w polu 128×60 pt (to samo położenie co w logo)
+// „Kauc” w kolorze tuszu, „Już” w zieleni marki (dwa kolory = dwa człony do osobnej animacji)
+#let slowo(ink, acc) = text(font: "Lato", weight: "black", size: 22pt, tracking: -0.3pt, {
+  text(fill: ink, "Kauc")
+  text(fill: acc, "Już")
+})
+
+#let napis(ink: rgb("#0C2419"), acc: rgb("#009E5A")) = {
   box(width: 128pt, height: 60pt, {
-    place(center + horizon, dy: 0.5pt, text(font: "Lato", weight: "black", size: 22pt, fill: ink, tracking: -0.3pt, "Kaucjusz"))
+    place(center + horizon, dy: 0.5pt, slowo(ink, acc))
   })
 }
 
-// Logo poziome: pętla + napis „Kaucjusz” (Lato Black, bez kwoty)
-#let logo(frame: rgb("#009E5A"), ink: rgb("#0C2419")) = {
+// Logo poziome: pętla + napis „KaucJuż” (Lato Black, „Kauc” tuszem, „Już” zielenią; bez kwoty)
+#let logo(frame: rgb("#009E5A"), ink: rgb("#0C2419"), acc: rgb("#009E5A")) = {
   let w = 128pt
   let h = 60pt
   box(width: w, height: h, {
     petla(w, h, 4.2pt, 7pt, frame)
-    place(center + horizon, dy: 0.5pt, text(font: "Lato", weight: "black", size: 22pt, fill: ink, tracking: -0.3pt, "Kaucjusz"))  // jak w napis()
+    place(center + horizon, dy: 0.5pt, slowo(ink, acc))  // jak w napis()
   })
 }
 
-// Ikona aplikacji: kwadrat, ta sama pętla i litera K
+// Ikona aplikacji: kwadrat, ta sama pętla i monogram KJ
 #let ikona(bg: rgb("#16D67A"), frame: rgb("#0C2419"), ink: rgb("#0C2419")) = {
   let s = 96pt
   box(width: s, height: s, radius: 22pt, fill: bg, {
     place(center + horizon, petla(70pt, 62pt, 4.4pt, 8pt, frame))
-    place(center + horizon, dy: 0.5pt, text(font: "Lato", weight: "black", size: 38pt, fill: ink, "K"))
+    place(center + horizon, dy: 0.5pt, text(font: "Lato", weight: "black", size: 32pt, fill: ink, tracking: 0.8pt, "KJ"))
   })
 }
 
@@ -82,7 +88,7 @@
 #if variant != none {
   set page(width: auto, height: auto, margin: 0pt, fill: none)
   if variant == "jasne" { logo() }
-  else if variant == "ciemne" { logo(frame: rgb("#16D67A"), ink: white) }
+  else if variant == "ciemne" { logo(frame: rgb("#16D67A"), ink: white, acc: rgb("#16D67A")) }
   else if variant == "napis" { napis() }
   else if variant == "ikona" { ikona() }
   else if variant == "petla" { petla(140pt, 118pt, 9pt, 16pt, rgb("#0C2419")) }

@@ -1,4 +1,4 @@
-# Kaucjusz – plan projektu, milestone'y i podział pracy
+# KaucJuż – plan projektu, milestone'y i podział pracy
 
 **Zespół:** Roch (pomysłodawca), Kajtek, Eryk
 **Prowadzący:** inż. Dominik Ciura
@@ -23,7 +23,7 @@
 
 ## 2. Wymagania techniczne z założeń projektu – jak je spełniamy
 
-| Wymaganie | Realizacja w Kaucjuszu | Odpowiedzialny |
+| Wymaganie | Realizacja w KaucJużu | Odpowiedzialny |
 |---|---|---|
 | Android Studio, Kotlin | Kotlin + Jetpack Compose | wszyscy |
 | Minimum API 26 | `minSdk = 26` | Kajtek |

@@ -1,6 +1,6 @@
 #import "theme.typ": *
 
-// Slajd 2 – jak działa Kaucjusz: ścieżka użytkownika w 4 krokach
+// Slajd 2 – jak działa KaucJuż: ścieżka użytkownika w 4 krokach
 
 #let krok(n, nazwa, opis) = {
   set par(leading: 0.4em)
@@ -15,7 +15,7 @@
   text(size: 8pt, fill: kGrey, opis)
 }
 
-#slide([Jak działa #text(fill: kGreen)[Kaucjusz]], sub: [Cyfrowy portfel na bony kaucyjne – w czterech krokach])[
+#slide([Jak działa #text(fill: kGreen)[KaucJuż]], sub: [Cyfrowy portfel na bony kaucyjne – w czterech krokach])[
   #let h = 3.5cm
   #grid(
     columns: (1fr, auto, 1fr, auto, 1fr, auto, 1fr),

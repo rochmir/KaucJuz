@@ -1,4 +1,4 @@
-# Kaucjusz – wyjaśnienie: kamienie milowe M2 i M3
+# KaucJuż – wyjaśnienie: kamienie milowe M2 i M3
 
 Dokument dla zespołu (Roch, Kajtek, Eryk) i prowadzącego (inż. Dominik Ciura). Ma pozwolić zrozumieć zmiany także osobie, która nie uczestniczyła w rozmowie. Wszystko, co dotyczy M2 i M3, jest **planem lub propozycją**: żaden z tych kamieni milowych nie jest jeszcze wykonany. ADR-y mają status „propozycja”.
 
@@ -11,7 +11,7 @@ Dokument dla zespołu (Roch, Kajtek, Eryk) i prowadzącego (inż. Dominik Ciura)
 1. Na tej prezentacji pokazujemy **M2 (Architektura) obowiązkowo** i **M3 (UX/UI) dodatkowo**. M0 i M1 są gotowe.
 2. **Zasada „najpierw klient”:** wszystko, co się da, dzieje się na telefonie (a na stronie udostępnionego bonu: w przeglądarce). Serwer robi tylko cztery rzeczy: konta, kopię i synchronizację, linki udostępniania, wspólny status bonu.
 3. **Zmiana AI:** zamiast LLM wywoływanego przez API trenujemy **własną małą sieć**, która sortuje tekst z OCR na pola bonu. Działa na telefonie.
-4. **Zmiana UI:** nowy motyw „obieg” (żywa zieleń, miękkie karty, biblioteka ikon), a logo inspirowane polskim znakiem kaucji, z napisem „Kaucjusz” zamiast „KAUCJA” i kwoty.
+4. **Zmiana UI:** nowy motyw „obieg” (żywa zieleń, miękkie karty, biblioteka ikon), a logo inspirowane polskim znakiem kaucji, z napisem „KaucJuż” zamiast „KAUCJA” i kwoty.
 5. **Nowość:** makieta strony WWW z udostępnionym bonem (działa w przeglądarce, z kodami, przełączaniem bonów i oznaczaniem jako wykorzystany).
 6. Przygotowaliśmy 7-slajdową prezentację (`prezentacja.pdf`) i makiety: 3 ekrany aplikacji i stronę WWW.
 
@@ -314,18 +314,18 @@ Ustawowy znak kaucji (załącznik do ustawy z 13.06.2013 o gospodarce opakowania
 
 Nasze logo to **inspiracja, nie kopia**:
 
-| Cecha | Znak ustawowy | Logo Kaucjusz |
+| Cecha | Znak ustawowy | Logo KaucJuż |
 |---|---|---|
 | Ramka | ostre rogi, grube linie, przerwy u góry i u dołu | **zaokrąglone rogi**, linie cieńsze o ok. 20%, te same przerwy |
 | Strzałki | pętla zgodna z ruchem wskazówek zegara | ta sama pętla |
-| Napis | „KAUCJA” + kwota, dwa wiersze | jeden wiersz „Kaucjusz” (Lato Black, małe i duże litery), **bez kwoty** |
+| Napis | „KAUCJA” + kwota, dwa wiersze | jeden wiersz „KaucJuż” (Lato Black, małe i duże litery), **bez kwoty** |
 | Kolory | monochromatyczny | jasne tło: ramka `#009E5A`, napis `#0C2419`; ciemne tło: ramka `#16D67A`, napis biały |
 
 Warianty: poziome jasne (`logo.svg`), poziome ciemne (`logo_ciemne.svg`), kwadratowa **ikona aplikacji** (`ikona.svg`: kafel żywej zieleni, pętla i litera „K” tuszem) oraz sama pętla jako znak wodny (`petla.svg`). Źródło: `assets/logo_src.typ`.
 
 ### 5.4a Animacja ładowania
 
-Strzałki logo krążą po ramce zgodnie z ruchem wskazówek zegara, a napis „Kaucjusz” stoi w miejscu. Cała animacja opiera się na jednej sztuczce: logo jest symetryczne środkowo (górny początek paska odpowiada dolnemu końcowi), więc przesunięcie obu strzałek o **pół obwodu** ramki daje obraz identyczny z wyjściowym. Pół okrążenia kończy się zatem dokładnie na logo i pętla jest bez szwu.
+Strzałki logo krążą po ramce zgodnie z ruchem wskazówek zegara, a napis „KaucJuż” stoi w miejscu. Cała animacja opiera się na jednej sztuczce: logo jest symetryczne środkowo (górny początek paska odpowiada dolnemu końcowi), więc przesunięcie obu strzałek o **pół obwodu** ramki daje obraz identyczny z wyjściowym. Pół okrążenia kończy się zatem dokładnie na logo i pętla jest bez szwu.
 
 Trzy fazy:
 
@@ -340,7 +340,7 @@ Zasady:
 - **Ograniczony ruch** (`prefers-reduced-motion` w HTML, skala animacji 0 w Androidzie): nieruchome logo, proste pojawienie i zanik, bez pętli.
 - Kolory z tokenów logo: jasny tło `#F3F9F6`, ramka `#009E5A`, napis `#0C2419`; ciemny tło `#0B1712`, ramka `#16D67A`, napis biały.
 
-Pliki: `animacja/animacja_ladowania.html` (działająca makieta; parametry `?t=<ms>` i `?stan=spoczynek` dają stałą klatkę do testów) oraz `animacja/KaucjuszLoader.kt` (Compose: `Canvas`, `PathMeasure`, `Animatable`). **Kodu Compose nie kompilowaliśmy**, bo nie ma jeszcze projektu Android; wzorzec ruchu sprawdziliśmy w HTML, a Kotlin trzeba będzie zbudować i dopracować po założeniu projektu. Napis do HTML pochodzi z `assets/napis.svg` (nowy wariant `napis` w `logo_src.typ`).
+Pliki: `animacja/animacja_ladowania.html` (działająca makieta; parametry `?t=<ms>` i `?stan=spoczynek` dają stałą klatkę do testów) oraz `animacja/KaucJuzLoader.kt` (Compose: `Canvas`, `PathMeasure`, `Animatable`). **Kodu Compose nie kompilowaliśmy**, bo nie ma jeszcze projektu Android; wzorzec ruchu sprawdziliśmy w HTML, a Kotlin trzeba będzie zbudować i dopracować po założeniu projektu. Napis do HTML pochodzi z `assets/napis.svg` (nowy wariant `napis` w `logo_src.typ`).
 
 ### 5.5 Co jest inaczej niż w wersji „etykieta” i starych makietach
 
@@ -370,7 +370,7 @@ Dane pochodzą ze starych makiet (Biedronka 6,00 zł, Lidl 2,50 zł, Kaufland 4,
 
 Znak kaucji jest określony ustawą, a licencja grafiki na gov.pl nie jest wskazana. Dlatego:
 - plik `assets/znak_kaucja_referencja.png` służy wyłącznie do porównania na slajdzie, z podanym źródłem, i nie jest częścią aplikacji;
-- nasze logo ma się wyraźnie różnić od znaku ustawowego (zaokrąglona ramka, napis „Kaucjusz”, brak kwoty, inne kolory), żeby nie dało się go z nim pomylić;
+- nasze logo ma się wyraźnie różnić od znaku ustawowego (zaokrąglona ramka, napis „KaucJuż”, brak kwoty, inne kolory), żeby nie dało się go z nim pomylić;
 - przed publicznym wydaniem warto rozstrzygnąć to z prowadzącym (sekcja 8).
 
 ---
@@ -379,7 +379,7 @@ Znak kaucji jest określony ustawą, a licencja grafiki na gov.pl nie jest wskaz
 
 ### 6.1 Co to jest
 
-Strona, którą otwiera osoba, która dostała link do bonu. **Bez logowania i bez instalacji**: pokazuje kod kreskowy/QR do zeskanowania przy kasie. Makieta to jeden plik `ekrany/web_udostepniony.html` (HTML + CSS + JavaScript bez bibliotek, kody z `codes.js`). **To tylko makieta: nic nie łączy się z serwerem**, adres `kaucjusz.app/s/K7f2-qX9` i token są poglądowe.
+Strona, którą otwiera osoba, która dostała link do bonu. **Bez logowania i bez instalacji**: pokazuje kod kreskowy/QR do zeskanowania przy kasie. Makieta to jeden plik `ekrany/web_udostepniony.html` (HTML + CSS + JavaScript bez bibliotek, kody z `codes.js`). **To tylko makieta: nic nie łączy się z serwerem**, adres `kaucjuz.app/s/K7f2-qX9` i token są poglądowe.
 
 ### 6.2 Co działa w demo
 
@@ -390,7 +390,7 @@ Strona, którą otwiera osoba, która dostała link do bonu. **Bez logowania i b
 
 ### 6.3 Treść (z poprzedniej makiety widoku udostępnionego)
 
-Od: Ania K. · bon grupowy, 3 bony, 7,50 zł (Biedronka: 6,00 zł, 1,00 zł, 0,50 zł) · „bez logowania” · „Link ważny do 19.10.2026” · status „aktywny, zsynchronizowany” · zaproszenie „Chcesz przechowywać własne bony? Pobierz aplikację Kaucjusz”.
+Od: Ania K. · bon grupowy, 3 bony, 7,50 zł (Biedronka: 6,00 zł, 1,00 zł, 0,50 zł) · „bez logowania” · „Link ważny do 19.10.2026” · status „aktywny, zsynchronizowany” · zaproszenie „Chcesz przechowywać własne bony? Pobierz aplikację KaucJuż”.
 
 ### 6.4 Stany strony
 
@@ -440,7 +440,7 @@ Plik `ekrany/web_udostepniony.html` otwieramy w przeglądarce (dwuklik). Zrzuty:
 1. **Termin M2** (i M3): do ustalenia według harmonogramu zajęć; dotąd nie wpisujemy dat.
 2. **Zgoda prowadzącego** na zmianę AI (własna sieć zamiast LLM) i na odczytanie „2, ewentualnie 3” tak, jak w sekcji 2.
 3. **Backend** (Kajtek): potwierdzić zalecenie usługi zarządzanej, sprawdzić limity darmowego planu i wstrzymywanie nieaktywnych projektów; **własny kod na serwerze czy gotowe funkcje usługi** (reguły dostępu, funkcje brzegowe).
-4. **Domena:** czy `kaucjusz.app` jest dostępna; do tego czasu adres jest tylko poglądowy.
+4. **Domena:** czy `kaucjuz.app` jest dostępna; do tego czasu adres jest tylko poglądowy.
 5. **Licencja znaku:** czy grafika znaku kaucji z gov.pl może być pokazana na slajdzie (obecnie: tylko jako odnośnik porównawczy ze źródłem) i czy nasze logo jest wystarczająco odległe od znaku ustawowego.
 6. **Licencja ikon w Compose:** sprawdzić licencję użytego artefaktu przed wydaniem (źródło ikon: Apache 2.0).
 7. **Progi akceptacji sieci:** Eryk ustala po zrobieniu bazy (regex).
@@ -459,7 +459,7 @@ Plik `ekrany/web_udostepniony.html` otwieramy w przeglądarce (dwuklik). Zrzuty:
 | 2 | M2 Architektura: „najpierw klient” | duży obszar telefonu (warstwy MVVM + ML), przeglądarka, serwer z czterema obowiązkami, zasada w jednym zdaniu | Kajtek |
 | 3 | M2 Decyzje i plan | pięć ADR-ów (propozycja), pięć encji, zadania na osoby | Kajtek |
 | 4 | Zmiana AI | przepływ z siecią własną, przed/po, dane i koszty | Eryk |
-| 5 | M3 Nowy motyw „obieg” | znak ustawowy -> logo Kaucjusz, paleta ze słońcem, koralem i błękitem, Lato, ikony, awatary sieci, statusy | Roch |
+| 5 | M3 Nowy motyw „obieg” | znak ustawowy -> logo KaucJuż, paleta ze słońcem, koralem i błękitem, Lato, ikony, awatary sieci, statusy | Roch |
 | 6 | M3 Ekrany aplikacji | trzy makiety, Figma i testy 3–5 osób | Roch |
 | 7 | M3 Strona udostępnionego bonu | zrzuty na komputerze i telefonie, trzy punkty, „Dalej: M4 – MVP” | Kajtek |
 
@@ -496,10 +496,10 @@ Potrzebny jest Typst (testowano 0.15.1). `render.sh` szuka Chrome, a gdy go nie 
 | `fonts/` | Lato Regular/Bold/Black + licencja OFL |
 | `assets/logo_src.typ` | źródło logo (parametry) |
 | `assets/logo.svg`, `logo_ciemne.svg`, `ikona.svg`, `petla.svg` | logo jasne, ciemne, ikona aplikacji, znak wodny |
-| `assets/napis.svg` | sam napis „Kaucjusz” (kontury, pole 128 × 60 jak logo); używany w animacji |
+| `assets/napis.svg` | sam napis „KaucJuż” (kontury, pole 128 × 60 jak logo); używany w animacji |
 | `assets/ikony/` | ikony Material Symbols Rounded (SVG) + licencja Apache 2.0 |
 | `assets/znak_kaucja_referencja.png` | wycinek znaku ustawowego, tylko do porównania na slajdzie |
 | `ekrany/` | makiety HTML (`01_portfel`, `02_bon`, `03_sprawdz_dane`, `web_udostepniony`), `style.css`, `codes.js`, `render.sh` |
 | `ekrany/png/` | wyrenderowane makiety: `01`–`03` (aplikacja), `04_web_telefon`, `05_web_komputer`, `06_web_telefon_wygasl` |
 | `animacja/animacja_ladowania.html` | makieta animacji ładowania (jeden plik, bez bibliotek; przyciski, `?t=`, `?stan=spoczynek`) |
-| `animacja/KaucjuszLoader.kt` | ten sam loader jako composable (Compose); niekompilowany |
+| `animacja/KaucJuzLoader.kt` | ten sam loader jako composable (Compose); niekompilowany |

@@ -1,11 +1,11 @@
 'use strict';
-// Kaucjusz – interaktywne demo aplikacji (wersja poglądowa). Czysty JS, stan w pamięci (+ opcjonalnie localStorage).
+// KaucJuż – interaktywne demo aplikacji (wersja poglądowa). Czysty JS, stan w pamięci (+ opcjonalnie localStorage).
 
 (function () {
   const root = document.getElementById('demo-skala');
   if (!root) return;
 
-  const KLUCZ = 'kaucjusz-demo-v1';
+  const KLUCZ = 'kaucjuz-demo-v1';
   const SIECI = {
     biedronka: { nazwa: 'Biedronka', litera: 'B' },
     lidl: { nazwa: 'Lidl', litera: 'L' },
@@ -178,7 +178,7 @@
       </button>`;
     };
     return `${pasekStatusu}
-      <div class="d-appbar"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/logo_ciemne.svg"><img src="/img/logo.svg" alt="Kaucjusz" width="76" height="36"></picture><span class="d-sp"></span>
+      <div class="d-appbar"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/logo_ciemne.svg"><img src="/img/logo.svg" alt="KaucJuż" width="76" height="36"></picture><span class="d-sp"></span>
         <span class="d-iconbtn" aria-hidden="true">${ik('ic-bell')}</span><span class="d-iconbtn" aria-hidden="true">${ik('ic-person')}</span></div>
       <div class="d-content" tabindex="-1">
         <div class="d-hero"><img class="znak" src="/img/petla.svg" alt="">
@@ -272,7 +272,7 @@
   const WIDOKI = { portfel: widokPortfel, bon: widokBon, dodaj: widokDodaj, form: widokForm, stat: widokStat,
     udostepnione: () => widokInfo('Udostępnione'), ustawienia: () => widokInfo('Ustawienia') };
 
-  root.innerHTML = '<div class="phone" role="group" aria-label="Demo aplikacji Kaucjusz (wersja poglądowa)"><div class="screen"><div id="d-ekran" style="display:flex;flex-direction:column;flex:1;min-height:0"></div><div class="d-toast" id="d-toast" role="status" aria-live="polite"></div></div></div>';
+  root.innerHTML = '<div class="phone" role="group" aria-label="Demo aplikacji KaucJuż (wersja poglądowa)"><div class="screen"><div id="d-ekran" style="display:flex;flex-direction:column;flex:1;min-height:0"></div><div class="d-toast" id="d-toast" role="status" aria-live="polite"></div></div></div>';
   const ekran = root.querySelector('#d-ekran');
   const toast = root.querySelector('#d-toast');
   const telefon = root.querySelector('.phone');

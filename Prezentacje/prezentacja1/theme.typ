@@ -1,4 +1,4 @@
-// Kaucjusz – wspólny motyw slajdów (odwzorowanie motywu Beamer z prezentacja.tex)
+// KaucJuż – wspólny motyw slajdów (odwzorowanie motywu Beamer z prezentacja.tex)
 // Wymiary i rozmiary jak w Beamerze: strona 16 × 9 cm, tekst 11 pt, Latin Modern Sans.
 
 // ---------- kolory ----------
@@ -19,7 +19,7 @@
 
 // ---------- motyw ----------
 #let theme(body) = {
-  set document(title: "Kaucjusz – kamienie milowe M0–M1")
+  set document(title: "KaucJuż – kamienie milowe M0–M1")
   set page(
     width: PW,
     height: PH,
@@ -29,7 +29,7 @@
       set text(size: 8pt, fill: kGrey)
       grid(
         columns: (1fr, auto),
-        [#text(fill: kGreen, weight: "bold")[Kaucjusz] #h(0.15em)·#h(0.15em) kamienie milowe M0–M1],
+        [#text(fill: kGreen, weight: "bold")[KaucJuż] #h(0.15em)·#h(0.15em) kamienie milowe M0–M1],
         [#counter(page).display() / #counter(page).final().first()],
       )
     },

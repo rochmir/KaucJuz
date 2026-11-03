@@ -1,12 +1,13 @@
-// Kaucjusz – animacja ładowania aplikacji (Jetpack Compose, Material 3, minSdk 26).
+// KaucJuż – animacja ładowania aplikacji (Jetpack Compose, Material 3, minSdk 26).
 // UWAGA: ten plik NIE był kompilowany (nie ma jeszcze projektu Android ani kompilatora Kotlina);
 // wzorzec ruchu i geometria są sprawdzone w animacja_ladowania.html, a wywołania API Compose
 // ograniczono do stabilnych, podstawowych. Pakiet jest tymczasowy.
-package pl.kaucjusz.ui.loader
+package pl.kaucjuz.ui.loader
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,14 +43,22 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 /**
@@ -57,7 +66,8 @@ import kotlin.math.sqrt
  *
  * Co się dzieje:
  *  1. Wejście (650 ms): strzałki rosną od ogona do pełnej długości, groty wędrują przed nimi
- *     na miejsce; napis „Kaucjusz” pojawia się i unosi lekko, z opóźnieniem 250 ms.
+ *     na miejsce; napis „Kauc” pojawia się i unosi lekko, z opóźnieniem 250 ms,
+ *     a „Już” wskakuje chwilę później (600 ms, 520 ms): skala 0,82 → 1,08 → 1 (moment „już!”).
  *  2. Pętla: obie strzałki jadą zgodnie z ruchem wskazówek zegara o pół obwodu ramki
  *     (1100 ms, krzywa cubic-bezier(.65, 0, .35, 1)), pauza 180 ms na pełnym logo, i od nowa.
  *     Logo jest symetryczne środkowo, więc po połowie okrążenia wygląda dokładnie jak na starcie.
@@ -80,7 +90,7 @@ import kotlin.math.sqrt
  *     override fun onCreate(savedInstanceState: Bundle?) {
  *         installSplashScreen()               // systemowy ekran startowy: statyczna ikona
  *         super.onCreate(savedInstanceState)
- *         setContent { KaucjuszApp() }
+ *         setContent { KaucJuzApp() }
  *     }
  * }
  *
@@ -92,13 +102,13 @@ import kotlin.math.sqrt
  * }
  *
  * @Composable
- * fun KaucjuszApp(vm: StartViewModel = viewModel()) {
+ * fun KaucJuzApp(vm: StartViewModel = viewModel()) {
  *     val gotowe by vm.gotowe.collectAsState()
  *     var loaderWidoczny by remember { mutableStateOf(true) }
  *     Box(Modifier.fillMaxSize()) {
  *         EkranPortfela()                      // składa się pod spodem, loader go nie wstrzymuje
  *         if (loaderWidoczny) {
- *             KaucjuszLoader(
+ *             KaucJuzLoader(
  *                 isReady = gotowe,
  *                 onFinished = { loaderWidoczny = false },
  *                 modifier = Modifier.fillMaxSize(),
@@ -114,7 +124,7 @@ import kotlin.math.sqrt
  * @param fontFamily rodzina czcionki napisu (Lato); gdy `null`, czcionka domyślna z wagą Black.
  */
 @Composable
-fun KaucjuszLoader(
+fun KaucJuzLoader(
     isReady: Boolean,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
@@ -139,7 +149,8 @@ fun KaucjuszLoader(
 
     // Stan animacji (wszystko w jednostkach 0..1 albo w jednostkach logo).
     val wejscie = remember { Animatable(if (ograniczonyRuch) 1f else 0f) }   // długość strzałek: 0..1
-    val napis = remember { Animatable(if (ograniczonyRuch) 1f else 0f) }     // krycie i uniesienie napisu
+    val napis = remember { Animatable(if (ograniczonyRuch) 1f else 0f) }     // krycie i uniesienie „Kauc”
+    val juz = remember { Animatable(if (ograniczonyRuch) 1f else 0f) }       // „Już”: postęp 0..1 (sprężynka)
     val przesuniecie = remember { Animatable(0f) }                           // 0..pół obwodu
     val skalaWyjscia = remember { Animatable(1f) }
     val krycie = remember { Animatable(if (ograniczonyRuch) 0f else 1f) }    // krycie całego loadera
@@ -161,6 +172,10 @@ fun KaucjuszLoader(
             launch {
                 delay(250)
                 napis.animateTo(1f, tween(durationMillis = 400, easing = ZwolnienieWyjscia))
+            }
+            launch {
+                delay(600)
+                juz.animateTo(1f, tween(durationMillis = 520, easing = LinearEasing))
             }
         }
 
@@ -186,7 +201,7 @@ fun KaucjuszLoader(
             .graphicsLayer { alpha = krycie.value }
             .background(kolorTla)
             .semantics {
-                contentDescription = "Ładowanie aplikacji Kaucjusz"
+                contentDescription = "Ładowanie aplikacji KaucJuż"
                 liveRegion = LiveRegionMode.Polite
             },
         contentAlignment = Alignment.Center,
@@ -213,28 +228,58 @@ fun KaucjuszLoader(
                 }
             }
 
-            // Napis: Lato Black, 22/128 szerokości logo, stoi w miejscu; tylko wchodzi z lekkim uniesieniem.
-            Text(
-                text = "Kaucjusz",
-                color = kolorNapisu,
+            // Napis: Lato Black, 22/128 szerokości logo, stoi w miejscu. „Kauc” wchodzi z lekkim
+            // uniesieniem, „Już” (zieleń marki) wskakuje później ze sprężynką 0,82 → 1,08 → 1.
+            val rozmiar = with(LocalDensity.current) { (maxWidth * (22f / GeometriaLogo.SZEROKOSC)).toSp() }
+            val jednostka = szerokoscPx / GeometriaLogo.SZEROKOSC
+            val stylNapisu = TextStyle(
                 fontFamily = fontFamily,
                 fontWeight = FontWeight.Black,
-                fontSize = with(LocalDensity.current) { (maxWidth * (22f / GeometriaLogo.SZEROKOSC)).toSp() },
+                fontSize = rozmiar,
                 letterSpacing = (-0.3f / 22f).em,   // jak tracking: -0.3pt przy 22pt w logo_src.typ
+            )
+            // Jeden AnnotatedString w dwóch kolorach jest tu opisem dla czytników i dla pomiaru;
+            // rysujemy go jako dwa człony, żeby „Już” mogło mieć własną skalę i krycie.
+            val kauc = buildAnnotatedString { withStyle(SpanStyle(color = kolorNapisu)) { append("Kauc") } }
+            val juzTekst = buildAnnotatedString { withStyle(SpanStyle(color = kolorRamki)) { append("Już") } }
+            Row(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .graphicsLayer {
-                        alpha = napis.value
-                        translationY = (1f - napis.value) * 2.5f * szerokoscPx / GeometriaLogo.SZEROKOSC
-                    }
                     .clearAndSetSemantics { },   // opis czyta kontener, nie napis osobno
-            )
+            ) {
+                Text(
+                    text = kauc,
+                    style = stylNapisu,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = napis.value
+                        translationY = (1f - napis.value) * 2.5f * jednostka
+                    },
+                )
+                Text(
+                    text = juzTekst,
+                    style = stylNapisu,
+                    modifier = Modifier.graphicsLayer {
+                        val j = juz.value
+                        val skala = SkalaJuz(j)
+                        alpha = (j / 0.35f).coerceIn(0f, 1f)
+                        scaleX = skala
+                        scaleY = skala
+                        transformOrigin = TransformOrigin(0.5f, 0.75f)
+                        translationY = (1f - ZwolnienieWyjscia.transform(j)) * 3f * jednostka
+                    },
+                )
+            }
         }
     }
 }
 
 // Krzywe ruchu: ease-out dla wejścia, ease-in-out dla pół okrążenia (jak w wersji HTML).
 private val ZwolnienieWyjscia = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
+/** Sprężynka „Już”: 0,82 → 1,08 (ease-out, pierwsze 60%) → 1,0 (cosinusowo); j to postęp 0..1. Jak w wersji HTML. */
+private fun SkalaJuz(j: Float): Float =
+    if (j < 0.6f) 0.82f + 0.26f * ZwolnienieWyjscia.transform(j / 0.6f)
+    else 1.08f - 0.08f * (0.5f - 0.5f * cos(PI.toFloat() * (j - 0.6f) / 0.4f))
+
 private val PrzejscieRuchu = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 
 /**

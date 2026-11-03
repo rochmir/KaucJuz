@@ -1,4 +1,4 @@
-/* Kaucjusz – strona WWW, motyw „obieg”: żywa zieleń, miękkie karty bez obrysów, tusz na zieleni */
+/* KaucJuż – strona WWW, motyw „obieg”: żywa zieleń, miękkie karty bez obrysów, tusz na zieleni */
 @font-face { font-family: "Lato"; font-weight: 400; font-display: swap; src: url("../fonts/Lato-Regular.ttf"); }
 @font-face { font-family: "Lato"; font-weight: 700; font-display: swap; src: url("../fonts/Lato-Bold.ttf"); }
 @font-face { font-family: "Lato"; font-weight: 900; font-display: swap; src: url("../fonts/Lato-Black.ttf"); }
@@ -322,3 +322,6 @@ h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
 .blad404 p { color: var(--pom); }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+.marka-juz { color: #009E5A; }
+@media (prefers-color-scheme: dark) { .marka-juz { color: #16D67A; } }

@@ -61,5 +61,5 @@ node_modules/
 __pycache__/
 *.pyc
 
-# --- Kaucjusz: strona WWW (lokalne dane serwera) ---
-KaucjuszAPP_web_server/data/
+# --- KaucJuż: strona WWW (lokalne dane serwera) ---
+KaucJuz_web_server/data/

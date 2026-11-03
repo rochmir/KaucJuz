@@ -1,4 +1,4 @@
-// Kaucjusz – motyw slajdów „obieg”: żywa zieleń, miękkie karty bez ramek, tusz do tekstu.
+// KaucJuż – motyw slajdów „obieg”: żywa zieleń, miękkie karty bez ramek, tusz do tekstu.
 // Strona 16 × 9 cm, czcionka Lato (katalog fonts/), ikony Material Symbols Rounded (assets/ikony/).
 // Na żywej zieleni i słońcu tekst jest zawsze tuszem, nigdy białym.
 
@@ -53,7 +53,7 @@
 
 // ---------- motyw ----------
 #let theme(body) = {
-  set document(title: "Kaucjusz – kamienie milowe M2–M3")
+  set document(title: "KaucJuż – kamienie milowe M2–M3")
   set page(
     width: PW,
     height: PH,
@@ -64,7 +64,7 @@
       set text(size: 8pt, fill: kMuted)
       grid(
         columns: (1fr, auto),
-        [#text(fill: kInk, weight: "black")[Kaucjusz] #h(0.2em)·#h(0.2em) kamienie milowe M2–M3],
+        [#text(fill: kInk, weight: "black")[KaucJuż] #h(0.2em)·#h(0.2em) kamienie milowe M2–M3],
         [#counter(page).display() / #counter(page).final().first()],
       )
     },

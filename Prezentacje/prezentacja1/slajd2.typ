@@ -58,7 +58,7 @@
       align: horizon,
       grid.cell(rowspan: 2, text(size: 9pt, weight: "bold", fill: kGreen)[Zrealizowane]),
       ok[karta pomysłu (koncept)],
-      ok[repozytorium: github.com/rochmir/KaucjuszAPP],
+      ok[repozytorium: github.com/rochmir/KaucJuz],
       ok[skład zespołu i podział ról],
       ok[prezentacja wstępna, makiety 8 ekranów],
     )

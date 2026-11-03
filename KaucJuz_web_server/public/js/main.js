@@ -1,5 +1,5 @@
 'use strict';
-// Kaucjusz – formularze: wysyłka zdjęć, mail, zapis na testy.
+// KaucJuż – formularze: wysyłka zdjęć, mail, zapis na testy.
 
 const ADRES = '284679@student.pwr.edu.pl';
 const MAX_ZDJEC = 10;
@@ -149,8 +149,8 @@ $('form-zdjecia').addEventListener('submit', async (e) => {
 });
 
 // ---------- mail ----------
-const temat = 'Kaucjusz – zdjęcia bonów do nauki';
-const tresc = 'Cześć!\n\nW załączniku przesyłam zdjęcia wykorzystanych/przeterminowanych bonów kaucyjnych do nauki aplikacji Kaucjusz. Zgadzam się na ich wykorzystanie zgodnie z polityką prywatności: https://kaucjusz.rupary.pl/prywatnosc.html\n\nPozdrawiam';
+const temat = 'KaucJuż – zdjęcia bonów do nauki';
+const tresc = 'Cześć!\n\nW załączniku przesyłam zdjęcia wykorzystanych/przeterminowanych bonów kaucyjnych do nauki aplikacji KaucJuż. Zgadzam się na ich wykorzystanie zgodnie z polityką prywatności: https://kaucjuz.rupary.pl/prywatnosc.html\n\nPozdrawiam';
 $('mailto').href = 'mailto:' + ADRES + '?subject=' + encodeURIComponent(temat) + '&body=' + encodeURIComponent(tresc);
 
 $('kopiuj-adres').addEventListener('click', async () => {

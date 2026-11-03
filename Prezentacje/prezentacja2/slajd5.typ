@@ -25,7 +25,7 @@
     {
       set text(size: 8.5pt)
       set par(leading: 0.4em)
-      [Inspiracja, nie kopia: zaokrąglona ramka, ta sama pętla strzałek, napis „Kaucjusz” zamiast „KAUCJA” i kwoty.]
+      [Inspiracja, nie kopia: zaokrąglona ramka, ta sama pętla strzałek, napis „KaucJuż” zamiast „KAUCJA” i kwoty.]
     },
   )
   #v(0.1cm)
