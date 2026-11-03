@@ -379,7 +379,7 @@ Znak kaucji jest określony ustawą, a licencja grafiki na gov.pl nie jest wskaz
 
 ### 6.1 Co to jest
 
-Strona, którą otwiera osoba, która dostała link do bonu. **Bez logowania i bez instalacji**: pokazuje kod kreskowy/QR do zeskanowania przy kasie. Makieta to jeden plik `ekrany/web_udostepniony.html` (HTML + CSS + JavaScript bez bibliotek, kody z `codes.js`). **To tylko makieta: nic nie łączy się z serwerem**, adres `kaucjuz.app/s/K7f2-qX9` i token są poglądowe.
+Strona, którą otwiera osoba, która dostała link do bonu. **Bez logowania i bez instalacji**: pokazuje kod kreskowy/QR do zeskanowania przy kasie. Makieta to jeden plik `ekrany/web_udostepniony.html` (HTML + CSS + JavaScript bez bibliotek, kody z `codes.js`). **To tylko makieta: nic nie łączy się z serwerem**, adres `kaucjuz.pl/s/K7f2-qX9` i token są poglądowe.
 
 ### 6.2 Co działa w demo
 
@@ -440,7 +440,7 @@ Plik `ekrany/web_udostepniony.html` otwieramy w przeglądarce (dwuklik). Zrzuty:
 1. **Termin M2** (i M3): do ustalenia według harmonogramu zajęć; dotąd nie wpisujemy dat.
 2. **Zgoda prowadzącego** na zmianę AI (własna sieć zamiast LLM) i na odczytanie „2, ewentualnie 3” tak, jak w sekcji 2.
 3. **Backend** (Kajtek): potwierdzić zalecenie usługi zarządzanej, sprawdzić limity darmowego planu i wstrzymywanie nieaktywnych projektów; **własny kod na serwerze czy gotowe funkcje usługi** (reguły dostępu, funkcje brzegowe).
-4. **Domena:** czy `kaucjuz.app` jest dostępna; do tego czasu adres jest tylko poglądowy.
+4. **Domena:** `kaucjuz.pl` jest już kupiona; ścieżka `/s/…` w makiecie jest poglądowa.
 5. **Licencja znaku:** czy grafika znaku kaucji z gov.pl może być pokazana na slajdzie (obecnie: tylko jako odnośnik porównawczy ze źródłem) i czy nasze logo jest wystarczająco odległe od znaku ustawowego.
 6. **Licencja ikon w Compose:** sprawdzić licencję użytego artefaktu przed wydaniem (źródło ikon: Apache 2.0).
 7. **Progi akceptacji sieci:** Eryk ustala po zrobieniu bazy (regex).

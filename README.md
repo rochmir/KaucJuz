@@ -42,7 +42,7 @@ Szczegółowy plan, milestone'y i podział pracy: [`plan_projektu.md`](plan_proj
 .
 ├── koncept.md                  # koncepcja aplikacji
 ├── plan_projektu.md            # plan projektu, role, milestone'y
-├── KaucJuz_web_server/     # strona kaucjuz.rupary.pl + mały serwer (obraz Docker)
+├── KaucJuz_web_server/     # strona kaucjuz.pl + mały serwer (obraz Docker)
 └── Prezentacje/
     ├── prezentacja_wstepna/    # prezentacja wstępna i makiety
     │   ├── prezentacja.tex     # prezentacja w Beamer (LaTeX)

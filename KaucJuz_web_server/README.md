@@ -1,6 +1,6 @@
 # KaucJuż – strona WWW i mały serwer
 
-Strona `kaucjuz.rupary.pl`: opis projektu, interaktywne demo aplikacji, zbieranie zdjęć bonów do nauki (przez stronę lub mailem), zapis na testy i polityka prywatności. Całość to jeden obraz Docker (Node 22, bez zależności npm).
+Strona `kaucjuz.pl`: opis projektu, interaktywne demo aplikacji, zbieranie zdjęć bonów do nauki (przez stronę lub mailem), zapis na testy i polityka prywatności. Całość to jeden obraz Docker (Node 22, bez zależności npm).
 
 ## Jak powstaje obraz
 
@@ -34,7 +34,7 @@ W `config.yml` tunelu dodaj wpis (port jak w `KAUCJUZ_PORT`):
 
 ```yaml
 ingress:
-  - hostname: kaucjuz.rupary.pl
+  - hostname: kaucjuz.pl
     service: http://localhost:8080
   - service: http_status:404
 ```
@@ -42,7 +42,7 @@ ingress:
 Potem utwórz rekord DNS i zrestartuj cloudflared:
 
 ```bash
-cloudflared tunnel route dns <nazwa-tunelu> kaucjuz.rupary.pl
+cloudflared tunnel route dns <nazwa-tunelu> kaucjuz.pl
 sudo systemctl restart cloudflared
 ```
 

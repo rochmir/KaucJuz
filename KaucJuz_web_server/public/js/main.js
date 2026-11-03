@@ -150,7 +150,7 @@ $('form-zdjecia').addEventListener('submit', async (e) => {
 
 // ---------- mail ----------
 const temat = 'KaucJuż – zdjęcia bonów do nauki';
-const tresc = 'Cześć!\n\nW załączniku przesyłam zdjęcia wykorzystanych/przeterminowanych bonów kaucyjnych do nauki aplikacji KaucJuż. Zgadzam się na ich wykorzystanie zgodnie z polityką prywatności: https://kaucjuz.rupary.pl/prywatnosc.html\n\nPozdrawiam';
+const tresc = 'Cześć!\n\nW załączniku przesyłam zdjęcia wykorzystanych/przeterminowanych bonów kaucyjnych do nauki aplikacji KaucJuż. Zgadzam się na ich wykorzystanie zgodnie z polityką prywatności: https://kaucjuz.pl/prywatnosc.html\n\nPozdrawiam';
 $('mailto').href = 'mailto:' + ADRES + '?subject=' + encodeURIComponent(temat) + '&body=' + encodeURIComponent(tresc);
 
 $('kopiuj-adres').addEventListener('click', async () => {
