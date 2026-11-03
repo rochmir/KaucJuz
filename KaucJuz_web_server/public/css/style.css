@@ -171,7 +171,8 @@ h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
 .d-appbar img { height: 36px; width: auto; }
 .d-sp { flex: 1; }
 .d-iconbtn { width: 42px; height: 42px; border-radius: 50%; background: var(--pow); box-shadow: var(--cien); display: grid; place-items: center; color: var(--tusz); }
-.d-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 18px 16px; scrollbar-width: none; }
+.d-content { flex: 1; min-height: 0; position: relative; z-index: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 18px 16px; scrollbar-width: none; }
+.d-content:focus-visible { outline: 0; }
 .d-content::-webkit-scrollbar { display: none; }
 .d-hero { position: relative; overflow: hidden; border-radius: 24px; padding: 18px 20px 16px; color: var(--ink); background: var(--grad); box-shadow: var(--cien-zielen); }
 .d-hero .znak { position: absolute; right: -26px; top: -18px; width: 170px; opacity: .13; }
@@ -198,7 +199,7 @@ h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
 .d-bon.stary { opacity: .62; }
 .d-bon.stary .wartosc { text-decoration: line-through; }
 .d-pusto { text-align: center; color: var(--pom); padding: 30px 10px; }
-.d-nav { height: 76px; background: var(--pow); border-radius: 26px 26px 0 0; box-shadow: 0 -6px 20px rgba(12, 36, 25, .07); display: flex; justify-content: space-around; align-items: flex-start; padding: 12px 6px 0; flex-shrink: 0; }
+.d-nav { position: relative; z-index: 2; height: 76px; background: var(--pow); border-radius: 26px 26px 0 0; box-shadow: 0 -6px 20px rgba(12, 36, 25, .07); display: flex; justify-content: space-around; align-items: flex-start; padding: 12px 6px 0; flex-shrink: 0; }
 .d-nav button { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--pom); gap: 3px; width: 64px; font-weight: 700; }
 .d-nav button.on { color: var(--zielen-tekst); }
 .d-nav .fab { width: 60px; height: 60px; border-radius: 50%; margin-top: -30px; justify-content: center; color: var(--ink); background: var(--grad); box-shadow: 0 8px 20px rgba(15, 199, 160, .45); border: 5px solid var(--tlo); }
@@ -257,8 +258,24 @@ h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
 .d-slupek.sun .tor i { background: var(--slonce); }
 .d-slupek.coral .tor i { background: var(--koral); }
 .d-slupek.blue .tor i { background: var(--blekit); }
-.d-toast { position: absolute; left: 18px; right: 18px; bottom: 92px; background: var(--tusz); color: var(--pow); border-radius: 16px; padding: 12px 16px; font-size: 13px; font-weight: 700; text-align: center; opacity: 0; transform: translateY(8px); transition: .25s; pointer-events: none; }
+.d-toast { z-index: 3; position: absolute; left: 18px; right: 18px; bottom: 92px; background: var(--tusz); color: var(--pow); border-radius: 16px; padding: 12px 16px; font-size: 13px; font-weight: 700; text-align: center; opacity: 0; transform: translateY(8px); transition: .25s; pointer-events: none; }
 .d-toast.pokaz { opacity: 1; transform: none; }
+
+/* ładowanie przy dodawaniu bonu (z Prezentacje/prezentacja2/animacja) */
+.d-ladow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-bottom: 60px; --d-l-ink: #0C2419; --d-l-zielen: #009E5A; --d-l-ramka: #009E5A; }
+@media (prefers-color-scheme: dark) { .d-ladow { --d-l-ink: #fff; --d-l-zielen: #16D67A; --d-l-ramka: #16D67A; } }
+.d-ladow-scena { width: 100%; max-width: 300px; aspect-ratio: 128 / 60; }
+.d-ladow-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.d-ladow-trzon { fill: none; stroke: var(--d-l-ramka); stroke-width: 4.2; stroke-linecap: butt; stroke-linejoin: round; stroke-dasharray: 1; animation: d-ladow-trzon 1.28s infinite; }
+.d-ladow-grot { fill: var(--d-l-ramka); offset-path: path("M60.16 5.67h55.17c4.667 0 7 2.333 7 7v34.66c0 4.667-2.333 7-7 7h-28.03"); offset-rotate: auto; animation: d-ladow-grot 1.28s infinite; }
+.d-ladow-kauc { fill: var(--d-l-ink); animation: d-ladow-we .4s .25s ease-out both; }
+.d-ladow-juz { fill: var(--d-l-zielen); transform-box: fill-box; transform-origin: 50% 75%; animation: d-ladow-juz .52s .6s ease-out both; }
+.d-ladow-opis { margin: 0; font-size: 14px; font-weight: 700; color: var(--pom); }
+@keyframes d-ladow-trzon { 0% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 86% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes d-ladow-grot { 0% { offset-distance: 0%; opacity: 1; animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 86% { offset-distance: 100%; opacity: 1; } 94% { offset-distance: 100%; opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes d-ladow-we { from { opacity: 0; transform: translateY(2.5px); } to { opacity: 1; transform: none; } }
+@keyframes d-ladow-juz { 0% { opacity: 0; transform: translateY(3px) scale(.82); } 35% { opacity: 1; } 60% { transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .d-ladow-trzon, .d-ladow-grot { animation: none !important; } .d-ladow-kauc, .d-ladow-juz { animation: none !important; } }
 
 /* ---------- założenia i wyzwania ---------- */
 .wyzwanie { display: flex; gap: 14px; align-items: flex-start; }

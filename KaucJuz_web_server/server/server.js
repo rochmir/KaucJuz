@@ -317,11 +317,20 @@ async function obsluzStatyczny(req, res, sciezka) {
     return nieZnaleziono(res, head);
   }
   if (!st.isFile()) return nieZnaleziono(res, head);
+  const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  const czcionka = typ.startsWith('font/');
+  const cache = czcionka ? 'public, max-age=2592000' : 'no-cache';
+  const inm = req.headers['if-none-match'];
+  if (inm && (inm === '*' || inm.split(',').some((e) => e.trim().replace(/^W\//, '') === etag))) {
+    res.writeHead(304, { ...NAGLOWKI, ETag: etag, 'Cache-Control': cache });
+    return res.end();
+  }
   res.writeHead(200, {
     ...NAGLOWKI,
     'Content-Type': typ,
     'Content-Length': st.size,
-    'Cache-Control': typ.startsWith('text/html') ? 'no-cache' : 'public, max-age=86400',
+    ETag: etag,
+    'Cache-Control': cache,
   });
   if (head) return res.end();
   const strumien = fs.createReadStream(pelna);
