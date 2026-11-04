@@ -9,8 +9,8 @@
   --slonce: #FFC22E; --slonce-tlo: #FFF3CF; --slonce-tekst: #8A5A00;
   --koral: #FF5C5C; --koral-tlo: #FFE6E4; --koral-tekst: #C4202B;
   --blekit: #2E7BFF; --blekit-tlo: #E3EEFF; --blekit-tekst: #1B5FD0;
-  --cien: 0 6px 20px rgba(12, 36, 25, .07);
-  --cien-zielen: 0 10px 26px rgba(15, 199, 160, .28);
+  --cien: 0 3px 10px rgba(12, 36, 25, .06);
+  --cien-zielen: 0 5px 14px rgba(15, 199, 160, .18);
   --grad: linear-gradient(135deg, #16D67A 0%, #0FC7A0 100%);
   --ink: #0C2419; /* tekst na zieleni – zawsze tusz */
   --pole: #F3F9F6;
@@ -23,7 +23,7 @@
     --slonce-tlo: rgba(255, 207, 92, .16); --slonce-tekst: #FFCF5C;
     --koral-tlo: rgba(255, 138, 128, .16); --koral-tekst: #FF8A80;
     --blekit-tlo: rgba(122, 176, 255, .16); --blekit-tekst: #7AB0FF;
-    --cien: 0 6px 20px rgba(0, 0, 0, .35);
+    --cien: 0 3px 10px rgba(0, 0, 0, .25);
     --pole: #0B1712;
     --telefon: #050c09;
   }
