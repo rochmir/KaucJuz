@@ -1,11 +1,75 @@
 'use strict';
-// KaucJuż – formularze: wysyłka zdjęć, mail, zapis na testy.
+// KaucJuż – strona: menu, pojawianie przy przewijaniu, formularze (zdjęcia, mail, zapis na testy).
 
 const ADRES = '284679@student.pwr.edu.pl';
 const MAX_ZDJEC = 10;
 const MAX_BOK = 2000;
 
 const $ = (id) => document.getElementById(id);
+
+// ---------- menu na telefonie ----------
+(function () {
+  const przycisk = $('menu-btn');
+  const panel = $('menu');
+  if (!przycisk || !panel) return;
+  const mq = window.matchMedia('(max-width: 860px)');
+
+  function ustaw(otwarte, fokus) {
+    panel.classList.toggle('otwarte', otwarte);
+    przycisk.setAttribute('aria-expanded', String(otwarte));
+    if (otwarte) { panel.removeAttribute('inert'); } else if (mq.matches) { panel.setAttribute('inert', ''); }
+    if (!otwarte && fokus) przycisk.focus();
+  }
+  // zamknięte menu nie może łapać fokusu (tylko w widoku mobilnym)
+  function synchronizuj() {
+    if (mq.matches) { if (!panel.classList.contains('otwarte')) panel.setAttribute('inert', ''); }
+    else { panel.removeAttribute('inert'); panel.classList.remove('otwarte'); przycisk.setAttribute('aria-expanded', 'false'); }
+  }
+  synchronizuj();
+  mq.addEventListener('change', synchronizuj);
+
+  przycisk.addEventListener('click', () => ustaw(przycisk.getAttribute('aria-expanded') !== 'true'));
+  panel.addEventListener('click', (e) => { if (e.target.closest('a')) ustaw(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && przycisk.getAttribute('aria-expanded') === 'true') ustaw(false, true);
+  });
+  document.addEventListener('click', (e) => {
+    if (przycisk.getAttribute('aria-expanded') === 'true' && !e.target.closest('.gora')) ustaw(false);
+  });
+})();
+
+// ---------- podświetlenie sekcji w widoku ----------
+(function () {
+  const linki = Array.from(document.querySelectorAll('.nav a[href^="#"]:not(.cta)'));
+  if (!linki.length || !('IntersectionObserver' in window)) return;
+  const sekcje = linki.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  const wszystkie = Array.from(document.querySelectorAll('main > section[id]'));
+  const widoczne = new Set();
+  function odswiez() {
+    // ostatnia (od góry) widoczna sekcja z paska środkowego okna
+    const aktualna = wszystkie.filter((s) => widoczne.has(s)).pop();
+    linki.forEach((a) => {
+      const jest = !!aktualna && a.getAttribute('href') === '#' + aktualna.id;
+      a.classList.toggle('aktywny', jest);
+      if (jest) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
+  }
+  const obs = new IntersectionObserver((wpisy) => {
+    wpisy.forEach((w) => { if (w.isIntersecting) widoczne.add(w.target); else widoczne.delete(w.target); });
+    odswiez();
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  wszystkie.forEach((s) => obs.observe(s));
+})();
+
+// ---------- pojawianie przy przewijaniu ----------
+(function () {
+  const elementy = Array.from(document.querySelectorAll('.pojaw'));
+  if (!('IntersectionObserver' in window)) { elementy.forEach((el) => el.classList.add('jest')); return; }
+  const obs = new IntersectionObserver((wpisy) => {
+    wpisy.forEach((w) => { if (w.isIntersecting) { w.target.classList.add('jest'); obs.unobserve(w.target); } });
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  elementy.forEach((el) => obs.observe(el));
+})();
 
 function komunikat(el, typ, tekst) {
   el.className = 'komunikat' + (tekst ? ' ' + typ : '');
@@ -17,6 +81,14 @@ const wybrane = []; // { plik, url, stan }
 const listaMin = $('miniatury');
 const msgZdjecia = $('msg-zdjecia');
 const pasek = $('pasek-zdjecia');
+const przyciskZdjecia = $('wyslij-zdjecia');
+let wysylanie = false;
+
+function odswiezPrzycisk() {
+  const n = wybrane.length;
+  przyciskZdjecia.disabled = wysylanie || n === 0;
+  przyciskZdjecia.textContent = n ? `Akceptuję i wysyłam (${n})` : 'Akceptuję i wysyłam';
+}
 
 function rysujMiniatury() {
   listaMin.textContent = '';
@@ -38,6 +110,7 @@ function rysujMiniatury() {
     li.append(img, b);
     listaMin.append(li);
   });
+  odswiezPrzycisk();
 }
 
 function dodajPliki(pliki) {
@@ -103,10 +176,10 @@ async function wyslijJedno(blob) {
 $('form-zdjecia').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!wybrane.length) return komunikat(msgZdjecia, 'err', 'Najpierw wybierz przynajmniej jedno zdjęcie.');
-  if (!$('zgoda-zdjecia').checked) return komunikat(msgZdjecia, 'err', 'Zaznacz zgodę, żebyśmy mogli przyjąć zdjęcia.');
+  if (wysylanie) return;
 
-  const przycisk = $('wyslij-zdjecia');
-  przycisk.disabled = true;
+  wysylanie = true;
+  odswiezPrzycisk();
   pasek.hidden = false;
   const razem = wybrane.length;
   let udane = 0;
@@ -130,12 +203,11 @@ $('form-zdjecia').addEventListener('submit', async (e) => {
     rysujMiniatury();
   }
 
-  przycisk.disabled = false;
+  wysylanie = false;
   if (udane === razem) {
     komunikat(msgZdjecia, 'ok', 'Dziękujemy! Zdjęcia dotarły do nas.');
     wybrane.splice(0).forEach((w) => URL.revokeObjectURL(w.url));
     rysujMiniatury();
-    $('zgoda-zdjecia').checked = false;
   } else {
     // zostawiamy tylko te, które się nie udały, żeby można było spróbować ponownie
     for (let i = wybrane.length - 1; i >= 0; i--) {
@@ -176,7 +248,6 @@ $('form-testy').addEventListener('submit', async (e) => {
   const msg = $('msg-testy');
   const email = $('testy-email').value.trim();
   if (!email || !$('testy-email').checkValidity()) return komunikat(msg, 'err', 'Podaj poprawny adres e-mail.');
-  if (!$('testy-zgoda').checked) return komunikat(msg, 'err', 'Zaznacz zgodę na kontakt w sprawie testów.');
 
   const przycisk = $('wyslij-testy');
   przycisk.disabled = true;

@@ -107,3 +107,13 @@ Katalog `KaucJuz_web_server/data/` jest ignorowany przez git.
 ## Budowanie lokalne
 
 W `docker-compose.yml` odkomentuj linię `build: .` (w katalogu `KaucJuz_web_server`), a potem `docker compose up -d --build`.
+
+## Test lokalny w Dockerze
+
+Wymagany jest tylko Docker. W katalogu `KaucJuz_web_server`:
+
+```bash
+./lokalnie.sh          # Windows: .\lokalnie.ps1
+```
+
+To samo co `docker compose -f docker-compose.local.yml up --build`. Strona jest pod `http://localhost:8080` (inny port: zmienna `KAUCJUZ_PORT`). Katalog `public/` jest podpięty tylko do odczytu, więc zmiany w HTML, CSS i JS widać po odświeżeniu przeglądarki bez przebudowy obrazu. Zmiany w `server/` wymagają ponownego `up --build`. Dane (zdjęcia, zapisy na testy) trafiają do wolumenu `kaucjuz-lokalne-dane`; usuniesz je przez `docker compose -f docker-compose.local.yml down -v`.

@@ -226,9 +226,8 @@
   function widokDodaj() {
     return `${pasekStatusu}${wstecz('Dodaj bon')}
       <div class="d-content" tabindex="-1">
-        <div class="d-info">W aplikacji robisz zdjęcie – tu symulujemy ten krok.</div>
         <div class="d-ramka" id="d-ramka"><div class="d-papier" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="d-linia"></div></div>
-        <p class="poglad" style="margin:0 0 4px">Zrób zdjęcie bonu</p>
+        <p class="poglad" style="margin:0 0 4px">W aplikacji robisz tu zdjęcie. W demo to symulacja.</p>
         <button type="button" class="d-btn" id="d-skan" data-akcja="skan">${ik('ic-camera')}Symuluj skan</button>
       </div>`;
   }
@@ -255,9 +254,7 @@
           <label class="d-pole"><span class="et">Kwota (zł)</span><input id="d-kwota" type="text" inputmode="decimal" value="${esc(f.kwota)}" autocomplete="off"></label>
           <label class="d-pole uwaga"><span class="et">Termin ważności <span>sprawdź</span></span><input id="d-termin" type="date" value="${esc(f.termin)}"></label>
           <p id="d-blad" class="poglad" style="color:var(--koral-tekst);min-height:16px" role="alert"></p>
-          <button type="submit" class="d-btn">${ik('ic-ok')}Zapisz bon</button>
-          <button type="button" class="d-btn miekki" data-akcja="wstecz" style="margin-top:8px">Anuluj</button>
-        </form>
+          <button type="submit" class="d-btn">${ik('ic-ok')}Zapisz bon</button>        </form>
       </div>`;
   }
 
@@ -314,7 +311,7 @@
   }
 
   // ---------- zdarzenia ----------
-  root.addEventListener('click', (e) => {
+  telefon.addEventListener('click', (e) => {
     const el = e.target.closest('[data-akcja]');
     if (!el) return;
     const a = el.dataset.akcja;
@@ -350,39 +347,166 @@
     }
   });
 
-  root.addEventListener('submit', (e) => {
+  telefon.addEventListener('submit', (e) => {
     if (e.target.id !== 'd-form') return;
     e.preventDefault();
-    const kwota = parseFloat(root.querySelector('#d-kwota').value.replace(',', '.').replace(/[^\d.]/g, ''));
-    const termin = root.querySelector('#d-termin').value;
-    const blad = root.querySelector('#d-blad');
+    const kwota = parseFloat(telefon.querySelector('#d-kwota').value.replace(',', '.').replace(/[^\d.]/g, ''));
+    const termin = telefon.querySelector('#d-termin').value;
+    const blad = telefon.querySelector('#d-blad');
     if (!(kwota > 0) || kwota > 500) { blad.textContent = 'Podaj kwotę większą od zera.'; return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(termin)) { blad.textContent = 'Podaj termin ważności.'; return; }
-    stan.bony.push({ id: stan.nastepnyId++, siec: root.querySelector('#d-siec').value, kwota: Math.round(kwota * 100) / 100, termin, uzyty: false });
+    stan.bony.push({ id: stan.nastepnyId++, siec: telefon.querySelector('#d-siec').value, kwota: Math.round(kwota * 100) / 100, termin, uzyty: false });
     zapisz();
     stan.filtr = 'wszystkie';
     idz('portfel');
     pokazToast('Bon dodany do portfela');
   });
 
-  // ---------- skalowanie telefonu na wąskich ekranach ----------
+  // ---------- skalowanie telefonu ----------
+  // wąski ekran: podgląd ~70% szerokości (maks. 260 px); szeroki: pełne 376 px (lub mniej, jeśli się nie mieści)
+  const mqWaski = window.matchMedia('(max-width: 860px)');
+  const mqTelefon = window.matchMedia('(max-width: 860px), (pointer: coarse) and (max-width: 1024px)');
   function dopasuj() {
-    const s = Math.min(1, (document.documentElement.clientWidth - 32) / 376);
+    if (pelny) return;
+    const szer = document.documentElement.clientWidth;
+    const cel = mqWaski.matches ? Math.min(260, szer * 0.7) : Math.min(376, szer - 32);
+    const s = Math.min(1, cel / 376);
     root.style.width = Math.round(376 * s) + 'px';
     root.style.height = Math.round(796 * s) + 'px';
     telefon.style.transform = s < 1 ? `scale(${s})` : '';
   }
   window.addEventListener('resize', dopasuj);
 
-  document.getElementById('demo-reset').addEventListener('click', () => {
+  // ---------- podgląd, uruchamianie, pełny ekran ----------
+  const $ = (id) => document.getElementById(id);
+  const scena = $('demo-scena');
+  const btnStart = $('demo-start');
+  const sterowanie = $('demo-sterowanie');
+  const pelnyEl = $('demo-pelny');
+  const pelnyMiejsce = $('demo-pelny-miejsce');
+  const ekranTel = root.querySelector('.screen');
+  const OSLANIANE = ['header.gora', 'main', 'footer.stopka'];
+  let tryb = 'podglad';      // podglad | laduje | dziala
+  let pelny = false;         // czy demo jest w nakładce na całym ekranie
+  let weszlismyFs = false;   // czy przeglądarka przyznała prawdziwy fullscreen
+  let zamykanie = false;     // ochrona przed podwójnym history.back()
+  let timerStart = 0;
+  let scrollZapamietany = 0;
+
+  function ustawTryb(t) {
+    tryb = t;
+    scena.dataset.stan = t;
+    telefon.toggleAttribute('inert', t !== 'dziala');
+  }
+
+  function usunLadowanieStartu() {
+    clearTimeout(timerStart);
+    timerStart = 0;
+    const l = ekranTel.querySelector('.d-start');
+    if (l) l.remove();
+  }
+
+  // wraca do portfela, jeśli demo opuszczono w trakcie dodawania bonu
+  function porzadkujEkran() {
+    anulujSkan();
+    if (stan.ekran === 'dodaj' || stan.ekran === 'ladowanie' || stan.ekran === 'form') { stan.ekran = 'portfel'; rysuj(false); }
+    toast.classList.remove('pokaz');
+  }
+
+  function uruchom() {
+    if (tryb !== 'podglad') return;
+    if (mqTelefon.matches) otworzPelny();
+    ustawTryb('laduje');
+    btnStart.hidden = true;
+    const l = document.createElement('div');
+    l.className = 'd-start d-ladow';
+    l.setAttribute('role', 'status');
+    l.innerHTML = `<div class="d-ladow-scena">${LADOWANIE_SVG}</div><p class="d-ladow-opis">Uruchamiam demo…</p>`;
+    ekranTel.append(l);
+    timerStart = setTimeout(() => {
+      timerStart = 0;
+      l.remove();
+      ustawTryb('dziala');
+      if (!pelny) sterowanie.hidden = false;
+      const c = ekranTel.querySelector('.d-content');
+      if (c) c.focus({ preventScroll: true });
+    }, 1300);
+  }
+
+  function opusc() {   // tryb „w miejscu”
+    usunLadowanieStartu();
+    porzadkujEkran();
+    ustawTryb('podglad');
+    sterowanie.hidden = true;
+    btnStart.hidden = false;
+    btnStart.focus({ preventScroll: true });
+  }
+
+  function otworzPelny() {
+    pelny = true;
+    zamykanie = false;
+    scrollZapamietany = window.scrollY;
+    telefon.style.transform = '';
+    pelnyMiejsce.append(telefon);
+    pelnyEl.hidden = false;
+    document.documentElement.classList.add('demo-otwarte');
+    OSLANIANE.forEach((sel) => { const el = document.querySelector(sel); if (el) el.inert = true; });
+    try { history.pushState({ kaucjuzDemo: 1 }, ''); } catch { /* ignorujemy */ }
+    if (pelnyEl.requestFullscreen) {
+      try { const p = pelnyEl.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch { /* iOS i inne bez wsparcia */ }
+    }
+  }
+
+  function zamknijWidok() {
+    if (!pelny) return;
+    pelny = false;
+    zamykanie = false;
+    weszlismyFs = false;
+    usunLadowanieStartu();
+    if (document.fullscreenElement && document.exitFullscreen) { try { document.exitFullscreen().catch(() => {}); } catch { /* ignorujemy */ } }
+    root.append(telefon);
+    pelnyEl.hidden = true;
+    OSLANIANE.forEach((sel) => { const el = document.querySelector(sel); if (el) el.inert = false; });
+    document.documentElement.classList.remove('demo-otwarte');
+    porzadkujEkran();
+    ustawTryb('podglad');
+    sterowanie.hidden = true;
+    btnStart.hidden = false;
+    dopasuj();
+    window.scrollTo({ top: scrollZapamietany, behavior: 'instant' });
+    btnStart.focus({ preventScroll: true });
+  }
+
+  // zamknięcie z przycisku/Escape: przez historię, żeby nie zostawiać wpisu „wstecz”
+  function zamknijPrzezUzytkownika() {
+    if (!pelny || zamykanie) return;
+    if (history.state && history.state.kaucjuzDemo) { zamykanie = true; history.back(); } else zamknijWidok();
+  }
+
+  window.addEventListener('popstate', () => { if (pelny) zamknijWidok(); });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement === pelnyEl) { weszlismyFs = true; return; }
+    if (pelny && weszlismyFs) { weszlismyFs = false; zamknijPrzezUzytkownika(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pelny) zamknijPrzezUzytkownika(); });
+
+  btnStart.addEventListener('click', uruchom);
+  $('demo-opusc').addEventListener('click', opusc);
+  $('demo-opusc-pelny').addEventListener('click', zamknijPrzezUzytkownika);
+
+  function resetuj() {
+    if (tryb === 'laduje') return;
     try { localStorage.removeItem(KLUCZ); } catch { /* ignorujemy */ }
     anulujSkan();
     stan = nowyStan();
     rysuj(false);
     pokazToast('Demo zresetowane');
-  });
+  }
+  $('demo-reset').addEventListener('click', resetuj);
+  $('demo-reset-pelny').addEventListener('click', resetuj);
 
   stan = wczytaj();
   dopasuj();
   rysuj(false);
+  ustawTryb('podglad');
 })();
