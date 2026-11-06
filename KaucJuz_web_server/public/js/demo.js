@@ -162,7 +162,7 @@
 
   function widokPortfel() {
     const s = sumy();
-    const [zl1, gr] = s.wszystkie.toFixed(2).split('.');
+    const [zl1, gr] = s.aktywne.toFixed(2).split('.');
     const siecie = [...new Set(stan.bony.map((b) => b.siec))];
     const aktywne = stan.bony.filter((b) => status(b) === 'aktywny' || status(b) === 'konczy').sort((a, b) => a.termin.localeCompare(b.termin));
     const reszta = stan.bony.filter((b) => !aktywne.includes(b)).sort((a, b) => a.termin.localeCompare(b.termin));
@@ -182,9 +182,9 @@
         <span class="d-iconbtn" aria-hidden="true">${ik('ic-bell')}</span><span class="d-iconbtn" aria-hidden="true">${ik('ic-person')}</span></div>
       <div class="d-content" tabindex="-1">
         <div class="d-hero"><img class="znak" src="/img/petla.svg" alt="">
-          <div class="et">Portfel łącznie</div><div class="kw">${zl1},${gr} <small>zł</small></div>
+          <div class="et">Aktywne środki</div><div class="kw">${zl1},${gr} <small>zł</small></div>
           <div class="d-stats">
-            <div class="d-stat"><div class="k">${ik('ic-ok', 's')}Aktywne</div><b>${zl(s.aktywne)}</b></div>
+            <div class="d-stat"><div class="k">${ik('ic-wallet', 's')}Łącznie</div><b>${zl(s.wszystkie)}</b></div>
             <div class="d-stat"><div class="k">${ik('ic-pay', 's')}Wykorzyst.</div><b>${zl(s.uzyte)}</b></div>
             <div class="d-stat"><div class="k">${ik('ic-warn', 's')}Przeterm.</div><b>${zl(s.stare)}</b></div>
           </div></div>
@@ -201,8 +201,8 @@
     const kreskowy = stan.kod === 'kreskowy';
     const nieAktywny = st === 'uzyty' || st === 'stary';
     return `${pasekStatusu}
-      ${wstecz('Bon kaucyjny', `<button type="button" class="d-iconbtn" data-akcja="info" data-txt="Udostępnianie jest dostępne w aplikacji" aria-label="Udostępnij bon">${ik('ic-share')}</button>`)}
-      <div class="d-content" tabindex="-1">
+      ${wstecz('Bon kaucyjny', `<button type="button" class="d-iconbtn" data-akcja="info" data-txt="Udostępnianie jest dostępne w aplikacji" aria-label="Udostępnij bon">${ik('ic-share')}</button><button type="button" class="d-iconbtn" data-akcja="ustawieniaBonu" aria-label="Ustawienia bonu" aria-haspopup="dialog">${ik('ic-gear')}</button>`)}
+      <div class="d-content" tabindex="-1"${stan.arkusz ? ' inert' : ''}>
         <div class="d-glowa">${av(b.siec)}<div class="t"><b>${SIECI[b.siec].nazwa}</b><span>${ik('ic-event', 's')}ważny do ${pl(b.termin)}</span></div><div class="kwota">${zl(b.kwota)}</div></div>
         <div class="d-kod">
           <div class="d-toggle" role="group" aria-label="Rodzaj kodu">
@@ -218,9 +218,28 @@
           <div class="r"><span>Data wydania</span><b>${pl(iso(new Date(zIso(b.termin).getTime() - 60 * DZIEN)))}</b></div>
           <div class="r"><span>Przypomnienie</span><b>3 dni przed końcem</b></div>
         </div>
-        <button type="button" class="d-btn" data-akcja="uzyj" ${nieAktywny ? 'disabled' : ''}>${ik('ic-ok')}${b.uzyty ? 'Bon wykorzystany' : st === 'stary' ? 'Bon przeterminowany' : 'Oznacz jako wykorzystany'}</button>
+        ${nieAktywny
+          ? `<button type="button" class="d-btn" disabled>${ik('ic-ok')}<span class="tekst">${b.uzyty ? 'Bon wykorzystany' : 'Bon przeterminowany'}</span></button>`
+          : `<div class="d-suwak"><div class="d-suwak-wypelnienie"></div><span class="d-suwak-tekst">Przesuń, aby oznaczyć jako wykorzystany</span><button type="button" class="d-suwak-galka" data-akcja="uzyj" aria-label="Przesuń w prawo, aby oznaczyć bon jako wykorzystany">${ik('ic-next')}</button></div>`}
         <button type="button" class="d-btn niebieski" data-akcja="info" data-txt="Udostępnianie jest dostępne w aplikacji">${ik('ic-share')}Udostępnij bon</button>
-      </div>`;
+      </div>${stan.arkusz ? arkuszBonu(b) : ''}`;
+  }
+
+  // dolny arkusz ustawień bonu (wewnątrz ekranu telefonu)
+  function arkuszBonu(b) {
+    const wiersz = (akcja, ikona, txt, klasa, atr) => `<button type="button" class="d-ark-wiersz ${klasa || ''}" data-akcja="${akcja}"${atr || ''}>${ik(ikona)}<span class="et">${txt}</span></button>`;
+    return `<div class="d-arkusz-wrap">
+      <div class="d-arkusz-tlo" data-akcja="zamknijArkusz"></div>
+      <div class="d-arkusz" role="dialog" aria-modal="true" aria-labelledby="d-ark-tyt">
+        <span class="d-ark-uchwyt" aria-hidden="true"></span>
+        <div class="d-ark-glowa"><h4 id="d-ark-tyt">Ustawienia bonu</h4><button type="button" class="d-ark-x" data-akcja="zamknijArkusz" aria-label="Zamknij">✕</button></div>
+        ${b.uzyty
+          ? wiersz('przywroc', 'ic-edit', 'Przywróć jako niewykorzystany')
+          : `<button type="button" class="d-ark-wiersz" data-akcja="przywroc" disabled>${ik('ic-edit')}<span class="et">Przywróć jako niewykorzystany<small>Bon nie jest oznaczony jako wykorzystany</small></span></button>`}
+        ${wiersz('info', 'ic-bell', 'Przypomnienie', '', ' data-txt="Dostępne w aplikacji"')}
+        ${wiersz('info', 'ic-warn', 'Usuń bon', 'koral', ' data-txt="Dostępne w aplikacji"')}
+      </div>
+    </div>`;
   }
 
   function widokDodaj() {
@@ -287,7 +306,93 @@
   const telefon = root.querySelector('.phone');
   let timerToast = 0;
 
+  // ---------- suwak „przesuń, aby oznaczyć jako wykorzystany” ----------
+  const PROG_SUWAKA = 0.85;       // od tylu (0–1) puszczenie zatwierdza
+  const MARGINES = 8;             // 2 × 4 px odstępu gałki od krawędzi toru
+  let suw = null;   // { tor, galka, wyp, tekst, max, px, prog, skala, pid, x0, px0, przekroczony, ruszono, gotowe, timer }
+  function wibruj(w) { try { if (typeof navigator.vibrate === 'function') navigator.vibrate(w); } catch { /* iOS i inne – ignorujemy */ } }
+  function suwakDla(galka) {
+    if (suw && suw.galka === galka) return suw;
+    const tor = galka.closest('.d-suwak');
+    suw = { tor, galka, wyp: tor.querySelector('.d-suwak-wypelnienie'), tekst: tor.querySelector('.d-suwak-tekst'), max: 0, px: 0, prog: 0, skala: 1, pid: null, x0: 0, px0: 0, przekroczony: false, ruszono: false, gotowe: false, timer: 0 };
+    return suw;
+  }
+  function ustawSuwak(s, px, ms) {
+    s.px = Math.max(0, Math.min(s.max, px));
+    s.prog = s.max > 0 ? s.px / s.max : 0;
+    s.tor.style.setProperty('--suw-t', ms + 'ms');
+    s.galka.style.transform = `translateX(${s.px}px)`;
+    s.wyp.style.width = `${s.px + s.galka.offsetWidth + MARGINES}px`;
+    s.tekst.style.opacity = String(Math.max(0, 1 - s.prog * 1.5));
+  }
+  function przygotujSuwak(s) {
+    s.max = Math.max(0, s.tor.clientWidth - s.galka.offsetWidth - MARGINES);
+    const w = s.tor.offsetWidth;
+    s.skala = (w && s.tor.getBoundingClientRect().width / w) || 1;   // telefon na desktopie bywa skalowany transformem
+    s.tor.classList.add('aktywny');
+    clearTimeout(s.timer);
+  }
+  function cofnijSuwak(s, ms) {   // powrót do 0 z animacją, potem przywrócenie stanu spoczynku
+    s.pid = null;
+    ustawSuwak(s, 0, ms);
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => { s.tor.classList.remove('aktywny', 'ciagnie'); if (suw === s) suw = null; }, ms + 20);
+  }
+  function anulujSuwak() {   // bez zatwierdzania: koniec przeciągania i natychmiastowy reset
+    if (!suw) return;
+    const s = suw;
+    suw = null;
+    clearTimeout(s.timer);
+    if (s.pid != null) { try { s.galka.releasePointerCapture(s.pid); } catch { /* ignorujemy */ } }
+    s.tor.classList.remove('aktywny', 'ciagnie', 'sukces');
+    s.tor.style.removeProperty('--suw-t');
+    s.galka.style.transform = '';
+    s.wyp.style.width = '';
+    s.tekst.style.opacity = '';
+    const ikona = s.galka.firstElementChild;
+    if (ikona) ikona.classList.replace('ic-ok', 'ic-next');
+  }
+  function zatwierdzSuwak(s) {
+    if (s.gotowe) return;
+    s.gotowe = true;
+    s.pid = null;
+    s.tor.classList.remove('ciagnie');
+    ustawSuwak(s, s.max, 150);
+    s.tor.classList.add('sukces');
+    const ikona = s.galka.firstElementChild;
+    if (ikona) ikona.classList.replace('ic-next', 'ic-ok');
+    wibruj([30, 40, 60]);
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => {
+      const b = stan.bony.find((x) => x.id === stan.bonId);
+      if (suw === s && b && stan.ekran === 'bon') {
+        b.uzyty = true; zapisz(); rysuj(false, true); pokazToast('Oznaczono jako wykorzystany');
+        // po 0,5 s bez aktywności wracamy do listy, z której wybrano bon
+        timerPowrotu = setTimeout(() => {
+          timerPowrotu = 0;
+          if (stan.ekran !== 'bon' || stan.arkusz) return;
+          idz('portfel');
+          const c = ekran.querySelector('.d-content');
+          if (c) c.scrollTop = scrollPortfela;
+        }, 1000);
+      } else anulujSuwak();
+    }, 300);
+  }
+  function koniecPrzeciagania(s) {
+    if (s.pid == null) return;
+    try { s.galka.releasePointerCapture(s.pid); } catch { /* ignorujemy */ }
+    s.pid = null;
+    s.tor.classList.remove('ciagnie');
+    if (s.prog >= PROG_SUWAKA) zatwierdzSuwak(s); else cofnijSuwak(s, 250);
+  }
+  function krokSuwaka(s, prog) {
+    prog = Math.max(0, Math.min(1, prog));
+    ustawSuwak(s, prog * s.max, 150);
+    if (prog >= 1) zatwierdzSuwak(s);
+  }
+
   function rysuj(fokus, zachowajScroll) {
+    anulujSuwak();
     const stary = ekran.querySelector('.d-content');
     const pos = stary && zachowajScroll ? stary.scrollTop : 0;
     ekran.innerHTML = WIDOKI[stan.ekran]();
@@ -296,7 +401,15 @@
   }
   let timerSkan = 0;
   function anulujSkan() { clearTimeout(timerSkan); timerSkan = 0; }
-  function idz(cel) { anulujSkan(); stan.ekran = cel; rysuj(true); }
+  let timerPowrotu = 0, scrollPortfela = 0;
+  function anulujPowrot() { clearTimeout(timerPowrotu); timerPowrotu = 0; }
+  // automatyczny powrót przerywa tylko świadoma akcja na bonie (przycisk lub klawisz), nie przypadkowy dotyk czy przewinięcie
+  telefon.addEventListener('click', (e) => { if (e.target.closest('[data-akcja]')) anulujPowrot(); }, true);
+  telefon.addEventListener('keydown', anulujPowrot, true);
+  function idz(cel) {
+    anulujPowrot();
+    if (stan.ekran === 'portfel' && cel === 'bon') { const c = ekran.querySelector('.d-content'); scrollPortfela = c ? c.scrollTop : 0; }
+    anulujSkan(); stan.arkusz = false; stan.ekran = cel; rysuj(true); }
   function pokazToast(txt) {
     toast.textContent = txt;
     toast.classList.add('pokaz');
@@ -323,9 +436,18 @@
     else if (a === 'filtr') { stan.filtr = el.dataset.id; rysuj(false, true); }
     else if (a === 'bon') { stan.bonId = Number(el.dataset.id); stan.kod = 'kreskowy'; idz('bon'); }
     else if (a === 'kod') { stan.kod = el.dataset.id; rysuj(false, true); }
-    else if (a === 'uzyj') {
+    else if (a === 'uzyj') {   // samo kliknięcie nie oznacza bonu – tylko podpowiedź (chyba że to koniec przeciągnięcia)
+      if (suw && suw.ruszono) { suw.ruszono = false; return; }
+      const tor = el.closest('.d-suwak');
+      if (tor && !(suw && (suw.gotowe || suw.prog > 0))) tor.classList.add('podpowiedz');
+    }
+    else if (a === 'ustawieniaBonu') {
+      stan.arkusz = true; toast.classList.remove('pokaz'); rysuj(false, true);
+      const p = telefon.querySelector('.d-arkusz button:not([disabled])'); if (p) p.focus({ preventScroll: true });
+    } else if (a === 'zamknijArkusz') zamknijArkusz(true);
+    else if (a === 'przywroc') {
       const b = stan.bony.find((x) => x.id === stan.bonId);
-      if (b) { b.uzyty = true; zapisz(); rysuj(false, true); pokazToast('Oznaczono jako wykorzystany'); }
+      if (b && b.uzyty) { b.uzyty = false; zapisz(); stan.arkusz = false; rysuj(false, true); pokazToast('Przywrócono bon'); }
     } else if (a === 'info') pokazToast(el.dataset.txt || 'Dostępne w aplikacji');
     else if (a === 'skan') {
       if (timerSkan || el.disabled) return;   // ochrona przed wielokrotnym kliknięciem
@@ -345,6 +467,57 @@
         }, 1800 + Math.random() * 600);
       }, 700);
     }
+  });
+
+  function zamknijArkusz(fokus) {
+    if (!stan.arkusz) return false;
+    stan.arkusz = false;
+    rysuj(false, true);
+    if (fokus) { const g = telefon.querySelector('[data-akcja="ustawieniaBonu"]'); if (g) g.focus({ preventScroll: true }); }
+    return true;
+  }
+
+  // suwak: wskaźnik (mysz/dotyk/pióro)
+  telefon.addEventListener('pointerdown', (e) => {
+    const galka = e.target.closest('.d-suwak-galka');
+    if (!galka || e.button !== 0 || e.isPrimary === false || stan.ekran !== 'bon') return;
+    if (suw && (suw.gotowe || suw.pid != null)) return;
+    const s = suwakDla(galka);
+    przygotujSuwak(s);
+    s.tor.classList.remove('podpowiedz');
+    s.tor.classList.add('ciagnie');
+    try { galka.setPointerCapture(e.pointerId); } catch { /* np. zdarzenie syntetyczne */ }
+    s.pid = e.pointerId; s.x0 = e.clientX; s.px0 = s.px; s.ruszono = false; s.przekroczony = s.prog >= PROG_SUWAKA;
+    ustawSuwak(s, s.px, 0);
+    wibruj(10);
+  });
+  telefon.addEventListener('pointermove', (e) => {
+    const s = suw;
+    if (!s || s.pid !== e.pointerId || s.gotowe) return;
+    const dx = (e.clientX - s.x0) / s.skala;
+    if (Math.abs(dx) > 3) s.ruszono = true;
+    ustawSuwak(s, s.px0 + dx, 0);
+    if (s.prog >= PROG_SUWAKA && !s.przekroczony) { s.przekroczony = true; wibruj(10); }
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => telefon.addEventListener(n, (e) => { if (suw && suw.pid === e.pointerId) koniecPrzeciagania(suw); }));
+  telefon.addEventListener('focusout', (e) => { if (suw && !suw.gotowe && suw.pid == null && e.target === suw.galka) cofnijSuwak(suw, 250); });
+  telefon.addEventListener('contextmenu', (e) => { if (e.target.closest('.d-suwak')) e.preventDefault(); });
+  telefon.addEventListener('animationend', (e) => { if (e.animationName === 'd-szturchniecie') { const t = e.target.closest('.d-suwak'); if (t) t.classList.remove('podpowiedz'); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && suw && !suw.gotowe) anulujSuwak(); });
+  // suwak: klawiatura (strzałki, Home, End); Enter/Spacja tylko podpowiadają ruch (przez click)
+  telefon.addEventListener('keydown', (e) => {
+    const galka = e.target.closest('.d-suwak-galka');
+    if (!galka || stan.ekran !== 'bon' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    if (suw && (suw.gotowe || suw.pid != null)) return;
+    const s = suwakDla(galka);
+    przygotujSuwak(s);
+    s.tor.classList.remove('podpowiedz');
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') krokSuwaka(s, Math.floor(s.prog * 4 + 1e-6) / 4 + 0.25);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { if (s.prog <= 0.25 + 1e-6) cofnijSuwak(s, 150); else krokSuwaka(s, Math.ceil(s.prog * 4 - 1e-6) / 4 - 0.25); }
+    else if (e.key === 'Home') cofnijSuwak(s, 150);
+    else krokSuwaka(s, 1);
   });
 
   telefon.addEventListener('submit', (e) => {
@@ -384,6 +557,8 @@
   const sterowanie = $('demo-sterowanie');
   const pelnyEl = $('demo-pelny');
   const pelnyMiejsce = $('demo-pelny-miejsce');
+  // nakładka musi leżeć poza <main>, bo <main> dostaje „inert” na czas pełnego ekranu
+  document.body.append(pelnyEl);
   const ekranTel = root.querySelector('.screen');
   const OSLANIANE = ['header.gora', 'main', 'footer.stopka'];
   let tryb = 'podglad';      // podglad | laduje | dziala
@@ -409,6 +584,8 @@
   // wraca do portfela, jeśli demo opuszczono w trakcie dodawania bonu
   function porzadkujEkran() {
     anulujSkan();
+    anulujSuwak();
+    if (stan.arkusz) { stan.arkusz = false; rysuj(false, true); }
     if (stan.ekran === 'dodaj' || stan.ekran === 'ladowanie' || stan.ekran === 'form') { stan.ekran = 'portfel'; rysuj(false); }
     toast.classList.remove('pokaz');
   }
@@ -488,7 +665,11 @@
     if (document.fullscreenElement === pelnyEl) { weszlismyFs = true; return; }
     if (pelny && weszlismyFs) { weszlismyFs = false; zamknijPrzezUzytkownika(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pelny) zamknijPrzezUzytkownika(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (stan.arkusz && tryb === 'dziala') { e.preventDefault(); zamknijArkusz(true); return; }   // najpierw zamykamy arkusz
+    if (pelny) zamknijPrzezUzytkownika();
+  });
 
   btnStart.addEventListener('click', uruchom);
   $('demo-opusc').addEventListener('click', opusc);
@@ -498,6 +679,7 @@
     if (tryb === 'laduje') return;
     try { localStorage.removeItem(KLUCZ); } catch { /* ignorujemy */ }
     anulujSkan();
+    anulujSuwak();
     stan = nowyStan();
     rysuj(false);
     pokazToast('Demo zresetowane');
