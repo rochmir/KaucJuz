@@ -1,0 +1,46 @@
+package pl.kaucjuz.app.domain.model
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+data class Voucher(
+    val id: String,
+    val networkId: String,
+    val amountGr: Int,
+    val expiry: String, // RRRR-MM-DD
+    val issueDate: String? = null,
+    val code: String? = null,
+    val codeType: String? = null,
+    val address: String? = null,
+    val used: Boolean = false,
+    val usedAt: Long? = null,
+    val deleted: Boolean = false,
+    val modifiedAt: Long = 0L,
+    val serverVersion: Long = 0L,
+    val dirty: Boolean = false,
+    val createdAt: Long = 0L,
+    // komunikat serwera, gdy bon został odrzucony przy synchronizacji; null = brak błędu
+    val syncError: String? = null,
+    val status: VoucherStatus = calculateStatus(used, expiry)
+) {
+    companion object {
+        fun calculateStatus(
+            used: Boolean,
+            expiry: String,
+            today: LocalDate = LocalDate.now()
+        ): VoucherStatus {
+            if (used) return VoucherStatus.USED
+            val expiryDate = try {
+                LocalDate.parse(expiry)
+            } catch (_: Exception) {
+                return VoucherStatus.EXPIRED
+            }
+            val days = ChronoUnit.DAYS.between(today, expiryDate)
+            return when {
+                days < 0 -> VoucherStatus.EXPIRED
+                days <= 7 -> VoucherStatus.EXPIRING
+                else -> VoucherStatus.ACTIVE
+            }
+        }
+    }
+}

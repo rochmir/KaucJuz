@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Udostępniony bon – KaucJuż</title>
+<link rel="icon" type="image/svg+xml" href="/img/ikona.svg">
+<link rel="stylesheet" href="/css/u.css">
+<script src="/js/vendor/JsBarcode.all.min.js" defer></script>
+<script src="/js/vendor/qrcode.js" defer></script>
+<script src="/js/u.js" defer></script>
+</head>
+<body>
+<div class="strona" id="strona">
+  <header class="gora">
+    <a href="/" class="logo-link" aria-label="KaucJuż – strona główna">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/img/logo_ciemne.svg">
+        <img src="/img/logo.svg" alt="KaucJuż" width="85" height="40">
+      </picture>
+    </a>
+    <span class="bezlog">
+      <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M222.15-74.5q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-429.7q0-28.2 20.01-48.28 20.02-20.09 48.12-20.09h65.22v-90.73q0-80.37 56.27-136.86 56.26-56.49 136.41-56.49t136.36 56.49q56.22 56.49 56.22 136.86v90.73h65.22q28.2 0 48.28 20.09 20.09 20.08 20.09 48.28v429.7q0 28.1-20.09 48.12-20.08 20.01-48.28 20.01h-515.7Zm0-68.13h515.7v-429.7h-515.7v429.7ZM534.5-302.51q22.5-22.03 22.5-52.97 0-30-22.67-54.5t-54.5-24.5q-31.83 0-54.33 24.5t-22.5 55q0 30.5 22.67 52.5t54.5 22q31.83 0 54.33-22.03Zm-179-338.19h249v-90.68q0-52.39-36.15-88.71-36.15-36.32-88.18-36.32-52.02 0-88.34 36.32-36.33 36.32-36.33 88.71v90.68ZM222.15-142.63v-429.7 429.7Z"/></svg>
+      <span>bez logowania</span>
+    </span>
+  </header>
+
+  <div class="komunikat-sieci" id="komunikat-sieci" role="alert" aria-live="assertive" hidden>
+    <div class="komunikat-tresc">
+      <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm302-80q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-120h80v-200h-80v200Zm40-120Z"/></svg>
+      <span id="komunikat-tekst">Brak połączenia z siecią. Wyświetlam ostatnio zapisane dane.</span>
+    </div>
+    <button type="button" class="btn-ponow" id="btn-ponow">Spróbuj ponownie</button>
+  </div>
+
+  <div class="ladowanie-stan" id="ladowanie-stan" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Wczytywanie udostępnionego bonu...</p>
+  </div>
+
+  <main class="uklad" id="uklad" style="display:none">
+    <section class="karta nadawca zywy" id="sekcja-nadawca" aria-label="Informacje o udostępnionym bonie">
+      <div class="av" id="nadawca-av" aria-hidden="true">K</div>
+      <div class="info">
+        <b id="nadawca-tytul">Udostępnione bony</b>
+        <div class="meta" id="nadawca-meta">Ładowanie danych...</div>
+        <div class="meta" id="nadawca-waznosc"></div>
+      </div>
+      <span class="pill pill-blue">
+        <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M686.7-74.02q-49.63 0-84.56-34.87-34.92-34.86-34.92-84.39 0-8 4.76-32.29L279.2-397.02q-17 17.34-38.66 27.05-21.67 9.71-47.02 9.71-49.79 0-84.64-34.67Q74.02-429.61 74.02-480q0-50.39 34.86-85.07 34.85-34.67 84.64-34.67 24.48 0 45.94 9.3 21.46 9.29 38.21 25.7l294.07-168.93q-1.76-7.76-3.14-16.03-1.38-8.26-1.38-16.78 0-49.63 34.94-84.68 34.93-35.06 84.57-35.06 49.64 0 84.56 35.06 34.93 35.06 34.93 84.7 0 49.63-34.89 84.56-34.89 34.92-84.73 34.92-23.96 0-45-9.24-21.03-9.24-37.75-24.48L307.5-516.48q3 8.21 4.5 17.9 1.5 9.69 1.5 18.25 0 8.57-1 16.43-1 7.86-3.24 15.86l295.35 168.21q16.72-15.49 37.58-24.34 20.85-8.85 44.69-8.85 50.21 0 84.77 34.87 34.57 34.88 34.57 84.7t-34.94 84.62q-34.94 34.81-84.58 34.81Zm-.09-66.46q22.63 0 37.89-15.24 15.26-15.25 15.26-37.79 0-22.53-15.26-37.79-15.26-15.27-38.06-15.27-22.59 0-37.68 15.3t-15.09 37.78q0 22.49 15.15 37.75 15.15 15.26 37.79 15.26Zm-493.1-286.24q22.53 0 38.03-15.24 15.5-15.25 15.5-38.02 0-22.78-15.51-38.04-15.51-15.26-38.12-15.26t-37.77 15.24q-15.16 15.25-15.16 38.02 0 22.78 15.24 38.04 15.25 15.26 37.79 15.26Zm530.99-302q15.26-15.29 15.26-37.89 0-22.49-15.29-37.82-15.3-15.33-37.91-15.33-22.6 0-37.86 15.36-15.27 15.37-15.27 38.08 0 22.5 15.42 37.69 15.42 15.2 37.9 15.2 22.49 0 37.75-15.29Zm-37.54 535.2ZM193.76-480Zm492.96-286.48Z"/></svg>
+        <span>udostępnione</span>
+      </span>
+    </section>
+
+    <section class="karta kod zywy" id="sekcja-kod" aria-label="Kod kreskowy i QR wybranego bonu">
+      <div class="top">
+        <div class="av" id="av" aria-hidden="true">B</div>
+        <div class="t">
+          <b id="nazwa-sieci">Biedronka</b>
+          <span id="numer">Bon 1 z 1</span>
+        </div>
+        <div class="kwota" id="kwota">0,00 zł</div>
+      </div>
+
+      <div class="toggle" role="group" aria-label="Przełącznik widoku kodu">
+        <button type="button" class="on" id="tb" aria-pressed="true">Kod kreskowy</button>
+        <button type="button" id="tq" aria-pressed="false">Kod QR</button>
+      </div>
+
+      <div class="obszar" id="obszar" tabindex="0" aria-label="Pole kodu do zeskanowania przy kasie">
+        <div class="barcode" id="barcode">
+          <svg id="barcode-svg" aria-label="Kod kreskowy bonu"></svg>
+        </div>
+        <div class="qr" id="qr" style="display:none"></div>
+        <div class="brak-kodu" id="brak-kodu" style="display:none">
+          <p id="brak-kodu-tekst">Ten bon nie ma zapisanego kodu – pokaż adres placówki lub poproś nadawcę o zdjęcie.</p>
+        </div>
+        <div class="cyfry" id="cyfry" aria-label="Numer kodu"></div>
+        <div class="nakladka" id="nakladka" aria-hidden="true">
+          <svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M542.63-425.5q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.37-280q-28.33 0-48.35-20.02Q160-320.04 160-348.37v-394.26q0-28.2 20.02-48.29Q200.04-811 228.37-811h629q28.1 0 48.12 20.08 20.01 20.09 20.01 48.29v394.26q0 28.33-20.01 48.35Q885.47-280 857.37-280h-629Zm97.13-65.5H760q0-42 29-71t71-29v-200q-42 0-71-29.12t-29-70.88H325.5q0 41.76-29 70.88-29 29.12-71 29.12v200q42 0 71 29t29 71Zm440.43 191h-663.3q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-423.3q0-14.43 9.87-24.25T68.74-680q14.5 0 24.19 9.82 9.7 9.82 9.7 24.25v423.3h663.3q14.43 0 24.25 9.87t9.82 24.37q0 14.5-9.82 24.19-9.82 9.7-24.25 9.7Zm-540.43-191v-400 400Z"/></svg>
+          <span>Wykorzystany</span>
+        </div>
+      </div>
+
+      <div class="placowka" id="placowka" style="display:none">
+        <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M180.43-111.87q-27.59 0-47.86-20.27Q112.3-152.4 112.3-180v-337.09q-28.47-25.43-36.76-61.4-8.28-35.97 2.72-71.18l43-135q8.72-28.92 30.15-45.23 21.44-16.32 49.59-16.32h553q29.86 0 52.56 16.82 22.7 16.81 31.18 44.73l44 135q11 35 1.98 70.71-9.02 35.72-36.79 60.92V-180q0 27.6-20.33 47.86-20.34 20.27-48.03 20.27H180.43ZM570-552.15q27.92 0 47.38-18.17 19.47-18.16 15.47-44.44l-24.76-163.09h-95.94V-615q0 25.33 16.37 44.09 16.38 18.76 41.48 18.76Zm-187.11 0q26.93 0 45.94-18.26 19.02-18.26 19.02-44.59v-162.85h-95.94l-24.76 163.09q-3.76 25.04 13.28 43.83 17.05 18.78 42.46 18.78Zm-181.83 0q23.22 0 40.12-16.14 16.91-16.14 19.67-39.19l25.76-170.37h-95.94l-45.52 144.33q-9.76 30.57 7.52 55.97 17.29 25.4 48.39 25.4Zm556.94 0q31.04 0 48.83-24.93 17.78-24.92 8.02-56.44l-45.52-144.33h-95.7l25.52 170.37q2.76 23.05 19.64 39.19 16.88 16.14 39.21 16.14ZM180.43-180h598.14v-304.78q1.71.76-5.67.76h-14.93q-23.77 0-46.51-10.02-22.74-10.03-45.46-31.31-16.24 19.28-40.29 30.31-24.06 11.02-52.64 11.02-29.59 0-51.21-8.14T480-519.35q-15.41 17.27-38.33 26.3-22.91 9.03-51.66 9.03-30.53 0-54.56-10.53-24.04-10.53-41.45-30.8-24.72 20.52-48.2 30.93-23.47 10.4-44.8 10.4h-12.78q-6.02 0-7.79-.76V-180Zm598.14 0H180.43h598.14Z"/></svg>
+        <span id="placowka-tekst"></span>
+      </div>
+
+      <div class="stan">
+        <span id="status"></span>
+        <span class="male" id="ostatnia-synch">aktualizacja: przed chwilą</span>
+      </div>
+
+      <div class="nawig">
+        <button type="button" class="b" id="prev">
+          <svg class="i s flip" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg>
+          Poprzedni
+        </button>
+        <button type="button" class="b" id="next">
+          Następny
+          <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="glowny" id="uzyj">
+        <svg class="i" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m420.52-395.22-93.45-93.45q-9.96-9.96-24.42-9.96t-25.61 10.96q-9.95 10.19-9.95 24.63 0 14.43 10.19 24.39l119.13 120.13q10.31 10.19 24.05 10.19t24.17-10.19l236.13-236.37q11.2-10.96 11.2-25.3t-11.2-25.48q-10.96-9.96-25.92-9.46t-25.1 10.46L420.52-395.22Zm59.51 321.2q-83.46 0-157.54-31.88-74.07-31.88-129.39-87.2-55.32-55.32-87.2-129.36-31.88-74.04-31.88-157.51 0-84.46 31.88-158.54 31.88-74.07 87.16-128.9 55.28-54.84 129.34-86.82 74.06-31.99 157.55-31.99 84.48 0 158.59 31.97 74.1 31.97 128.91 86.77 54.82 54.8 86.79 128.88 31.98 74.08 31.98 158.6 0 83.5-31.99 157.57-31.98 74.07-86.82 129.36-54.83 55.29-128.87 87.17-74.04 31.88-158.51 31.88Zm-.03-68.13q141.04 0 239.45-98.75 98.4-98.76 98.4-239.1 0-141.04-98.4-239.45-98.41-98.4-239.57-98.4-140.16 0-238.95 98.4-98.78 98.41-98.78 239.57 0 140.16 98.75 238.95 98.76 98.78 239.1 98.78ZM480-480Z"/></svg>
+        <span id="uzyj-tekst">Oznacz jako wykorzystany</span>
+      </button>
+
+      <div class="potw" id="potw" role="alert">
+        <p><b>Na pewno?</b> Tej operacji nie cofniesz na tej stronie. Bon zostanie oznaczony jako wykorzystany dla wszystkich, którzy mają ten link.</p>
+        <div class="rzad">
+          <button type="button" class="tak" id="potw-tak">Tak, oznacz</button>
+          <button type="button" class="nie" id="potw-nie">Anuluj</button>
+        </div>
+      </div>
+
+      <div class="narzedzia">
+        <button type="button" class="btn-narzedzie" id="btn-fullscreen" aria-label="Wyświetl kod na pełnym ekranie">
+          <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M120-120v-200h80v120h120v80H120Zm520 0v-80h120v-120h80v200H640ZM120-640v-200h200v80H200v120h-80Zm640 0v-120H640v-80h200v200h-80Z"/></svg>
+          <span id="btn-fullscreen-tekst">Pełny ekran kodu</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="karta lista zywy" id="sekcja-lista" aria-label="Wszystkie bony w tej grupie">
+      <h2>Bony w tej grupie <span id="pozostalo">do wykorzystania: 0,00 zł</span></h2>
+      <div id="wiersze" role="list"></div>
+    </section>
+
+    <section class="cta" aria-label="Informacje o aplikacji KaucJuż">
+      <b>Masz własne bony? KaucJuż przechowa je w telefonie</b>
+      <p>Pobierz aplikację KaucJuż: skanuje bony, pilnuje terminów i działa bez internetu.</p>
+      <a class="p" href="/">
+        <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M676.2-445.93H188.09q-14.68 0-24.37-9.7-9.7-9.7-9.7-24.37 0-14.67 9.7-24.37 9.69-9.7 24.37-9.7H676.2L456.13-734.13q-10.2-10.2-10.31-23.99-.12-13.79 10.07-24.23 10.2-10.19 24.11-10.07 13.91.12 24.11 10.31l278 278q5.48 5.48 7.96 11.44 2.47 5.95 2.47 12.67t-2.47 12.67q-2.48 5.96-7.96 11.44l-278.24 278q-10.44 10.43-24.11 10.43t-23.87-10.43q-10.19-10.2-10.19-23.87 0-13.67 10.19-23.87l220.31-220.3Z"/></svg>
+        <span>Przejdź do KaucJuż</span>
+      </a>
+    </section>
+
+    <section class="karta martwy" id="sekcja-martwy" aria-label="Komunikat o nieaktywnym linku">
+      <div class="ik">
+        <svg class="i" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M515.63-493.54v-165.87q0-14.12-9.29-23.38-9.28-9.25-23.29-9.25t-23.34 9.25q-9.34 9.26-9.34 23.38v178.93q0 6.72 2.24 12.4 2.24 5.69 6.72 11.23l141.13 146.13Q610.48-300 624.9-300.5q14.43-.5 24.38-10.22 9.96-9.71 9.96-23.91t-9.96-24.15L515.63-493.54Zm-35.6 419.52q-83.46 0-157.51-31.95-74.05-31.94-129.32-87.21-55.28-55.26-87.23-129.3-31.95-74.03-31.95-157.49 0-83.46 32-157.54 32-74.07 87.2-129.27 55.2-55.2 129.25-87.32 74.05-32.12 157.53-32.12t157.53 32.12q74.05 32.12 129.25 87.32 55.2 55.2 87.32 129.25 32.12 74.05 32.12 157.53T854.1-322.47q-32.12 74.05-87.32 129.25-55.2 55.2-129.24 87.2t-157.51 32ZM480-480Zm-.12 337.85q139.16 0 238.57-99.17 99.4-99.16 99.4-238.56t-99.37-238.69Q619.11-817.85 480-817.85q-139.28 0-238.57 99.26-99.28 99.25-99.28 238.59 0 139.52 99.28 238.68 99.28 99.17 238.45 99.17Z"/></svg>
+      </div>
+      <h1 id="martwy-tytul">Link wygasł lub został unieważniony</h1>
+      <p id="martwy-opis">Minął termin ważności tego linku albo właściciel go unieważnił. Poproś o nowy link.</p>
+    </section>
+  </main>
+
+  <footer class="stopka">
+    Każdy, kto ma ten link, może użyć bonu przy kasie. Po oznaczeniu zmiana jest natychmiast widoczna u nadawcy.
+  </footer>
+
+  <div id="dostepnosc-komunikat" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Szablony pigułek statusów do bezpiecznego klonowania (bez innerHTML) -->
+  <div hidden>
+    <span id="tpl-pill-akt" class="pill green"><svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m420.52-395.22-93.45-93.45q-9.96-9.96-24.42-9.96t-25.61 10.96q-9.95 10.19-9.95 24.63 0 14.43 10.19 24.39l119.13 120.13q10.31 10.19 24.05 10.19t24.17-10.19l236.13-236.37q11.2-10.96 11.2-25.3t-11.2-25.48q-10.96-9.96-25.92-9.46t-25.1 10.46L420.52-395.22Zm59.51 321.2q-83.46 0-157.54-31.88-74.07-31.88-129.39-87.2-55.32-55.32-87.2-129.36-31.88-74.04-31.88-157.51 0-84.46 31.88-158.54 31.88-74.07 87.16-128.9 55.28-54.84 129.34-86.82 74.06-31.99 157.55-31.99 84.48 0 158.59 31.97 74.1 31.97 128.91 86.77 54.82 54.8 86.79 128.88 31.98 74.08 31.98 158.6 0 83.5-31.99 157.57-31.98 74.07-86.82 129.36-54.83 55.29-128.87 87.17-74.04 31.88-158.51 31.88Zm-.03-68.13q141.04 0 239.45-98.75 98.4-98.76 98.4-239.1 0-141.04-98.4-239.45-98.41-98.4-239.57-98.4-140.16 0-238.95 98.4-98.78 98.41-98.78 239.57 0 140.16 98.75 238.95 98.76 98.78 239.1 98.78ZM480-480Z"/></svg>aktywny</span>
+    <span id="tpl-pill-kon" class="pill sun"><svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M515.63-493.54v-165.87q0-14.12-9.29-23.38-9.28-9.25-23.29-9.25t-23.34 9.25q-9.34 9.26-9.34 23.38v178.93q0 6.72 2.24 12.4 2.24 5.69 6.72 11.23l141.13 146.13Q610.48-300 624.9-300.5q14.43-.5 24.38-10.22 9.96-9.71 9.96-23.91t-9.96-24.15L515.63-493.54Zm-35.6 419.52q-83.46 0-157.51-31.95-74.05-31.94-129.32-87.21-55.28-55.26-87.23-129.3-31.95-74.03-31.95-157.49 0-83.46 32-157.54 32-74.07 87.2-129.27 55.2-55.2 129.25-87.32 74.05-32.12 157.53-32.12t157.53 32.12q74.05 32.12 129.25 87.32 55.2 55.2 87.32 129.25 32.12 74.05 32.12 157.53T854.1-322.47q-32.12 74.05-87.32 129.25-55.2 55.2-129.24 87.2t-157.51 32ZM480-480Zm-.12 337.85q139.16 0 238.57-99.17 99.4-99.16 99.4-238.56t-99.37-238.69Q619.11-817.85 480-817.85q-139.28 0-238.57 99.26-99.28 99.25-99.28 238.59 0 139.52 99.28 238.68 99.28 99.17 238.45 99.17Z"/></svg>kończy się</span>
+    <span id="tpl-pill-sta" class="pill coral"><svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm302-80q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-120h80v-200h-80v200Zm40-120Z"/></svg>przeterminowany</span>
+    <span id="tpl-pill-uz" class="pill grey"><svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M542.63-425.5q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.37-280q-28.33 0-48.35-20.02Q160-320.04 160-348.37v-394.26q0-28.2 20.02-48.29Q200.04-811 228.37-811h629q28.1 0 48.12 20.08 20.01 20.09 20.01 48.29v394.26q0 28.33-20.01 48.35Q885.47-280 857.37-280h-629Zm97.13-65.5H760q0-42 29-71t71-29v-200q-42 0-71-29.12t-29-70.88H325.5q0 41.76-29 70.88-29 29.12-71 29.12v200q42 0 71 29t29 71Zm440.43 191h-663.3q-28.1 0-48.12-20.01-20.01-20.02-20.01-48.12v-423.3q0-14.43 9.87-24.25T68.74-680q14.5 0 24.19 9.82 9.7 9.82 9.7 24.25v423.3h663.3q14.43 0 24.25 9.87t9.82 24.37q0 14.5-9.82 24.19-9.82 9.7-24.25 9.7Zm-540.43-191v-400 400Z"/></svg>wykorzystany</span>
+  </div>
+</div>
+</body>
+</html>

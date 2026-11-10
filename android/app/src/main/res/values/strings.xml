@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KaucJuż</string>
+
+    <!-- Nawigacja dolna -->
+    <string name="nav_vouchers">Bony</string>
+    <string name="nav_stats">Statystyki</string>
+    <string name="nav_shared">Udostępnione</string>
+    <string name="nav_settings">Ustawienia</string>
+    <string name="nav_scan">Skanuj bon</string>
+
+    <!-- Statusy bonu -->
+    <string name="status_active">aktywny</string>
+    <string name="status_expiring">kończy się</string>
+    <string name="status_expired">przeterminowany</string>
+    <string name="status_used">wykorzystany</string>
+
+    <!-- Ogólne -->
+    <string name="action_back">Wstecz</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_loading">Ładowanie…</string>
+
+    <!-- Tytuły ekranów -->
+    <string name="screen_login">Logowanie</string>
+    <string name="screen_register">Rejestracja</string>
+    <string name="screen_wallet">Twoje bony</string>
+    <string name="screen_stats">Statystyki</string>
+    <string name="screen_shared">Udostępnione</string>
+    <string name="screen_settings">Ustawienia</string>
+    <string name="screen_scan">Skanowanie bonu</string>
+    <string name="screen_voucher_form">Dane bonu</string>
+    <string name="screen_voucher">Bon</string>
+    <string name="screen_share">Udostępnianie bonu</string>
+    <string name="screen_placeholder_hint">Ten ekran pojawi się w kolejnym kroku.</string>
+
+    <!-- Autoryzacja (logowanie i rejestracja) -->
+    <string name="auth_hero_title">Twoje bony kaucyjne w jednym miejscu</string>
+    <string name="auth_hero_subtitle">Wygodny portfel i skaner bonów ze wszystkich sieci handlowych.</string>
+    <string name="auth_security_note">Hasła nie zapisujemy w postaci jawnej. Na serwer trafiają tylko dane potrzebne do synchronizacji bonów.</string>
+    <string name="auth_no_account_prefix">Nie masz konta?&#160;</string>
+    <string name="auth_register_link">Załóż konto</string>
+    <string name="auth_has_account_prefix">Masz już konto?&#160;</string>
+    <string name="auth_login_link">Zaloguj się</string>
+    <string name="field_email">E-mail</string>
+    <string name="field_password">Hasło</string>
+    <string name="field_password_confirm">Powtórz hasło</string>
+    <string name="action_login">Zaloguj się</string>
+    <string name="action_register">Załóż konto</string>
+    <string name="action_show_password">Pokaż hasło</string>
+    <string name="action_hide_password">Ukryj hasło</string>
+
+    <!-- Komunikaty walidacji i błędów autoryzacji -->
+    <string name="error_email_invalid">Podaj prawidłowy adres e-mail (musi zawierać @ i kropkę)</string>
+    <string name="error_password_too_short">Hasło musi mieć co najmniej 8 znaków</string>
+    <string name="error_passwords_mismatch">Hasła nie są identyczne</string>
+    <string name="error_form_invalid">Popraw błędy w formularzu</string>
+    <string name="error_wrong_credentials">Nieprawidłowy e-mail lub hasło.</string>
+    <string name="error_email_taken">Konto z tym adresem już istnieje.</string>
+    <string name="error_account_blocked">To konto jest zablokowane.</string>
+    <string name="error_too_many_attempts">Za dużo prób. Spróbuj za chwilę.</string>
+    <string name="error_network">Brak połączenia z internetem.</string>
+    <string name="session_expired_message">Sesja wygasła – zaloguj się ponownie.</string>
+
+    <!-- Ekran Ustawień -->
+    <string name="settings_account_section">Twoje konto</string>
+    <string name="settings_logout">Wyloguj się</string>
+    <string name="settings_logout_title">Wylogowanie</string>
+    <string name="settings_logout_message">Czy na pewno chcesz się wylogować z aplikacji?</string>
+    <string name="settings_logout_confirm">Wyloguj</string>
+    <string name="settings_delete_account">Usuń konto</string>
+    <string name="settings_delete_title">Usunięcie konta</string>
+    <string name="settings_delete_message">Ta operacja jest nieodwracalna. Wszystkie Twoje dane i przypisane bony zostaną trwale usunięte. Aby potwierdzić, podaj swoje hasło:</string>
+    <string name="settings_delete_confirm">Usuń konto</string>
+    <string name="settings_delete_success">Konto zostało usunięte.</string>
+    <string name="settings_about_section">O aplikacji</string>
+    <string name="settings_version">Wersja %1$s</string>
+    <string name="settings_privacy_policy">Polityka prywatności</string>
+
+    <!-- Ekran Portfela (Wallet) -->
+    <string name="wallet_active_funds">Aktywne środki</string>
+    <string name="wallet_currency_zl">zł</string>
+    <string name="wallet_total">Łącznie</string>
+    <string name="wallet_used">Wykorzyst.</string>
+    <string name="wallet_expired">Przeterm.</string>
+    <string name="wallet_filter_all">Wszystkie</string>
+    <string name="wallet_section_nearest_expiry">Najbliższy termin ważności</string>
+    <string name="wallet_sort_date_asc">data ↑</string>
+    <string name="wallet_empty_state">Brak bonów. Dodaj pierwszy przyciskiem skanera.</string>
+    <string name="wallet_expiry_format">do %1$s</string>
+    <string name="wallet_expiring_days_format">do %1$s (za %2$d dn.)</string>
+    <string name="wallet_sync_error_badge">Błąd synchronizacji</string>
+
+    <!-- Ekran Szczegółów Bonu (Voucher) -->
+    <string name="voucher_title">Bon kaucyjny</string>
+    <string name="voucher_action_share">Udostępnij</string>
+    <string name="voucher_action_settings">Ustawienia bonu</string>
+    <string name="voucher_valid_until_format">ważny do %1$s</string>
+    <string name="voucher_code_barcode">Kod kreskowy</string>
+    <string name="voucher_code_qr">Kod QR</string>
+    <string name="voucher_no_code">Ten bon nie ma zapisanego kodu.</string>
+    <string name="voucher_code_preview_hint">kod poglądowy – nie zadziała przy kasie</string>
+    <string name="voucher_used_overlay">WYKORZYSTANY</string>
+    <string name="voucher_store_only">Ważny tylko w placówce: %1$s</string>
+    <string name="voucher_row_status">Status</string>
+    <string name="voucher_row_issue_date">Data wydania</string>
+    <string name="voucher_row_created">Dodano</string>
+    <string name="voucher_row_sync_error">Błąd synchronizacji: %1$s</string>
+    <string name="voucher_swipe_to_use">Przesuń, aby oznaczyć jako wykorzystany</string>
+    <string name="voucher_slider_talkback_action">Oznacz jako wykorzystany</string>
+    <string name="voucher_slider_btn_used">Bon wykorzystany</string>
+    <string name="voucher_slider_btn_expired">Bon przeterminowany</string>
+    <string name="voucher_share_button">Udostępnij bon</string>
+    <string name="voucher_settings_sheet_title">Ustawienia bonu</string>
+    <string name="voucher_settings_restore">Przywróć jako niewykorzystany</string>
+    <string name="voucher_settings_restore_disabled_desc">Bon nie jest oznaczony jako wykorzystany</string>
+    <string name="voucher_settings_delete">Usuń bon</string>
+    <string name="voucher_delete_dialog_title">Usuń bon</string>
+    <string name="voucher_delete_dialog_message">Czy na pewno chcesz usunąć ten bon? Tej operacji nie można cofnąć.</string>
+    <string name="voucher_delete_confirm">Usuń</string>
+    <string name="voucher_toast_marked_used">Oznaczono jako wykorzystany</string>
+    <string name="voucher_toast_restored">Przywrócono bon</string>
+    <string name="voucher_toast_deleted">Bon usunięty</string>
+
+    <!-- Ekran Statystyk (Stats) -->
+    <string name="stats_title">Statystyki</string>
+    <string name="stats_by_status">Kwoty według statusu</string>
+    <string name="stats_by_network">Według sieci</string>
+    <string name="stats_status_all">Wszystkie</string>
+    <string name="stats_status_active">Aktywne</string>
+    <string name="stats_status_used">Wykorzystane</string>
+    <string name="stats_status_expired">Przeterminowane</string>
+
+    <!-- Skanowanie bonu (Scan) -->
+    <string name="scan_title">Dodaj bon</string>
+    <string name="scan_permission_needed">Aparat jest potrzebny do zrobienia zdjęcia bonu.</string>
+    <string name="scan_permission_grant">Zezwól</string>
+    <string name="scan_permission_open_settings">Otwórz ustawienia</string>
+    <string name="scan_manual_entry">Wpisz ręcznie</string>
+    <string name="scan_no_camera">Urządzenie nie posiada aparatu.</string>
+    <string name="scan_no_camera_hint">Możesz wpisać dane bonu ręcznie.</string>
+    <string name="scan_shutter_label">Zrób zdjęcie bonu</string>
+    <string name="scan_hint_frame">Skieruj aparat na bon kaucyjny</string>
+    <string name="scan_reading_voucher">Odczytuję bon…</string>
+    <string name="scan_torch_on">Włącz latarkę</string>
+    <string name="scan_torch_off">Wyłącz latarkę</string>
+
+    <!-- Formularz bonu (Voucher Form) -->
+    <string name="voucher_form_title">Sprawdź dane</string>
+    <string name="voucher_form_scanned_success_title">Odczytano kod ze zdjęcia</string>
+    <string name="voucher_form_scanned_success_desc">&#160;– uzupełnij resztę danych</string>
+    <string name="voucher_form_scanned_failed">Nie udało się odczytać kodu – możesz wpisać go ręcznie</string>
+    <string name="voucher_form_field_network">Sieć</string>
+    <string name="voucher_form_select_network">Wybierz sieć…</string>
+    <string name="voucher_form_sheet_title">Wybierz sieć sklepów</string>
+    <string name="voucher_form_field_amount">Kwota (zł)</string>
+    <string name="voucher_form_field_amount_placeholder">0,00</string>
+    <string name="voucher_form_field_expiry">Termin ważności</string>
+    <string name="voucher_form_field_expiry_placeholder">Wybierz datę</string>
+    <string name="voucher_form_expiry_past_warning">Termin już minął</string>
+    <string name="voucher_form_field_issue_date">Data wydania (opcjonalnie)</string>
+    <string name="voucher_form_field_issue_date_placeholder">Wybierz datę (opcjonalnie)</string>
+    <string name="voucher_form_field_code">Kod bonu</string>
+    <string name="voucher_form_field_code_placeholder">Wpisz kod bonu</string>
+    <string name="voucher_form_code_type_label">Typ kodu</string>
+    <string name="voucher_form_code_type_ean13">EAN-13</string>
+    <string name="voucher_form_code_type_code128">Code 128</string>
+    <string name="voucher_form_code_type_qr">QR</string>
+    <string name="voucher_form_code_type_other">Inny</string>
+    <string name="voucher_form_field_address">Adres placówki</string>
+    <string name="voucher_form_field_address_placeholder">np. ul. Marszałkowska 10, Warszawa</string>
+    <string name="voucher_form_address_desc">Ta sieć honoruje bon tylko w sklepie, w którym go wydano.</string>
+    <string name="voucher_form_badge_check">sprawdź</string>
+    <string name="voucher_form_save">Zapisz bon</string>
+    <string name="voucher_form_toast_saved">Bon dodany do portfela</string>
+    <string name="voucher_form_error_network">Wybierz sieć sklepów</string>
+    <string name="voucher_form_error_amount">Podaj poprawną kwotę (od 0,01 zł do 500 zł)</string>
+    <string name="voucher_form_error_expiry">Podaj termin ważności</string>
+    <string name="voucher_form_error_address">Podaj adres placówki (maks. 200 znaków)</string>
+    <string name="voucher_form_error_generic">Popraw błędy w formularzu</string>
+</resources>

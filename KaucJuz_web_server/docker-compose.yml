@@ -13,6 +13,9 @@ services:
     environment:
       MAX_ZDJEC_DZIENNIE: "${MAX_ZDJEC_DZIENNIE:-2000}"
       MAX_GB: "${MAX_GB:-5}"
+      KLUCZ_DANYCH: "${KLUCZ_DANYCH:-}"
+      ADMIN_HASLO: "${ADMIN_HASLO:-}"
+      ADRES_PUBLICZNY: "${ADRES_PUBLICZNY:-https://kaucjuz.pl}"
     volumes:
       - kaucjuz-dane:/data
 
