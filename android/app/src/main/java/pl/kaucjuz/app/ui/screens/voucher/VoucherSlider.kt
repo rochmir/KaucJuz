@@ -135,7 +135,7 @@ fun VoucherSlider(
                 textAlign = TextAlign.Center,
             ),
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(start = 60.dp, end = 16.dp)
                 .alpha(textAlpha)
                 .align(Alignment.Center),

@@ -47,7 +47,7 @@ fun GradientButton(
     val contentColor: Color = when {
         !active -> c.pom
         variant == ButtonVariant.Primary -> c.ink
-        variant == ButtonVariant.Soft -> c.blekitTekst
+        variant == ButtonVariant.Soft -> c.zielenTekst
         else -> c.tusz
     }
 
@@ -64,7 +64,7 @@ fun GradientButton(
             )
             .clip(shape)
             .background(KaucGradient)
-        variant == ButtonVariant.Soft -> base.clip(shape).background(c.blekitTlo)
+        variant == ButtonVariant.Soft -> base.clip(shape).background(c.mieta)
         else -> base.kaucShadow(shape).clip(shape).background(c.pow)
     }
 

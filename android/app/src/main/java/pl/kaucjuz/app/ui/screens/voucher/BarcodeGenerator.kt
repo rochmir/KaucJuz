@@ -8,6 +8,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import pl.kaucjuz.app.domain.model.CodeKind
 
 sealed interface BarcodeResult {
     data object Loading : BarcodeResult
@@ -18,20 +19,9 @@ sealed interface BarcodeResult {
 
 object BarcodeGenerator {
 
-    fun determineFormat(isQrMode: Boolean, codeType: String?): BarcodeFormat {
-        if (isQrMode) return BarcodeFormat.QR_CODE
-        val normalized = codeType?.uppercase()?.trim() ?: return BarcodeFormat.CODE_128
-        return when (normalized) {
-            "EAN_13", "EAN13" -> BarcodeFormat.EAN_13
-            "EAN_8", "EAN8" -> BarcodeFormat.EAN_8
-            "CODE_128", "CODE128" -> BarcodeFormat.CODE_128
-            "CODE_39", "CODE39" -> BarcodeFormat.CODE_39
-            "ITF" -> BarcodeFormat.ITF
-            "QR_CODE", "QR" -> BarcodeFormat.CODE_128
-            "DATA_MATRIX", "DATAMATRIX" -> BarcodeFormat.DATA_MATRIX
-            "PDF_417", "PDF417" -> BarcodeFormat.PDF_417
-            else -> BarcodeFormat.CODE_128
-        }
+    fun formatFor(kind: CodeKind): BarcodeFormat = when (kind) {
+        CodeKind.QR -> BarcodeFormat.QR_CODE
+        CodeKind.BARCODE -> BarcodeFormat.CODE_128
     }
 
     suspend fun generate(

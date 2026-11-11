@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Grupa rodzinna -->
+    <string name="community_group_title">Grupa rodzinna</string>
+    <string name="community_group_explain">Członkowie grupy widzą nawzajem swoje bony rodzinne. Każdy może oznaczyć taki bon jako wykorzystany, ale usunąć go może tylko osoba, która go dodała.</string>
+    <string name="community_create_group">Załóż grupę</string>
+    <string name="community_join_with_code">Dołącz kodem</string>
+    <string name="community_create_group_title">Nowa grupa rodzinna</string>
+    <string name="community_group_name">Nazwa grupy</string>
+    <string name="community_create">Utwórz</string>
+    <string name="community_save">Zapisz</string>
+    <string name="community_cancel">Anuluj</string>
+    <string name="community_join_title">Dołącz do grupy</string>
+    <string name="community_code_label">Kod zaproszenia (6 znaków)</string>
+    <string name="community_join">Dołącz</string>
+    <string name="community_preview_name">Grupa: %1$s</string>
+    <string name="community_preview_admin">Administrator: %1$s</string>
+    <string name="community_preview_members">Liczba członków: %1$d</string>
+    <string name="community_preview_full">Ta grupa jest już pełna.</string>
+    <string name="community_rename">Zmień nazwę</string>
+    <string name="community_rename_title">Zmień nazwę grupy</string>
+    <string name="community_members_info">Członkowie (%1$d z %2$d)</string>
+    <string name="community_badge_admin">admin</string>
+    <string name="community_badge_you">Ty</string>
+    <string name="community_member_menu">Opcje członka</string>
+    <string name="community_remove_member">Usuń z grupy</string>
+    <string name="community_transfer_admin">Przekaż rolę admina</string>
+    <string name="community_remove_confirm">Usunąć %1$s z grupy? Ta osoba przestanie widzieć bony rodzinne.</string>
+    <string name="community_transfer_confirm">Przekazać rolę administratora osobie %1$s? Stracisz uprawnienia administratora.</string>
+    <string name="community_invite_section">Zaproszenie</string>
+    <string name="community_invite_none">Nie ma aktywnego zaproszenia.</string>
+    <string name="community_invite_create">Utwórz zaproszenie</string>
+    <string name="community_invite_expires">Ważne do %1$s</string>
+    <string name="community_invite_share">Udostępnij zaproszenie</string>
+    <string name="community_invite_copy">Kopiuj kod</string>
+    <string name="community_invite_revoke">Unieważnij</string>
+    <string name="community_invite_share_text">Dołącz do mojej grupy rodzinnej w KaucJuż: %1$s (kod: %2$s)</string>
+    <string name="community_share_chooser">Udostępnij</string>
+    <string name="community_leave">Opuść grupę</string>
+    <string name="community_leave_confirm">Opuścić grupę „%1$s”? Przestaniesz widzieć bony rodzinne pozostałych osób.</string>
+    <string name="community_leave_admin_warning">Jesteś administratorem. Po Twoim wyjściu rola administratora przejdzie na inną osobę.</string>
+    <string name="community_toast_group_created">Grupa została utworzona</string>
+    <string name="community_toast_joined">Dołączono do grupy</string>
+    <string name="community_toast_renamed">Zmieniono nazwę grupy</string>
+    <string name="community_toast_left">Opuszczono grupę</string>
+    <string name="community_toast_member_removed">Usunięto z grupy</string>
+    <string name="community_toast_admin_transferred">Przekazano rolę administratora</string>
+    <string name="community_toast_invite_created">Utworzono zaproszenie</string>
+    <string name="community_toast_invite_revoked">Zaproszenie unieważnione</string>
+    <string name="community_toast_code_copied">Skopiowano kod</string>
+    <string name="community_toast_link_copied">Skopiowano link</string>
+    <string name="community_toast_link_revoked">Link unieważniony</string>
+    <string name="community_toast_network">Brak połączenia z internetem</string>
+
+    <!-- Moje linki -->
+    <string name="community_links_title">Moje linki</string>
+    <string name="community_links_empty">Nie masz jeszcze żadnych linków. Otwórz bon i wybierz „Udostępnij”, aby go wysłać komuś.</string>
+    <string name="community_link_vouchers">Bony: %1$d</string>
+    <plurals name="community_link_expires_days">
+        <item quantity="one">wygasa za %1$d dzień</item>
+        <item quantity="few">wygasa za %1$d dni</item>
+        <item quantity="many">wygasa za %1$d dni</item>
+        <item quantity="other">wygasa za %1$d dnia</item>
+    </plurals>
+    <string name="community_link_expires_today">wygasa dzisiaj</string>
+    <string name="community_link_expired">wygasł</string>
+    <string name="community_link_revoked">unieważniony</string>
+    <string name="community_link_share">Udostępnij link</string>
+    <string name="community_link_revoke">Unieważnij</string>
+    <string name="community_link_share_text">Bon w KaucJuż: %1$s</string>
+
+    <!-- Nauka -->
+    <string name="community_training_title">Pomagam uczyć KaucJuż</string>
+    <string name="community_training_desc">Zdjęcia zeskanowanych bonów trafiają anonimowo do nauki modelu rozpoznawania bonów.</string>
+    <string name="community_training_dialog_title">Pomóż uczyć KaucJuż</string>
+    <string name="community_training_dialog_text">Zdjęcia skanowanych bonów będą wysyłane anonimowo, tylko przez Wi-Fi, w celu uczenia modelu rozpoznawania bonów. Zgodę możesz cofnąć w każdej chwili.</string>
+    <string name="community_privacy_policy">Polityka prywatności</string>
+    <string name="community_training_agree">Zgadzam się</string>
+    <string name="community_privacy_url" translatable="false">https://kaucjuz.pl/prywatnosc.html</string>
+
+    <!-- Udostępnianie bonu -->
+    <string name="share_voucher_expiry">Ważny do %1$s</string>
+    <string name="share_duration_title">Ważność linku</string>
+    <plurals name="share_duration_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <string name="community_privacy_open_label">Otwórz politykę prywatności</string>
+    <string name="share_error_network">Brak połączenia z internetem</string>
+    <string name="share_create_link">Utwórz link</string>
+    <string name="share_note">Odbiorca zobaczy kod i będzie mógł oznaczyć bon jako wykorzystany albo dodać go do swojej aplikacji.</string>
+    <string name="share_link_ready">Link jest gotowy</string>
+    <string name="share_share">Udostępnij</string>
+    <string name="share_copy">Kopiuj</string>
+    <string name="share_foreign">Możesz udostępniać tylko bony, które sam dodałeś.</string>
+    <string name="share_not_found">Nie znaleziono bonu.</string>
+</resources>

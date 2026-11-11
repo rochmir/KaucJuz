@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voucher_owner_from_format">od: %1$s</string>
+    <string name="voucher_family_chip">Rodzinny</string>
+    <string name="voucher_row_visibility">Widoczność</string>
+    <string name="voucher_visibility_personal">Osobisty</string>
+    <string name="voucher_visibility_family">Rodzinny</string>
+    <string name="voucher_toast_visibility_changed">Zmieniono widoczność bonu</string>
+    <string name="voucher_toast_not_allowed">Tylko właściciel może wykonać tę operację</string>
+    <string name="voucher_form_code_kind_barcode">Kreskowy</string>
+    <string name="voucher_form_code_kind_qr">QR</string>
+    <string name="voucher_form_field_code_kind">Rodzaj kodu</string>
+    <string name="voucher_form_field_visibility">Kto widzi bon</string>
+</resources>

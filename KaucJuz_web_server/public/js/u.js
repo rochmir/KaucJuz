@@ -46,6 +46,7 @@
   const prevBtn = document.getElementById('prev');
   const nextBtn = document.getElementById('next');
   const uzyjBtn = document.getElementById('uzyj');
+  const dodajAppBtn = document.getElementById('dodaj-app');
   const potwDiv = document.getElementById('potw');
   const potwTakBtn = document.getElementById('potw-tak');
   const potwNieBtn = document.getElementById('potw-nie');
@@ -182,6 +183,18 @@
       return decodeURIComponent(dopasowanie[1].trim());
     }
     return null;
+  }
+
+  function zbudujLinkDodaj(tokenWartosc, bonId) {
+    const czyAndroid = typeof navigator !== 'undefined' && navigator.userAgent && navigator.userAgent.indexOf('Android') !== -1;
+    const t = encodeURIComponent(tokenWartosc);
+    const b = encodeURIComponent(bonId);
+    if (czyAndroid) {
+      const host = window.location.host;
+      const fallback = encodeURIComponent(window.location.origin + '/?app=brak#pobierz');
+      return 'intent://' + host + '/dodaj/' + t + '/' + b + '#Intent;scheme=https;package=pl.kaucjuz.app;S.browser_fallback_url=' + fallback + ';end';
+    }
+    return '/dodaj/' + t + '/' + b;
   }
 
   // --- Stany strony ---
@@ -340,6 +353,7 @@
     if (prevBtn) prevBtn.disabled = true;
     if (nextBtn) nextBtn.disabled = true;
     if (uzyjBtn) uzyjBtn.disabled = true;
+    if (dodajAppBtn) dodajAppBtn.style.display = 'none';
     if (cyfryEl) cyfryEl.textContent = '';
     if (barcodeDiv) barcodeDiv.style.display = 'none';
     if (qrDiv) qrDiv.style.display = 'none';
@@ -482,6 +496,14 @@
     }
     if (uzyjBtn) {
       uzyjBtn.disabled = !!bon.uzyty;
+    }
+    if (dodajAppBtn) {
+      if (bon && !bon.uzyty) {
+        dodajAppBtn.href = zbudujLinkDodaj(token, bon.id);
+        dodajAppBtn.style.display = '';
+      } else {
+        dodajAppBtn.style.display = 'none';
+      }
     }
     if (potwDiv && bon.uzyty) {
       potwDiv.classList.remove('pokaz');

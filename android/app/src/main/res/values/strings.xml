@@ -5,7 +5,7 @@
     <!-- Nawigacja dolna -->
     <string name="nav_vouchers">Bony</string>
     <string name="nav_stats">Statystyki</string>
-    <string name="nav_shared">Udostępnione</string>
+    <string name="nav_shared">Społeczność</string>
     <string name="nav_settings">Ustawienia</string>
     <string name="nav_scan">Skanuj bon</string>
 
@@ -25,7 +25,7 @@
     <string name="screen_register">Rejestracja</string>
     <string name="screen_wallet">Twoje bony</string>
     <string name="screen_stats">Statystyki</string>
-    <string name="screen_shared">Udostępnione</string>
+    <string name="screen_shared">Społeczność</string>
     <string name="screen_settings">Ustawienia</string>
     <string name="screen_scan">Skanowanie bonu</string>
     <string name="screen_voucher_form">Dane bonu</string>
@@ -95,10 +95,7 @@
     <string name="voucher_action_share">Udostępnij</string>
     <string name="voucher_action_settings">Ustawienia bonu</string>
     <string name="voucher_valid_until_format">ważny do %1$s</string>
-    <string name="voucher_code_barcode">Kod kreskowy</string>
-    <string name="voucher_code_qr">Kod QR</string>
     <string name="voucher_no_code">Ten bon nie ma zapisanego kodu.</string>
-    <string name="voucher_code_preview_hint">kod poglądowy – nie zadziała przy kasie</string>
     <string name="voucher_used_overlay">WYKORZYSTANY</string>
     <string name="voucher_store_only">Ważny tylko w placówce: %1$s</string>
     <string name="voucher_row_status">Status</string>
@@ -161,11 +158,6 @@
     <string name="voucher_form_field_issue_date_placeholder">Wybierz datę (opcjonalnie)</string>
     <string name="voucher_form_field_code">Kod bonu</string>
     <string name="voucher_form_field_code_placeholder">Wpisz kod bonu</string>
-    <string name="voucher_form_code_type_label">Typ kodu</string>
-    <string name="voucher_form_code_type_ean13">EAN-13</string>
-    <string name="voucher_form_code_type_code128">Code 128</string>
-    <string name="voucher_form_code_type_qr">QR</string>
-    <string name="voucher_form_code_type_other">Inny</string>
     <string name="voucher_form_field_address">Adres placówki</string>
     <string name="voucher_form_field_address_placeholder">np. ul. Marszałkowska 10, Warszawa</string>
     <string name="voucher_form_address_desc">Ta sieć honoruje bon tylko w sklepie, w którym go wydano.</string>

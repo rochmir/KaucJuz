@@ -14,6 +14,7 @@ const { utworzKonta } = require('./konta');
 const { utworzSieci } = require('./sieci');
 const { utworzBony } = require('./bony');
 const { utworzUdostepnienia } = require('./udostepnienia');
+const { utworzGrupy } = require('./grupy');
 const { utworzAdmin } = require('./admin');
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -100,6 +101,7 @@ async function start() {
   const konta = utworzKonta({ db, krypto });
   const bony = utworzBony({ db, krypto, konta });
   const udostepnienia = utworzUdostepnienia({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
+  const grupy = utworzGrupy({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
   const sieci = utworzSieci({ db });
   const admin = utworzAdmin({
     db,
@@ -109,7 +111,7 @@ async function start() {
     stan: { testerzy, odejmijBajty },
     produkcja: process.env.NODE_ENV === 'production',
   });
-  moduly = [konta, sieci, bony, udostepnienia, admin];
+  moduly = [konta, sieci, bony, udostepnienia, grupy, admin];
   // sprzątanie niedokończonych wysyłek po poprzednim uruchomieniu
   for (const f of await fsp.readdir(TMP_DIR)) await fsp.unlink(path.join(TMP_DIR, f)).catch(() => {});
   zajeteBajty = (await rozmiarKatalogu(ZDJECIA_DIR)).bajty;
@@ -326,10 +328,10 @@ async function obsluzStatyczny(req, res, sciezka) {
 }
 
 // ---------- strona odbiorcy udostępnienia (/u/<token>) ----------
-async function obsluzOdbiorce(req, res) {
+async function obsluzOdbiorce(req, res, plik = 'u.html') {
   const head = req.method === 'HEAD';
   if (req.method !== 'GET' && !head) return blad(res, 405, 'Niedozwolona metoda.');
-  const pelna = path.resolve(PUBLIC_DIR, 'u.html');
+  const pelna = path.resolve(PUBLIC_DIR, plik);
   let st;
   try {
     st = await fsp.stat(pelna);
@@ -362,6 +364,30 @@ async function obsluzOdbiorce(req, res) {
   strumien.pipe(res);
 }
 
+// ---------- Digital Asset Links (App Links dla aplikacji Android) ----------
+function odciskiCertyfikatu() {
+  return (process.env.ANDROID_CERT_SHA256 || '')
+    .split(',')
+    .map((x) => x.trim().toUpperCase())
+    .map((x) => (/^[0-9A-F]{64}$/.test(x) ? x.match(/../g).join(':') : x))
+    .filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+}
+
+function obsluzAssetLinks(req, res) {
+  const head = req.method === 'HEAD';
+  if (req.method !== 'GET' && !head) return blad(res, 405, 'Niedozwolona metoda.');
+  const odciski = odciskiCertyfikatu();
+  const tresc = odciski.length
+    ? [
+        {
+          relation: ['delegate_permission/common.handle_all_urls'],
+          target: { namespace: 'android_app', package_name: 'pl.kaucjuz.app', sha256_cert_fingerprints: odciski },
+        },
+      ]
+    : [];
+  wyslij(res, 200, head ? '' : JSON.stringify(tresc), 'application/json; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+}
+
 // ---------- API v1 ----------
 async function obsluzApi(req, res, sciezka) {
   try {
@@ -391,6 +417,10 @@ const server = http.createServer((req, res) => {
   if (sciezka.startsWith('/api/v1/')) return void obsluzApi(req, res, sciezka);
   if (sciezka.startsWith('/api/')) return blad(res, 404, 'Nie znaleziono.');
   if (/^\/u\/[A-Za-z0-9_-]{16,64}$/.test(sciezka)) return void obsluzOdbiorce(req, res);
+  if (/^\/dodaj\/[A-Za-z0-9_-]{16,64}\/[0-9a-fA-F-]{36}$/.test(sciezka) || /^\/g\/[A-Za-z0-9]{4,12}$/.test(sciezka)) {
+    return void obsluzOdbiorce(req, res, 'otworz.html');
+  }
+  if (sciezka === '/.well-known/assetlinks.json') return obsluzAssetLinks(req, res);
   if (sciezka === '/admin' || sciezka.startsWith('/admin/')) {
     if (!czyAdminWlaczony()) return nieZnaleziono(res, req.method === 'HEAD');
     const sciezkaAdmin = (sciezka === '/admin' || sciezka === '/admin/') ? '/admin/index.html' : sciezka;

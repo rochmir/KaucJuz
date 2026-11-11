@@ -120,7 +120,16 @@ function czytajJson(req, maxBajtow = 65536) {
   });
 }
 
+function czyPoprawnaDataKalendarzowa(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [r, m, d] = str.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(r, m - 1, d));
+  return dt.getUTCFullYear() === r && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 module.exports = {
+  czyPoprawnaDataKalendarzowa,
   NAGLOWKI,
   log,
   mapaLimitow,

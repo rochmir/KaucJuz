@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiResult
+import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.ui.navigation.Routes
 import pl.kaucjuz.app.util.Dates
@@ -28,8 +30,11 @@ data class VoucherFormUiState(
     val isExpiryPast: Boolean = false,
     val issueDateIso: String = "",
     val code: String = "",
-    val codeType: String = "CODE_128",
-    val isCodeTypeManuallySelected: Boolean = false,
+    val codeKind: CodeKind = CodeKind.BARCODE,
+    // true, gdy kod pochodzi ze skanera (rodzaj ustalony automatycznie, bez przełącznika)
+    val isCodeFromScan: Boolean = false,
+    val inGroup: Boolean = false,
+    val family: Boolean = true,
     val address: String = "",
     val isScanAttempted: Boolean = false,
     val isScanSuccess: Boolean = false,
@@ -41,6 +46,7 @@ data class VoucherFormUiState(
 class VoucherFormViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
+    private val groupRepository: GroupRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -50,6 +56,11 @@ class VoucherFormViewModel @Inject constructor(
     val uiState: StateFlow<VoucherFormUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            groupRepository.group.collect { group ->
+                _uiState.update { it.copy(inGroup = group != null) }
+            }
+        }
         viewModelScope.launch {
             networkRepository.observeActive().collect { activeNetworks ->
                 _uiState.update { current ->
@@ -71,16 +82,10 @@ class VoucherFormViewModel @Inject constructor(
         val scanSuccess = savedStateHandle.get<Boolean>(Routes.ARG_SCAN_SUCCESS) ?: false
         val scanAttempted = savedStateHandle.get<Boolean>(Routes.ARG_SCAN_ATTEMPTED) ?: false
 
-        val resolvedCodeType = when {
-            !initialCodeType.isNullOrBlank() -> initialCodeType
-            initialCode.length == 13 && initialCode.all { it.isDigit() } -> "EAN_13"
-            else -> "CODE_128"
-        }
-
         return VoucherFormUiState(
             code = initialCode,
-            codeType = resolvedCodeType,
-            isCodeTypeManuallySelected = !initialCodeType.isNullOrBlank(),
+            codeKind = CodeKind.fromApi(initialCodeType),
+            isCodeFromScan = initialCode.isNotBlank() && !initialCodeType.isNullOrBlank(),
             isScanAttempted = scanAttempted,
             isScanSuccess = scanSuccess,
         )
@@ -135,33 +140,16 @@ class VoucherFormViewModel @Inject constructor(
     }
 
     fun updateCode(newCode: String) {
-        _uiState.update { current ->
-            val updatedType = if (!current.isCodeTypeManuallySelected) {
-                if (newCode.length == 13 && newCode.all { it.isDigit() }) {
-                    "EAN_13"
-                } else {
-                    "CODE_128"
-                }
-            } else {
-                current.codeType
-            }
-
-            current.copy(
-                code = newCode,
-                codeType = updatedType,
-                generalError = null,
-            )
-        }
+        _uiState.update { it.copy(code = newCode, generalError = null) }
     }
 
-    fun selectCodeType(type: String) {
-        _uiState.update {
-            it.copy(
-                codeType = type,
-                isCodeTypeManuallySelected = true,
-                generalError = null,
-            )
-        }
+    /** Przełącznik Kreskowy / QR przy ręcznym wpisie. */
+    fun selectCodeKind(kind: CodeKind) {
+        _uiState.update { it.copy(codeKind = kind, generalError = null) }
+    }
+
+    fun selectFamily(family: Boolean) {
+        _uiState.update { it.copy(family = family) }
     }
 
     fun updateAddress(newAddress: String) {
@@ -220,8 +208,9 @@ class VoucherFormViewModel @Inject constructor(
                 expiry = state.expiryIso,
                 issueDate = state.issueDateIso.ifBlank { null },
                 code = state.code.ifBlank { null },
-                codeType = if (state.code.isNotBlank()) state.codeType else null,
+                codeType = if (state.code.isNotBlank()) state.codeKind.apiValue else null,
                 address = if (network.onlyIssuingStore) state.address.trim() else null,
+                family = state.inGroup && state.family,
             )
 
             when (result) {

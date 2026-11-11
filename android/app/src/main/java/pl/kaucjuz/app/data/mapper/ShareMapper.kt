@@ -4,14 +4,17 @@ import pl.kaucjuz.app.data.local.entity.ShareEntity
 import pl.kaucjuz.app.data.remote.dto.ShareDto
 import pl.kaucjuz.app.domain.model.Share
 
-fun ShareDto.toEntity(): ShareEntity = ShareEntity(
+fun ShareDto.toEntity(): ShareEntity? {
+    val link = url ?: return null
+    return ShareEntity(
     id = id,
-    url = url,
+    url = link,
     voucherIds = bony.joinToString(","),
     createdAt = utworzono,
     expiresAt = wygasa,
     revoked = uniewazniono
-)
+    )
+}
 
 fun ShareEntity.toDomain(): Share = Share(
     id = id,
@@ -22,11 +25,14 @@ fun ShareEntity.toDomain(): Share = Share(
     revoked = revoked
 )
 
-fun ShareDto.toDomain(): Share = Share(
+fun ShareDto.toDomain(): Share? {
+    val link = url ?: return null
+    return Share(
     id = id,
-    url = url,
+    url = link,
     voucherIds = bony,
     createdAt = utworzono,
     expiresAt = wygasa,
     revoked = uniewazniono
-)
+    )
+}

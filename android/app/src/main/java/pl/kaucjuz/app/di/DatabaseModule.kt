@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import pl.kaucjuz.app.data.local.KaucDatabase
+import pl.kaucjuz.app.data.local.MIGRATION_2_3
 import pl.kaucjuz.app.data.local.dao.NetworkDao
 import pl.kaucjuz.app.data.local.dao.ShareDao
 import pl.kaucjuz.app.data.local.dao.VoucherDao
@@ -32,7 +33,9 @@ object DatabaseModule {
             KaucDatabase::class.java,
             KaucDatabase.DATABASE_NAME
         )
-            .fallbackToDestructiveMigration()
+            .addMigrations(MIGRATION_2_3)
+            .fallbackToDestructiveMigrationFrom(1)
+            .fallbackToDestructiveMigrationOnDowngrade()
             .build()
     }
 

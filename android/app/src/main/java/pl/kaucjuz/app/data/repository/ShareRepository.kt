@@ -11,6 +11,7 @@ import pl.kaucjuz.app.data.remote.KaucApi
 import pl.kaucjuz.app.data.remote.dto.CreateShareRequest
 import pl.kaucjuz.app.data.remote.safeApiCall
 import pl.kaucjuz.app.domain.model.Share
+import pl.kaucjuz.app.domain.model.SharePreview
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +34,9 @@ class ShareRepository @Inject constructor(
                 val shareDto = result.data.udostepnienie
                 if (shareDto != null) {
                     val entity = shareDto.toEntity()
+                if (entity == null) {
+                    return ApiResult.Error(message = "Brak adresu linku w odpowiedzi serwera")
+                }
                     shareDao.upsert(entity)
                     ApiResult.Success(entity.toDomain())
                 } else {
@@ -44,13 +48,23 @@ class ShareRepository @Inject constructor(
         }
     }
 
+    /** Publiczny podgląd linku (bez logowania) do wypełnienia formularza "Dodaj udostępniony bon". */
+    suspend fun preview(token: String): ApiResult<SharePreview> {
+        val result = safeApiCall(json) { kaucApi.publicShare(token.trim()) }
+        return when (result) {
+            is ApiResult.Success -> ApiResult.Success(result.data.toDomain())
+            is ApiResult.Error -> result
+            is ApiResult.NetworkError -> result
+        }
+    }
+
     suspend fun refresh(): ApiResult<List<Share>> {
         val result = safeApiCall(json) {
             kaucApi.shares()
         }
         return when (result) {
             is ApiResult.Success -> {
-                val entities = result.data.udostepnienia.map { it.toEntity() }
+                val entities = result.data.udostepnienia.mapNotNull { it.toEntity() }
                 shareDao.replaceAll(entities)
                 ApiResult.Success(entities.map { it.toDomain() })
             }

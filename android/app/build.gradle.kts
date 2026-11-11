@@ -23,8 +23,8 @@ android {
         applicationId = "pl.kaucjuz.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         val apiUrl = providers.gradleProperty("kaucjuz.apiUrl").getOrElse("https://kaucjuz.pl")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")

@@ -146,6 +146,11 @@ class WalletViewModel @Inject constructor(
         }
     }
 
+    /** Cichy sync na pierwszym planie (wywoływany co 15 s z ekranu). */
+    suspend fun syncQuietly() {
+        voucherRepository.syncQuietly()
+    }
+
     fun onResume() {
         viewModelScope.launch {
             voucherRepository.sync()
@@ -153,3 +158,6 @@ class WalletViewModel @Inject constructor(
         }
     }
 }
+
+/** Klucz w SavedStateHandle wpisu WALLET: id sieci albo "wszystkie". */
+const val ARG_WALLET_FILTER = "walletFilter"

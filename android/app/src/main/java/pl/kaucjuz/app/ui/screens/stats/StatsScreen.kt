@@ -33,8 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
-import pl.kaucjuz.app.ui.components.BottomTab
-import pl.kaucjuz.app.ui.components.KaucBottomBar
+import pl.kaucjuz.app.ui.components.bottomBarContentPadding
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.theme.KaucGradient
 import pl.kaucjuz.app.ui.theme.KaucTheme
@@ -43,8 +42,6 @@ import pl.kaucjuz.app.util.Money
 
 @Composable
 fun StatsScreen(
-    onTabSelected: (BottomTab) -> Unit,
-    onScan: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
@@ -58,13 +55,7 @@ fun StatsScreen(
         topBar = {
             KaucTopBar(title = stringResource(R.string.stats_title))
         },
-        bottomBar = {
-            KaucBottomBar(
-                selected = BottomTab.STATS,
-                onTabSelected = onTabSelected,
-                onScan = onScan,
-            )
-        },
+        bottomBar = { Spacer(Modifier.height(bottomBarContentPadding())) },
     ) { paddingValues ->
         Column(
             modifier = Modifier

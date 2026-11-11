@@ -3,7 +3,9 @@
 // Nigdy nie logujemy e-maili, haseł, tokenów ani adresów IP.
 
 const crypto = require('node:crypto');
-const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson } = require('./wspolne');
+const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson, czyPoprawnaDataKalendarzowa } = require('./wspolne');
+const { transakcja } = require('./db');
+const { utworzCzlonkostwo } = require('./czlonkostwo');
 
 const REGEX_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
 const GODZINA = 60 * 60 * 1000;
@@ -12,18 +14,42 @@ const WAZNOSC_SESJI = 180 * DZIEN;
 
 const ZLE_DANE = 'Niepoprawny e-mail lub hasło.';
 
+const PLCIE = new Set(['K', 'M', 'I', 'N']);
+const MIN_WIEK = 13;
+const MAX_WIEK = 120;
+
+// pełne lata na dziś (UTC) dla daty RRRR-MM-DD
+function wiekZDaty(data) {
+  const [r, m, d] = data.split('-').map(Number);
+  const dzis = new Date();
+  let wiek = dzis.getUTCFullYear() - r;
+  const mm = dzis.getUTCMonth() + 1;
+  if (mm < m || (mm === m && dzis.getUTCDate() < d)) wiek -= 1;
+  return wiek;
+}
+
 function utworzKonta({ db, krypto }) {
+  const czlonkostwo = utworzCzlonkostwo(db);
   const limitRejestracji = mapaLimitow();
   const limitLogowan = mapaLimitow();
 
   const q = {
     poEmailu: db.prepare('SELECT id, haslo, zablokowany FROM uzytkownicy WHERE email_hmac = ?'),
     wstawUzytkownika: db.prepare(
-      'INSERT INTO uzytkownicy (id, email_hmac, email_szyfr, haslo, utworzono, ostatnio_aktywny) VALUES (?, ?, ?, ?, ?, ?)'
+      `INSERT INTO uzytkownicy (id, email_hmac, email_szyfr, haslo, utworzono, ostatnio_aktywny,
+                               imie_szyfr, nazwisko_szyfr, data_urodzenia_szyfr, plec, rok_urodzenia)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ),
+    ustawProfil: db.prepare(
+      'UPDATE uzytkownicy SET imie_szyfr = ?, nazwisko_szyfr = ?, data_urodzenia_szyfr = ?, plec = ?, rok_urodzenia = ? WHERE id = ?'
+    ),
+    opis: db.prepare(
+      `SELECT id, email_szyfr, utworzono, imie_szyfr, nazwisko_szyfr, data_urodzenia_szyfr, plec, grupa_id
+       FROM uzytkownicy WHERE id = ?`
     ),
     wstawSesje: db.prepare('INSERT INTO sesje (token_skrot, uzytkownik_id, utworzono, ostatnio) VALUES (?, ?, ?, ?)'),
     sesja: db.prepare(
-      `SELECT s.ostatnio AS s_ostatnio, u.id, u.email_szyfr, u.haslo, u.utworzono, u.ostatnio_aktywny, u.zablokowany, u.wersja_bonow
+      `SELECT s.ostatnio AS s_ostatnio, u.id, u.email_szyfr, u.haslo, u.utworzono, u.ostatnio_aktywny, u.zablokowany, u.grupa_id
        FROM sesje s JOIN uzytkownicy u ON u.id = s.uzytkownik_id WHERE s.token_skrot = ?`
     ),
     usunSesje: db.prepare('DELETE FROM sesje WHERE token_skrot = ?'),
@@ -70,13 +96,62 @@ function utworzKonta({ db, krypto }) {
       emailSzyfr: w.email_szyfr,
       haslo: w.haslo,
       utworzono: w.utworzono,
-      wersjaBonow: w.wersja_bonow,
+      grupaId: w.grupa_id ?? null,
       tokenSkrot: skrot,
     };
   }
 
-  function opisUzytkownika(u) {
-    return { id: u.id, email: krypto.odszyfruj(u.emailSzyfr), utworzono: u.utworzono };
+  // obiekt „uzytkownik” z API; profil = null, gdy nie uzupełniony
+  function opisUzytkownika(id) {
+    const w = q.opis.get(id);
+    const imie = krypto.odszyfruj(w.imie_szyfr);
+    const profil = imie
+      ? {
+          imie,
+          nazwisko: krypto.odszyfruj(w.nazwisko_szyfr) || '',
+          plec: w.plec,
+          dataUrodzenia: krypto.odszyfruj(w.data_urodzenia_szyfr),
+        }
+      : null;
+    return {
+      id: w.id,
+      email: krypto.odszyfruj(w.email_szyfr),
+      utworzono: w.utworzono,
+      profil,
+      grupaId: w.grupa_id ?? null,
+    };
+  }
+
+  // waliduje pola profilu; zwraca obiekt do zapisu albo null (po wysłaniu odpowiedzi 400)
+  function daneProfilu(res, d) {
+    const imie = typeof d.imie === 'string' ? d.imie.trim() : '';
+    const nazwisko = typeof d.nazwisko === 'string' ? d.nazwisko.trim() : '';
+    if (imie.length < 1 || imie.length > 50) {
+      bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Imię musi mieć od 1 do 50 znaków.');
+      return null;
+    }
+    if (nazwisko.length < 1 || nazwisko.length > 50) {
+      bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Nazwisko musi mieć od 1 do 50 znaków.');
+      return null;
+    }
+    if (typeof d.plec !== 'string' || !PLCIE.has(d.plec)) {
+      bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "plec" musi mieć wartość K, M, I lub N.');
+      return null;
+    }
+    if (!czyPoprawnaDataKalendarzowa(d.dataUrodzenia)) {
+      bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "dataUrodzenia" musi być poprawną datą w formacie RRRR-MM-DD.');
+      return null;
+    }
+    const wiek = wiekZDaty(d.dataUrodzenia);
+    if (wiek < 0 || wiek > MAX_WIEK) {
+      bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Podaj prawdziwą datę urodzenia.');
+      return null;
+    }
+    if (wiek < MIN_WIEK) {
+      bladApi(res, 400, 'ZA_MLODY', `Z aplikacji mogą korzystać osoby w wieku co najmniej ${MIN_WIEK} lat.`);
+      return null;
+    }
+    return { imie, nazwisko, plec: d.plec, dataUrodzenia: d.dataUrodzenia, rok: Number(d.dataUrodzenia.slice(0, 4)) };
   }
 
   function nowaSesja(uzytkownikId) {
@@ -105,21 +180,36 @@ function utworzKonta({ db, krypto }) {
     if (limit(limitRejestracji, ipKlienta(req), 10, GODZINA)) {
       return bladApi(res, 429, 'ZA_DUZO_PROB', 'Zbyt wiele prób rejestracji. Spróbuj ponownie za godzinę.', true);
     }
-    const dane = daneLogowania(res, await czytajJson(req));
+    const tresc = await czytajJson(req);
+    const dane = daneLogowania(res, tresc);
     if (!dane) return;
+    const profil = daneProfilu(res, tresc);
+    if (!profil) return;
     const emailHmac = krypto.hmac(dane.email);
     if (q.poEmailu.get(emailHmac)) return bladApi(res, 409, 'EMAIL_ZAJETY', 'Ten adres e-mail jest już zarejestrowany.');
     const hash = await krypto.hashujHaslo(dane.haslo);
     const id = crypto.randomUUID();
     const teraz = Date.now();
     try {
-      q.wstawUzytkownika.run(id, emailHmac, krypto.szyfruj(dane.email), hash, teraz, teraz);
+      q.wstawUzytkownika.run(
+        id,
+        emailHmac,
+        krypto.szyfruj(dane.email),
+        hash,
+        teraz,
+        teraz,
+        krypto.szyfruj(profil.imie),
+        krypto.szyfruj(profil.nazwisko),
+        krypto.szyfruj(profil.dataUrodzenia),
+        profil.plec,
+        profil.rok
+      );
     } catch (e) {
       if (/UNIQUE/i.test(String(e.message))) return bladApi(res, 409, 'EMAIL_ZAJETY', 'Ten adres e-mail jest już zarejestrowany.');
       throw e;
     }
     const token = nowaSesja(id);
-    json(res, 201, { ok: true, token, uzytkownik: { id, email: dane.email, utworzono: teraz } });
+    json(res, 201, { ok: true, token, uzytkownik: opisUzytkownika(id) });
   }
 
   async function logowanie(req, res) {
@@ -133,10 +223,9 @@ function utworzKonta({ db, krypto }) {
     const zgodne = await krypto.sprawdzHaslo(dane.haslo, konto ? konto.haslo : krypto.FALSZYWY_HASH);
     if (!konto || !zgodne) return bladApi(res, 401, 'ZLE_DANE_LOGOWANIA', ZLE_DANE);
     if (konto.zablokowany === 1) return bladApi(res, 403, 'KONTO_ZABLOKOWANE', 'To konto zostało zablokowane.');
-    const w = db.prepare('SELECT email_szyfr, utworzono FROM uzytkownicy WHERE id = ?').get(konto.id);
     q.odswiezUzytkownika.run(Date.now(), konto.id);
     const token = nowaSesja(konto.id);
-    json(res, 200, { ok: true, token, uzytkownik: opisUzytkownika({ id: konto.id, emailSzyfr: w.email_szyfr, utworzono: w.utworzono }) });
+    json(res, 200, { ok: true, token, uzytkownik: opisUzytkownika(konto.id) });
   }
 
   function wylogowanie(req, res) {
@@ -149,7 +238,23 @@ function utworzKonta({ db, krypto }) {
   function ja(req, res) {
     const u = uwierzytelnij(req);
     if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
-    json(res, 200, { ok: true, uzytkownik: opisUzytkownika(u) });
+    json(res, 200, { ok: true, uzytkownik: opisUzytkownika(u.id) });
+  }
+
+  async function zapiszProfil(req, res) {
+    const u = uwierzytelnij(req);
+    if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
+    const profil = daneProfilu(res, await czytajJson(req));
+    if (!profil) return;
+    q.ustawProfil.run(
+      krypto.szyfruj(profil.imie),
+      krypto.szyfruj(profil.nazwisko),
+      krypto.szyfruj(profil.dataUrodzenia),
+      profil.plec,
+      profil.rok,
+      u.id
+    );
+    json(res, 200, { ok: true, uzytkownik: opisUzytkownika(u.id) });
   }
 
   async function usunKonto(req, res) {
@@ -161,7 +266,10 @@ function utworzKonta({ db, krypto }) {
     const d = await czytajJson(req);
     const haslo = typeof d.haslo === 'string' ? d.haslo : '';
     if (!(await krypto.sprawdzHaslo(haslo, u.haslo))) return bladApi(res, 401, 'ZLE_DANE_LOGOWANIA', ZLE_DANE);
-    q.usunUzytkownika.run(u.id); // kaskadowo: sesje, bony, udostępnienia
+    transakcja(db, () => {
+      czlonkostwo.wyjdzZGrupy(u.id); // przekazanie admina / usunięcie pustej grupy, stuby dla pozostałych
+      q.usunUzytkownika.run(u.id); // kaskadowo: sesje, bony, udostępnienia
+    });
     json(res, 200, { ok: true });
   }
 
@@ -170,6 +278,7 @@ function utworzKonta({ db, krypto }) {
     '/api/v1/auth/logowanie': { POST: logowanie },
     '/api/v1/auth/wylogowanie': { POST: wylogowanie },
     '/api/v1/ja': { GET: ja, DELETE: usunKonto },
+    '/api/v1/ja/profil': { PUT: zapiszProfil },
   };
 
   async function obsluz(req, res, sciezka) {

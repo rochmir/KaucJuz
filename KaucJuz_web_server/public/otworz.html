@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Otwórz w aplikacji – KaucJuż</title>
+<link rel="icon" type="image/svg+xml" href="/img/ikona.svg">
+<link rel="stylesheet" href="/css/otworz.css">
+<script src="/js/otworz.js" defer></script>
+</head>
+<body>
+
+<header class="gora">
+  <a href="/" class="logo-link" aria-label="KaucJuż – strona główna">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="/img/logo_ciemne.svg">
+      <img src="/img/logo.svg" alt="KaucJuż" width="85" height="40">
+    </picture>
+  </a>
+</header>
+
+<main class="strona-otworz">
+  <div class="karta-otworz" id="karta">
+    <div class="ikona-kolko" id="ikona-kontekst" aria-hidden="true">
+      <svg class="i l" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M280-120q-33 0-56.5-23.5T200-200v-560q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v560q0 33-23.5 56.5T680-120H280Zm0-160h400v-400H280v400Zm200 110q17 0 28.5-11.5T520-210q0-17-11.5-28.5T480-250q-17 0-28.5 11.5T440-210q0 17 11.5 28.5T480-170Z"/></svg>
+    </div>
+
+    <div class="nadtytul" id="nadtytul" style="display:none">Zaproszenie do grupy rodzinnej</div>
+
+    <h1 id="naglowek">Otwórz w aplikacji KaucJuż</h1>
+
+    <p class="opis" id="opis">Ten bon można dodać do Twojego portfela w aplikacji.</p>
+
+    <div class="sekcja-kod-grupy" id="sekcja-kod-grupy" style="display:none">
+      <div class="kod-ramka">
+        <span class="kod-tekst" id="kod-tekst" aria-label="Kod zaproszenia"></span>
+        <button type="button" class="btn-kopiuj" id="btn-kopiuj" aria-label="Kopiuj kod zaproszenia" title="Kopiuj kod">
+          <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M360-240q-29.7 0-50.85-21.15Q288-282.3 288-312v-480q0-29.7 21.15-50.85Q330.3-864 360-864h384q29.7 0 50.85 21.15Q816-821.7 816-792v480q0 29.7-21.15 50.85Q773.7-240 744-240H360Zm0-72h384v-480H360v480ZM216-96q-29.7 0-50.85-21.15Q144-138.3 144-168v-528h72v528h456v72H216Zm144-216v-480 480Z"/></svg>
+          <span id="kopiuj-dymek">Kopiuj</span>
+        </button>
+      </div>
+      <p class="instrukcja-kodu">Kod możesz wpisać w aplikacji: <b>Społeczność → Dołącz kodem</b></p>
+    </div>
+
+    <div class="info-grupa" id="info-grupa" style="display:none">
+      <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M0-240v-63q0-43 44-70t116-27q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v65H0Zm240 0v-65q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q31 20 48.5 46.5T720-305v65H240Zm480 0v-65q0-26-6.5-49T693-397q11-2 23.5-2.5t23.5-.5q73 0 116.5 27t43.5 70v63H720ZM160-440q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T280-560q0 50-34.5 85T160-440Zm640 0q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T920-560q0 50-34.5 85T800-440Zm-320-40q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Z"/></svg>
+      <span class="info-grupa-tresc" id="info-grupa-tresc"></span>
+    </div>
+
+    <div class="komunikat-wygaslo" id="komunikat-wygaslo" style="display:none" role="alert">
+      <svg class="i s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm302-80q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-120h80v-200h-80v200Zm40-120Z"/></svg>
+      <span>Zaproszenie wygasło</span>
+    </div>
+
+    <div class="akcje">
+      <a href="#" class="glowny" id="btn-otworz">
+        <svg class="i" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M280-120q-33 0-56.5-23.5T200-200v-560q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v560q0 33-23.5 56.5T680-120H280Zm0-160h400v-400H280v400Zm200 110q17 0 28.5-11.5T520-210q0-17-11.5-28.5T480-250q-17 0-28.5 11.5T440-210q0 17 11.5 28.5T480-170Z"/></svg>
+        <span>Otwórz aplikację</span>
+      </a>
+
+      <a href="/" class="link-wtorny">Nie masz aplikacji? Poznaj KaucJuż</a>
+    </div>
+  </div>
+</main>
+
+<footer class="stopka">
+  KaucJuż – Twoje bony kaucyjne w telefonie
+</footer>
+
+</body>
+</html>

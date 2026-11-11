@@ -21,8 +21,18 @@ data class Voucher(
     val createdAt: Long = 0L,
     // komunikat serwera, gdy bon został odrzucony przy synchronizacji; null = brak błędu
     val syncError: String? = null,
+    // bon widoczny dla członków grupy właściciela
+    val family: Boolean = false,
+    val ownerId: String? = null,
+    val ownerName: String? = null,
+    // id bonu oryginalnego, gdy to kopia powiązana z linku
+    val sourceId: String? = null,
+    // true, gdy bon należy do zalogowanego użytkownika (ustawiane przez repozytorium)
+    val isOwn: Boolean = true,
     val status: VoucherStatus = calculateStatus(used, expiry)
 ) {
+    val codeKind: CodeKind get() = CodeKind.fromApi(codeType)
+
     companion object {
         fun calculateStatus(
             used: Boolean,

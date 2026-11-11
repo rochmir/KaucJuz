@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.repository.AuthRepository
 import pl.kaucjuz.app.data.session.SessionStore
+import pl.kaucjuz.app.data.training.TrainingPhotoQueue
 import pl.kaucjuz.app.data.sync.SyncScheduler
 import javax.inject.Inject
 
@@ -30,6 +31,9 @@ class KaucJuzApp : Application(), Configuration.Provider {
     @Inject
     lateinit var authRepository: Lazy<AuthRepository>
 
+    @Inject
+    lateinit var trainingPhotoQueue: Lazy<TrainingPhotoQueue>
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -43,6 +47,7 @@ class KaucJuzApp : Application(), Configuration.Provider {
             authRepository.get().startSessionWatcher(this)
             if (sessionStore.get().hasSession()) {
                 syncScheduler.get().schedulePeriodic()
+                trainingPhotoQueue.get().schedule()
             }
         }
     }

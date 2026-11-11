@@ -29,20 +29,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
@@ -66,7 +68,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -89,6 +94,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import pl.kaucjuz.app.R
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucJuzLoader
 import pl.kaucjuz.app.ui.components.KaucTopBar
@@ -105,6 +111,7 @@ fun ScanScreen(
     onManualEntry: () -> Unit,
     onScanned: (code: String?, codeType: String?, success: Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
+    viewModel: ScanViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -312,8 +319,7 @@ fun ScanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val infiniteTransition = rememberInfiniteTransition(label = "scan_line")
@@ -328,12 +334,13 @@ fun ScanScreen(
             )
 
             val frameShape = RoundedCornerShape(24.dp)
-            val frameHeight = 280.dp
 
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(frameHeight)
+                    .weight(1f, fill = true)
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .heightIn(min = 200.dp, max = 520.dp)
                     .kaucShadow(frameShape)
                     .clip(frameShape)
                     .background(
@@ -342,6 +349,7 @@ fun ScanScreen(
                         ),
                     ),
             ) {
+                val frameHeight = maxHeight
                 AndroidView(
                     factory = { ctx ->
                         PreviewView(ctx).apply {
@@ -423,6 +431,23 @@ fun ScanScreen(
                         ),
                 )
 
+                // Rogi ramki celownika
+                val cornerColor = c.zielen
+                Canvas(modifier = Modifier.fillMaxSize().padding(18.dp)) {
+                    val len = 36.dp.toPx()
+                    val sw = 4.dp.toPx()
+                    val w = size.width
+                    val h = size.height
+                    fun corner(x: Float, y: Float, dx: Float, dy: Float) {
+                        drawLine(cornerColor, Offset(x, y), Offset(x + dx * len, y), sw, StrokeCap.Round)
+                        drawLine(cornerColor, Offset(x, y), Offset(x, y + dy * len), sw, StrokeCap.Round)
+                    }
+                    corner(0f, 0f, 1f, 1f)
+                    corner(w, 0f, -1f, 1f)
+                    corner(0f, h, 1f, -1f)
+                    corner(w, h, -1f, -1f)
+                }
+
                 // Przycisk latarki (jeśli urządzenie ma diodę)
                 if (hasFlashUnit) {
                     Box(
@@ -455,7 +480,7 @@ fun ScanScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             Text(
                 text = stringResource(R.string.scan_hint_frame),
@@ -464,7 +489,7 @@ fun ScanScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
 
             // Duży okrągły przycisk migawki z gradientem KaucGradient
             val shutterSize = 72.dp
@@ -493,22 +518,29 @@ fun ScanScreen(
                             executor,
                             object : ImageCapture.OnImageCapturedCallback() {
                                 override fun onCaptureSuccess(imageProxy: ImageProxy) {
+                                    var bitmap: android.graphics.Bitmap? = null
+                                    var rotation = 0
+                                    try {
+                                        bitmap = imageProxy.toBitmap()
+                                        rotation = imageProxy.imageInfo.rotationDegrees
+                                    } catch (_: Throwable) {
+                                        bitmap = null
+                                    } finally {
+                                        imageProxy.close()
+                                    }
+                                    val frame = bitmap
                                     coroutineScope.launch(Dispatchers.Default) {
                                         var scanResult: Pair<String, String>? = null
                                         try {
-                                            val bitmap = imageProxy.toBitmap()
-                                            val rotation = imageProxy.imageInfo.rotationDegrees
-
-                                            // TODO: W kolejnych wersjach aplikacji bitmapa bonu będzie trafiać
-                                            // do lokalnego modelu uczenia maszynowego (sieć neuronowa on-device)
-                                            // w celu automatycznego odczytania kwoty, daty ważności oraz sieci handlowej.
-
-                                            val inputImage = InputImage.fromBitmap(bitmap, rotation)
-                                            scanResult = scanBarcodes(inputImage)
+                                            if (frame != null) {
+                                                val inputImage = InputImage.fromBitmap(frame, rotation)
+                                                scanResult = scanBarcodes(inputImage)
+                                                if (scanResult != null) {
+                                                    viewModel.onScanSuccess(frame, rotation)
+                                                }
+                                            }
                                         } catch (_: Exception) {
                                             scanResult = null
-                                        } finally {
-                                            imageProxy.close()
                                         }
 
                                         val elapsed = System.currentTimeMillis() - startMs
@@ -550,7 +582,7 @@ fun ScanScreen(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
             Text(
                 text = stringResource(R.string.scan_shutter_label),
@@ -558,7 +590,7 @@ fun ScanScreen(
                 style = MaterialTheme.typography.labelLarge,
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(6.dp))
 
             Text(
                 text = stringResource(R.string.scan_manual_entry),
@@ -569,8 +601,6 @@ fun ScanScreen(
                     .clickable(role = Role.Button, onClick = onManualEntry)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -587,6 +617,7 @@ private suspend fun scanBarcodes(inputImage: InputImage): Pair<String, String>? 
                 Barcode.FORMAT_QR_CODE,
                 Barcode.FORMAT_DATA_MATRIX,
                 Barcode.FORMAT_PDF417,
+                Barcode.FORMAT_AZTEC,
             )
             .build()
         val scanner = BarcodeScanning.getClient(options)
@@ -609,15 +640,11 @@ private suspend fun scanBarcodes(inputImage: InputImage): Pair<String, String>? 
     }
 
 private fun mapBarcodeFormat(format: Int): String = when (format) {
-    Barcode.FORMAT_EAN_13 -> "EAN_13"
-    Barcode.FORMAT_EAN_8 -> "EAN_8"
-    Barcode.FORMAT_CODE_128 -> "CODE_128"
-    Barcode.FORMAT_CODE_39 -> "CODE_39"
-    Barcode.FORMAT_ITF -> "ITF"
-    Barcode.FORMAT_QR_CODE -> "QR_CODE"
-    Barcode.FORMAT_DATA_MATRIX -> "DATA_MATRIX"
-    Barcode.FORMAT_PDF417 -> "PDF_417"
-    else -> "CODE_128"
+    Barcode.FORMAT_QR_CODE,
+    Barcode.FORMAT_DATA_MATRIX,
+    Barcode.FORMAT_PDF417,
+    Barcode.FORMAT_AZTEC -> CodeKind.QR.apiValue
+    else -> CodeKind.BARCODE.apiValue
 }
 
 private fun Context.findActivity(): Activity? {

@@ -1,5 +1,6 @@
 package pl.kaucjuz.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -22,5 +23,10 @@ data class VoucherEntity(
     val dirty: Boolean,
     val createdAt: Long,
     val restorePending: Boolean = false,
-    val syncError: String? = null
+    val syncError: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val family: Boolean = false,
+    val ownerId: String? = null,
+    val ownerName: String? = null,
+    val sourceId: String? = null
 )

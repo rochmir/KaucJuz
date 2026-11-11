@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.AuthRepository
 import pl.kaucjuz.app.data.session.SessionStore
+import pl.kaucjuz.app.domain.model.User
 import javax.inject.Inject
 
 data class SettingsUiState(
@@ -37,6 +38,10 @@ class SettingsViewModel @Inject constructor(
     val userEmail: StateFlow<String> = sessionStore.session
         .map { it?.email.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), sessionStore.currentSession?.email.orEmpty())
+
+    val userName: StateFlow<String> = authRepository.user
+        .map { u: User? -> u?.profile?.let { "${it.firstName} ${it.lastName}".trim() }.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()

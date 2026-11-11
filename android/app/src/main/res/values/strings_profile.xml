@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_field_first_name">Imię</string>
+    <string name="profile_field_last_name">Nazwisko</string>
+    <string name="profile_field_gender">Płeć</string>
+    <string name="profile_field_birth_date">Data urodzenia</string>
+    <string name="profile_birth_date_placeholder">DD.MM.RRRR</string>
+    <string name="profile_pick_date">Wybierz datę</string>
+
+    <string name="profile_date_ok">OK</string>
+    <string name="profile_date_cancel">Anuluj</string>
+
+    <string name="profile_gender_female">Kobieta</string>
+    <string name="profile_gender_male">Mężczyzna</string>
+    <string name="profile_gender_other">Inna</string>
+    <string name="profile_gender_undisclosed">Nie podaję</string>
+
+    <string name="profile_error_first_name">Podaj imię (do 50 znaków)</string>
+    <string name="profile_error_last_name">Podaj nazwisko (do 50 znaków)</string>
+    <string name="profile_error_gender">Wybierz opcję</string>
+    <string name="profile_error_birth_required">Podaj datę urodzenia</string>
+    <string name="profile_error_birth_future">Data urodzenia nie może być w przyszłości</string>
+    <string name="profile_error_birth_too_old">Podaj prawidłową datę urodzenia</string>
+    <string name="profile_error_too_young">Aplikacja jest dla osób, które ukończyły 13 lat.</string>
+
+    <string name="profile_title_complete">Uzupełnij profil</string>
+    <string name="profile_title_edit">Mój profil</string>
+    <string name="profile_complete_explanation">Uzupełnij dane konta, aby korzystać z grupy rodzinnej i udostępniania.</string>
+    <string name="profile_action_save">Zapisz</string>
+    <string name="profile_saved">Profil zapisany</string>
+    <string name="profile_save_failed">Nie udało się zapisać profilu</string>
+    <string name="profile_error_network">Brak połączenia z internetem.</string>
+    <string name="profile_form_errors">Popraw błędy w formularzu</string>
+    <string name="profile_action_logout">Wyloguj się</string>
+</resources>

@@ -1,8 +1,9 @@
 'use strict';
 // KaucJuż – synchronizacja bonów (GET /api/v1/bony, POST /api/v1/bony/sync).
 
-const { json, bladApi, czytajJson } = require('./wspolne');
-const { transakcja } = require('./db');
+const { json, bladApi, czytajJson, czyPoprawnaDataKalendarzowa } = require('./wspolne');
+const { transakcja, nastepnaWersja, aktualnaWersja } = require('./db');
+const { utworzCzlonkostwo, utworzOpisBonu } = require('./czlonkostwo');
 
 const REGEX_UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -16,14 +17,6 @@ const DOZWOLONE_TYPY_KODU = new Set([
   'DATA_MATRIX',
   'PDF_417',
 ]);
-
-function czyPoprawnaDataKalendarzowa(str) {
-  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
-  const [r, m, d] = str.split('-').map(Number);
-  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
-  const dt = new Date(Date.UTC(r, m - 1, d));
-  return dt.getUTCFullYear() === r && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-}
 
 function walidujBon(b, qSprawdzSiec) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) {
@@ -79,6 +72,9 @@ function walidujBon(b, qSprawdzSiec) {
   if (!Number.isSafeInteger(b.zmieniono) || b.zmieniono <= 0 || b.zmieniono > maxCzas) {
     return 'pole "zmieniono" musi być bezpieczną dodatnią liczbą całkowitą nie większą niż czas serwera + 24 h';
   }
+  if (b.rodzinny !== undefined && typeof b.rodzinny !== 'boolean') {
+    return 'pole "rodzinny" musi być wartością logiczną (true/false)';
+  }
   if (b.przywroc !== undefined && typeof b.przywroc !== 'boolean') {
     return 'pole "przywroc" musi być wartością logiczną (true/false)';
   }
@@ -86,6 +82,9 @@ function walidujBon(b, qSprawdzSiec) {
 }
 
 function utworzBony({ db, krypto, konta }) {
+  const czlonkostwo = utworzCzlonkostwo(db);
+  const opisBonu = utworzOpisBonu(db, krypto);
+
   const qSprawdzSiec = db.prepare('SELECT 1 FROM sieci WHERE id = ?');
   const qLiczbaAktywnychBonowUzytkownika = db.prepare(
     'SELECT COUNT(*) AS ile FROM bony WHERE uzytkownik_id = ? AND usuniety = 0'
@@ -94,27 +93,37 @@ function utworzBony({ db, krypto, konta }) {
     'SELECT COUNT(*) AS ile FROM bony WHERE uzytkownik_id = ?'
   );
   const qPobierzBonPelny = db.prepare('SELECT * FROM bony WHERE id = ?');
+  const qGrupaUzytkownika = db.prepare('SELECT grupa_id FROM uzytkownicy WHERE id = ?');
   const qWstawBon = db.prepare(`
     INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
-                      uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                      uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
   `);
   const qAktualizujBon = db.prepare(`
     UPDATE bony
     SET siec = ?, kwota_gr = ?, termin = ?, data_wydania = ?,
         kod_szyfr = ?, typ_kodu_szyfr = ?, adres_szyfr = ?,
         uzyty = ?, uzyty_kiedy = ?, uzyty_przez_link = ?,
-        usuniety = ?, zmieniono = ?, wersja = ?
+        usuniety = ?, zmieniono = ?, wersja = ?, rodzinny = ?
     WHERE id = ?
   `);
-  const qPobierzWersjeUzytkownika = db.prepare('SELECT wersja_bonow FROM uzytkownicy WHERE id = ?');
-  const qZapiszWersjeUzytkownika = db.prepare('UPDATE uzytkownicy SET wersja_bonow = ? WHERE id = ?');
-  const qPobierzBonyOdWersji = db.prepare(`
-    SELECT id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
-           uzyty, uzyty_kiedy, usuniety, zmieniono, wersja
-    FROM bony
-    WHERE uzytkownik_id = ? AND wersja > ?
-    ORDER BY wersja ASC
+  const qWlasne = db.prepare('SELECT * FROM bony WHERE uzytkownik_id = ? AND wersja > ? ORDER BY wersja ASC');
+  // bony rodzinne innych członków mojej grupy (patrz opis modelu widoczności w czlonkostwo.js)
+  const qCudzeWidoczne = db.prepare(`
+    SELECT b.* FROM bony b JOIN uzytkownicy u ON u.id = b.uzytkownik_id
+    WHERE u.grupa_id = ? AND b.uzytkownik_id != ? AND b.rodzinny = 1 AND b.usuniety = 0 AND b.wersja > ?
+    ORDER BY b.wersja ASC
+  `);
+  // stuby: bony, które przestały być widoczne dla grupy i nie są teraz widoczne (ani moje)
+  const qStuby = db.prepare(`
+    SELECT bu.bon_id AS id, bu.wersja AS wersja FROM bony_ukryte bu
+    WHERE bu.grupa_id = ? AND bu.wersja > ?
+      AND NOT EXISTS (
+        SELECT 1 FROM bony b JOIN uzytkownicy u ON u.id = b.uzytkownik_id
+        WHERE b.id = bu.bon_id
+          AND (b.uzytkownik_id = ? OR (u.grupa_id = bu.grupa_id AND b.rodzinny = 1 AND b.usuniety = 0))
+      )
+    ORDER BY bu.wersja ASC
   `);
 
   async function pobierzBony(req, res) {
@@ -131,29 +140,17 @@ function utworzBony({ db, krypto, konta }) {
       }
     }
 
-    const wiersze = qPobierzBonyOdWersji.all(u.id, od);
-    const bony = wiersze.map((w) => {
-      const usuniety = w.usuniety === 1;
-      return {
-        id: w.id,
-        siec: w.siec,
-        kwotaGr: w.kwota_gr,
-        termin: w.termin,
-        dataWydania: w.data_wydania ?? null,
-        kod: usuniety ? null : krypto.odszyfruj(w.kod_szyfr),
-        typKodu: usuniety ? null : krypto.odszyfruj(w.typ_kodu_szyfr),
-        adres: usuniety ? null : krypto.odszyfruj(w.adres_szyfr),
-        uzyty: w.uzyty === 1,
-        uzytyKiedy: w.uzyty_kiedy ?? null,
-        usuniety,
-        zmieniono: w.zmieniono,
-        wersja: w.wersja,
-      };
-    });
-
-    const uRow = qPobierzWersjeUzytkownika.get(u.id);
-    const wersja = uRow ? uRow.wersja_bonow : 0;
-    json(res, 200, { ok: true, bony, wersja });
+    const cache = new Map();
+    const elementy = qWlasne.all(u.id, od).map((w) => opisBonu(w, cache));
+    if (u.grupaId) {
+      for (const w of qCudzeWidoczne.all(u.grupaId, u.id, od)) elementy.push(opisBonu(w, cache));
+      // przy pełnym pobraniu klient nie ma czego usuwać, więc stubów nie wysyłamy
+      if (od > 0) {
+        for (const s of qStuby.all(u.grupaId, od, u.id)) elementy.push({ id: s.id, usuniety: true, wersja: s.wersja });
+      }
+    }
+    elementy.sort((a, b) => a.wersja - b.wersja);
+    json(res, 200, { ok: true, bony: elementy, wersja: aktualnaWersja(db), grupaId: u.grupaId });
   }
 
   async function synchronizujBony(req, res) {
@@ -211,25 +208,34 @@ function utworzBony({ db, krypto, konta }) {
 
     const odrzucone = [];
     const przetworzoneBony = [];
+    const cache = new Map();
 
-    const wynikTransakcji = transakcja(db, () => {
-      const uWiersz = qPobierzWersjeUzytkownika.get(u.id);
-      let aktualnaWersjaKonta = uWiersz ? uWiersz.wersja_bonow : 0;
-      const poczatkowaWersjaKonta = aktualnaWersjaKonta;
+    transakcja(db, () => {
       const teraz = Date.now();
+      // grupa użytkownika czytana w transakcji (mogła się zmienić od uwierzytelnienia)
+      const wGrupie = qGrupaUzytkownika.get(u.id)?.grupa_id ?? null;
 
       for (const b of d.bony) {
         const istn = qPobierzBonPelny.get(b.id);
 
-        // Reguła 2: Znany id innego konta – pominięcie (odpowiedź w odrzucone)
+        // Cudzy bon: tylko członek tej samej grupy i tylko bon rodzinny – wolno wyłącznie oznaczyć jako wykorzystany
         if (istn && istn.uzytkownik_id !== u.id) {
-          odrzucone.push(b.id);
+          const grupaWlasciciela = qGrupaUzytkownika.get(istn.uzytkownik_id)?.grupa_id ?? null;
+          if (wGrupie && grupaWlasciciela === wGrupie && istn.rodzinny === 1 && istn.usuniety === 0) {
+            if (b.uzyty === true && istn.uzyty === 0) {
+              czlonkostwo.propagujUzyty(istn.id, b.uzytyKiedy ?? teraz, null);
+            }
+            przetworzoneBony.push(opisBonu(qPobierzBonPelny.get(b.id), cache));
+          } else {
+            // Reguła 2: znany id innego konta – pominięcie (odpowiedź w odrzucone)
+            odrzucone.push(b.id);
+          }
           continue;
         }
 
         // Reguła 1: Nieznany id – wstawienie
         if (!istn) {
-          aktualnaWersjaKonta += 1;
+          const wersjaNowa = nastepnaWersja(db);
           const usuniety = b.usuniety === true;
           const uzyty = b.uzyty === true;
           const uzytyKiedy = uzyty ? (b.uzytyKiedy ?? teraz) : null;
@@ -253,24 +259,10 @@ function utworzBony({ db, krypto, konta }) {
             usuniety ? 1 : 0,
             b.zmieniono,
             teraz, // utworzono
-            aktualnaWersjaKonta
+            wersjaNowa,
+            b.rodzinny === true ? 1 : 0
           );
-
-          przetworzoneBony.push({
-            id: b.id,
-            siec: b.siec,
-            kwotaGr: b.kwotaGr,
-            termin: b.termin,
-            dataWydania: b.dataWydania ?? null,
-            kod: usuniety ? null : (b.kod ?? null),
-            typKodu: usuniety ? null : (b.typKodu ?? null),
-            adres: usuniety ? null : (b.adres ?? null),
-            uzyty,
-            uzytyKiedy,
-            usuniety,
-            zmieniono: b.zmieniono,
-            wersja: aktualnaWersjaKonta,
-          });
+          przetworzoneBony.push(opisBonu(qPobierzBonPelny.get(b.id), cache));
           continue;
         }
 
@@ -307,7 +299,7 @@ function utworzBony({ db, krypto, konta }) {
           }
         }
 
-        // Reguła 3: Pola treści: wygrywa nowsze zmieniono
+        // Reguła 3: Pola treści (razem z flagą rodzinny): wygrywa nowsze zmieniono
         let nowaSiec = istn.siec;
         let nowaKwotaGr = istn.kwota_gr;
         let nowyTermin = istn.termin;
@@ -316,6 +308,7 @@ function utworzBony({ db, krypto, konta }) {
         let nowyTypKodu = istnTypKodu ?? null;
         let nowyAdres = istnAdres ?? null;
         let nowyZmieniono = istn.zmieniono;
+        let nowyRodzinny = istn.rodzinny;
 
         if (b.zmieniono > istn.zmieniono) {
           nowaSiec = b.siec;
@@ -326,6 +319,7 @@ function utworzBony({ db, krypto, konta }) {
           nowyTypKodu = b.typKodu ?? null;
           nowyAdres = b.adres ?? null;
           nowyZmieniono = b.zmieniono;
+          if (b.rodzinny !== undefined) nowyRodzinny = b.rodzinny ? 1 : 0;
         }
 
         // Usunięcie czyści pola szyfrowane na NULL
@@ -347,12 +341,11 @@ function utworzBony({ db, krypto, konta }) {
           nowyKod !== (istnKod ?? null) ||
           nowyTypKodu !== (istnTypKodu ?? null) ||
           nowyAdres !== (istnAdres ?? null) ||
-          nowyZmieniono !== istn.zmieniono;
+          nowyZmieniono !== istn.zmieniono ||
+          nowyRodzinny !== istn.rodzinny;
 
-        let wersjaBonu = istn.wersja;
         if (zmienilSie) {
-          aktualnaWersjaKonta += 1;
-          wersjaBonu = aktualnaWersjaKonta;
+          const wersjaBonu = nastepnaWersja(db);
 
           let kodSzyfr = null;
           let typKoduSzyfr = null;
@@ -378,39 +371,30 @@ function utworzBony({ db, krypto, konta }) {
             nowyUsuniety ? 1 : 0,
             nowyZmieniono,
             wersjaBonu,
+            nowyRodzinny,
             b.id
           );
+
+          // bon był widoczny dla grupy, a przestał (osobisty / usunięty) – zostaw ślad do stuba
+          if (wGrupie && istn.rodzinny === 1 && !istnUsuniety && (nowyRodzinny === 0 || nowyUsuniety)) {
+            czlonkostwo.ukryjBonDlaGrupy(b.id, wGrupie, wersjaBonu);
+          }
+          // wykorzystany -> cała rodzina kopii
+          if (nowyUzyty && !istnUzyty) {
+            czlonkostwo.propagujUzyty(b.id, nowyUzytyKiedy, null);
+          }
         }
 
-        przetworzoneBony.push({
-          id: b.id,
-          siec: nowaSiec,
-          kwotaGr: nowaKwotaGr,
-          termin: nowyTermin,
-          dataWydania: nowaDataWydania,
-          kod: nowyUsuniety ? null : nowyKod,
-          typKodu: nowyUsuniety ? null : nowyTypKodu,
-          adres: nowyUsuniety ? null : nowyAdres,
-          uzyty: nowyUzyty,
-          uzytyKiedy: nowyUzytyKiedy,
-          usuniety: nowyUsuniety,
-          zmieniono: nowyZmieniono,
-          wersja: wersjaBonu,
-        });
+        przetworzoneBony.push(opisBonu(qPobierzBonPelny.get(b.id), cache));
       }
-
-      if (aktualnaWersjaKonta !== poczatkowaWersjaKonta) {
-        qZapiszWersjeUzytkownika.run(aktualnaWersjaKonta, u.id);
-      }
-
-      return { wersja: aktualnaWersjaKonta };
     });
 
     json(res, 200, {
       ok: true,
       bony: przetworzoneBony,
       odrzucone,
-      wersja: wynikTransakcji.wersja,
+      wersja: aktualnaWersja(db),
+      grupaId: u.grupaId,
     });
   }
 

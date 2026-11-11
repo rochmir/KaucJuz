@@ -521,6 +521,30 @@ button {
   transform: none;
 }
 
+.wtorny {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--tusz);
+  background: var(--pow);
+  border: 1px solid var(--linia);
+  box-shadow: var(--cien);
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: transform .15s, background .15s, border-color .15s;
+}
+.wtorny:hover {
+  transform: translateY(-1px);
+  background: var(--tlo);
+}
+
 .potw {
   margin-top: 10px;
   background: var(--slonce-tlo);

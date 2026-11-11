@@ -5,7 +5,11 @@ import pl.kaucjuz.app.data.remote.dto.SyncVoucherItemDto
 import pl.kaucjuz.app.data.remote.dto.VoucherDto
 import pl.kaucjuz.app.domain.model.Voucher
 
-fun VoucherEntity.toDomain(): Voucher = Voucher(
+/** Bon należy do zalogowanego użytkownika, gdy brak właściciela (stare wpisy) albo to jego id. */
+fun VoucherEntity.isOwnedBy(myUserId: String?): Boolean =
+    ownerId == null || myUserId == null || ownerId == myUserId
+
+fun VoucherEntity.toDomain(myUserId: String? = null): Voucher = Voucher(
     id = id,
     networkId = networkId,
     amountGr = amountGr,
@@ -21,7 +25,12 @@ fun VoucherEntity.toDomain(): Voucher = Voucher(
     serverVersion = serverVersion,
     dirty = dirty,
     createdAt = createdAt,
-    syncError = syncError
+    syncError = syncError,
+    family = family,
+    ownerId = ownerId,
+    ownerName = ownerName,
+    sourceId = sourceId,
+    isOwn = isOwnedBy(myUserId)
 )
 
 fun Voucher.toEntity(): VoucherEntity = VoucherEntity(
@@ -41,7 +50,11 @@ fun Voucher.toEntity(): VoucherEntity = VoucherEntity(
     dirty = dirty,
     createdAt = createdAt,
     restorePending = false,
-    syncError = null
+    syncError = null,
+    family = family,
+    ownerId = ownerId,
+    ownerName = ownerName,
+    sourceId = sourceId
 )
 
 fun VoucherDto.toEntity(dirty: Boolean = false, createdAt: Long = zmieniono): VoucherEntity = VoucherEntity(
@@ -61,7 +74,11 @@ fun VoucherDto.toEntity(dirty: Boolean = false, createdAt: Long = zmieniono): Vo
     dirty = dirty,
     createdAt = createdAt,
     restorePending = false,
-    syncError = null
+    syncError = null,
+    family = rodzinny,
+    ownerId = wlasciciel?.id,
+    ownerName = wlasciciel?.imie,
+    sourceId = zrodloId
 )
 
 fun VoucherDto.toDomain(): Voucher = Voucher(
@@ -79,7 +96,11 @@ fun VoucherDto.toDomain(): Voucher = Voucher(
     modifiedAt = zmieniono,
     serverVersion = wersja ?: 0L,
     dirty = false,
-    createdAt = zmieniono
+    createdAt = zmieniono,
+    family = rodzinny,
+    ownerId = wlasciciel?.id,
+    ownerName = wlasciciel?.imie,
+    sourceId = zrodloId
 )
 
 fun VoucherEntity.toSyncDto(): SyncVoucherItemDto = SyncVoucherItemDto(
@@ -95,5 +116,10 @@ fun VoucherEntity.toSyncDto(): SyncVoucherItemDto = SyncVoucherItemDto(
     uzytyKiedy = usedAt,
     usuniety = deleted,
     zmieniono = modifiedAt,
+    rodzinny = family,
     przywroc = if (restorePending) true else null
 )
+
+/** Cudzy bon (grupa): serwer przyjmuje tylko oznaczenie „wykorzystany”; nigdy nie wysyłamy usunięcia ani przywrócenia. */
+fun VoucherEntity.toForeignSyncDto(): SyncVoucherItemDto =
+    toSyncDto().copy(usuniety = false, przywroc = null)

@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.ShareRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.domain.model.Voucher
 import pl.kaucjuz.app.ui.navigation.Routes
@@ -25,13 +27,17 @@ data class VoucherDetailsUiState(
     val isQrMode: Boolean = false,
     val isShared: Boolean = false,
     val isLoading: Boolean = true,
+    val inGroup: Boolean = false,
 )
+
+data class UsedResult(val networkFilter: String?)
 
 @HiltViewModel
 class VoucherViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
     private val shareRepository: ShareRepository,
+    private val groupRepository: GroupRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -44,8 +50,6 @@ class VoucherViewModel @Inject constructor(
         }
     }
 
-    private val _isQrMode = MutableStateFlow<Boolean?>(null)
-
     @OptIn(ExperimentalCoroutinesApi::class)
     private val voucherFlow = _voucherId.flatMapLatest { id ->
         voucherRepository.observeVoucher(id)
@@ -55,8 +59,8 @@ class VoucherViewModel @Inject constructor(
         voucherFlow,
         networkRepository.observe(),
         shareRepository.observe(),
-        _isQrMode,
-    ) { voucher, networks, shares, isQrUserSelection ->
+        groupRepository.group,
+    ) { voucher, networks, shares, group ->
         val network = voucher?.let { v -> networks.find { it.id == v.networkId } }
 
         val now = System.currentTimeMillis()
@@ -64,7 +68,7 @@ class VoucherViewModel @Inject constructor(
             !share.revoked && share.expiresAt > now && share.voucherIds.contains(_voucherId.value)
         }
 
-        val qrMode = isQrUserSelection ?: (voucher?.codeType.equals("QR_CODE", ignoreCase = true))
+        val qrMode = voucher?.codeKind == CodeKind.QR
 
         VoucherDetailsUiState(
             voucher = voucher,
@@ -72,6 +76,7 @@ class VoucherViewModel @Inject constructor(
             isQrMode = qrMode,
             isShared = isShared,
             isLoading = voucher == null,
+            inGroup = group != null,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -79,23 +84,28 @@ class VoucherViewModel @Inject constructor(
         initialValue = VoucherDetailsUiState(),
     )
 
-    fun setQrMode(qr: Boolean) {
-        _isQrMode.value = qr
-    }
-
     suspend fun sync() {
         voucherRepository.sync()
     }
 
-    suspend fun markUsed() {
-        voucherRepository.markUsed(_voucherId.value)
+    suspend fun syncQuietly() {
+        voucherRepository.syncQuietly()
     }
 
-    suspend fun restore() {
-        voucherRepository.restore(_voucherId.value)
+    /**
+     * Oznacza bon jako wykorzystany. Zwraca null przy niepowodzeniu; w przeciwnym razie
+     * [UsedResult] z filtrem sieci portfela (null = „wszystkie”, gdy w sieci nie zostały aktywne bony).
+     */
+    suspend fun markUsed(): UsedResult? {
+        val networkId = uiState.value.voucher?.networkId
+        if (!voucherRepository.markUsed(_voucherId.value)) return null
+        val remaining = if (networkId != null) voucherRepository.countActiveByNetwork(networkId) else 0
+        return UsedResult(if (networkId != null && remaining > 0) networkId else null)
     }
 
-    suspend fun delete() {
-        voucherRepository.delete(_voucherId.value)
-    }
+    suspend fun restore(): Boolean = voucherRepository.restore(_voucherId.value)
+
+    suspend fun delete(): Boolean = voucherRepository.delete(_voucherId.value)
+
+    suspend fun setFamily(family: Boolean): Boolean = voucherRepository.setFamily(_voucherId.value, family)
 }

@@ -1,5 +1,15 @@
 package pl.kaucjuz.app.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -8,14 +18,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,9 +41,13 @@ import androidx.navigation.navArgument
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.ui.MainViewModel
 import pl.kaucjuz.app.ui.components.BottomTab
+import pl.kaucjuz.app.ui.components.KaucBottomBar
 import pl.kaucjuz.app.ui.components.KaucToastHost
 import pl.kaucjuz.app.ui.components.LocalToastHostState
+import pl.kaucjuz.app.ui.screens.addshared.AddSharedScreen
 import pl.kaucjuz.app.ui.screens.login.LoginScreen
+import pl.kaucjuz.app.ui.screens.profile.ProfileMode
+import pl.kaucjuz.app.ui.screens.profile.ProfileScreen
 import pl.kaucjuz.app.ui.screens.register.RegisterScreen
 import pl.kaucjuz.app.ui.screens.scan.ScanScreen
 import pl.kaucjuz.app.ui.screens.settings.SettingsScreen
@@ -36,6 +56,7 @@ import pl.kaucjuz.app.ui.screens.shared.SharedScreen
 import pl.kaucjuz.app.ui.screens.stats.StatsScreen
 import pl.kaucjuz.app.ui.screens.voucher.VoucherScreen
 import pl.kaucjuz.app.ui.screens.voucherform.VoucherFormScreen
+import pl.kaucjuz.app.ui.screens.wallet.ARG_WALLET_FILTER
 import pl.kaucjuz.app.ui.screens.wallet.WalletScreen
 
 private fun BottomTab.route() = when (this) {
@@ -43,6 +64,59 @@ private fun BottomTab.route() = when (this) {
     BottomTab.STATS -> Routes.STATS
     BottomTab.SHARED -> Routes.SHARED
     BottomTab.SETTINGS -> Routes.SETTINGS
+}
+
+private const val TRANSITION_MS = 300
+private val NavEasing = FastOutSlowInEasing
+
+/** Rozpoznaje zakladke takze dla tras z argumentami (np. "shared?join=KOD"). */
+private fun routeTab(route: String?): BottomTab? {
+    val base = route?.substringBefore('?')
+    return BottomTab.entries.firstOrNull { it.route() == base }
+}
+
+private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
+
+private val Left = AnimatedContentTransitionScope.SlideDirection.Left
+private val Right = AnimatedContentTransitionScope.SlideDirection.Right
+
+private fun <T> navTween() = tween<T>(TRANSITION_MS, easing = NavEasing)
+
+/** Kierunek przejścia między zakładkami: >0 = na wyższą (treść wjeżdża z prawej), <0 = na niższą, null = nie zakładki. */
+private fun Scope.tabDirection(): Int? {
+    val from = routeTab(initialState.destination.route) ?: return null
+    val to = routeTab(targetState.destination.route) ?: return null
+    return to.ordinal.compareTo(from.ordinal)
+}
+
+private fun Scope.navEnter(): EnterTransition {
+    val dir = tabDirection()
+    val side = if (dir != null && dir < 0) Right else Left
+    return slideIntoContainer(side, navTween()) + fadeIn(navTween())
+}
+
+private fun Scope.navExit(): ExitTransition {
+    val dir = tabDirection()
+    return if (dir != null) {
+        slideOutOfContainer(if (dir < 0) Right else Left, navTween()) + fadeOut(navTween())
+    } else {
+        slideOutOfContainer(Left, navTween(), targetOffset = { it / 4 }) + fadeOut(navTween())
+    }
+}
+
+private fun Scope.navPopEnter(): EnterTransition {
+    val dir = tabDirection()
+    return if (dir != null) {
+        slideIntoContainer(if (dir < 0) Right else Left, navTween()) + fadeIn(navTween())
+    } else {
+        slideIntoContainer(Right, navTween(), initialOffset = { it / 4 }) + fadeIn(navTween())
+    }
+}
+
+private fun Scope.navPopExit(): ExitTransition {
+    val dir = tabDirection()
+    val side = if (dir != null && dir > 0) Left else Right
+    return slideOutOfContainer(side, navTween()) + fadeOut(navTween())
 }
 
 /** Przełączanie zakładek dolnego paska ze zachowaniem stanu. */
@@ -60,12 +134,22 @@ fun AppNavHost(
     mainViewModel: MainViewModel = hiltViewModel(),
 ) {
     val session by mainViewModel.session.collectAsStateWithLifecycle()
+    val profileComplete by mainViewModel.profileComplete.collectAsStateWithLifecycle()
+    val profileKnown by mainViewModel.profileKnown.collectAsStateWithLifecycle()
+    val pendingLink by mainViewModel.pendingLink.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var pendingWalletFilter by remember { mutableStateOf<String?>(null) }
+    val addedMessage = stringResource(R.string.add_shared_toast_added)
     val expiredMessage = stringResource(R.string.session_expired_message)
 
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route
-    val hasBottomBar = currentRoute in setOf(Routes.WALLET, Routes.STATS, Routes.SHARED, Routes.SETTINGS)
+    val activeTab = routeTab(currentRoute ?: mainViewModel.startDestination)
+    val hasBottomBar = activeTab != null
+    // Ostatnia zakładka - żeby pasek podczas chowania nie zmieniał zaznaczenia.
+    var lastTab by remember { mutableStateOf(BottomTab.WALLET) }
+    if (activeTab != null) lastTab = activeTab
 
     // Reakcja na wygaśnięcie sesji (401 z backendu) - toast informacyjny
     LaunchedEffect(Unit) {
@@ -95,6 +179,10 @@ fun AppNavHost(
             NavHost(
                 navController = navController,
                 startDestination = mainViewModel.startDestination,
+                enterTransition = { navEnter() },
+                exitTransition = { navExit() },
+                popEnterTransition = { navPopEnter() },
+                popExitTransition = { navPopExit() },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -116,22 +204,90 @@ fun AppNavHost(
                         },
                     )
                 }
-                composable(Routes.WALLET) {
+                composable(Routes.WALLET) { entry ->
+                    val extFilter by entry.savedStateHandle
+                        .getStateFlow<String?>(ARG_WALLET_FILTER, null)
+                        .collectAsStateWithLifecycle()
                     WalletScreen(
-                        onTabSelected = onTab,
-                        onScan = onScan,
                         onOpenVoucher = { navController.navigate(Routes.voucher(it)) },
                         onOpenSettings = { navController.switchTab(BottomTab.SETTINGS) },
+                        initialFilter = extFilter ?: pendingWalletFilter,
+                        onFilterConsumed = {
+                            entry.savedStateHandle[ARG_WALLET_FILTER] = null
+                            pendingWalletFilter = null
+                        },
                     )
                 }
-                composable(Routes.STATS) { StatsScreen(onTabSelected = onTab, onScan = onScan) }
-                composable(Routes.SHARED) { SharedScreen(onTabSelected = onTab, onScan = onScan) }
+                composable(Routes.STATS) { StatsScreen() }
+                composable(
+                    route = Routes.SHARED_ROUTE,
+                    arguments = listOf(
+                        navArgument(Routes.ARG_JOIN) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    // Kod dolaczenia uzywamy tylko raz na wpis (nie po obrocie ani powrocie na zakladke).
+                    val joinCode = remember(entry) {
+                        val code = entry.arguments?.getString(Routes.ARG_JOIN)
+                        if (code != null && entry.savedStateHandle.get<Boolean>("joinUsed") != true) {
+                            entry.savedStateHandle["joinUsed"] = true
+                            code
+                        } else {
+                            null
+                        }
+                    }
+                    SharedScreen(initialJoinCode = joinCode)
+                }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
-                        onTabSelected = onTab,
-                        onScan = onScan,
                         onLoggedOut = {
                             navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                        },
+                        onEditProfile = { navController.navigate(Routes.PROFILE_EDIT) { launchSingleTop = true } },
+                    )
+                }
+                composable(Routes.PROFILE_EDIT) {
+                    ProfileScreen(
+                        mode = ProfileMode.EDIT,
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Routes.PROFILE_COMPLETE) {
+                    ProfileScreen(
+                        mode = ProfileMode.COMPLETE,
+                        onDone = {
+                            navController.navigate(Routes.WALLET) { popUpTo(0) { inclusive = true } }
+                        },
+                        onBack = null,
+                        onLogout = {
+                            // Bramka sesji mogla juz przejsc na logowanie - nie nawiguj dwa razy.
+                            if (navController.currentDestination?.route != Routes.LOGIN) {
+                                navController.navigate(Routes.LOGIN) {
+                                    popUpTo(0) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = Routes.ADD_SHARED,
+                    arguments = listOf(
+                        navArgument(Routes.ARG_TOKEN) { type = NavType.StringType },
+                        navArgument(Routes.ARG_BON_ID) { type = NavType.StringType },
+                    ),
+                ) {
+                    AddSharedScreen(
+                        onBack = { navController.popBackStack() },
+                        onAdded = { newId ->
+                            scope.launch { snackbarHostState.showSnackbar(addedMessage) }
+                            navController.navigate(Routes.voucher(newId)) {
+                                popUpTo(Routes.WALLET) { inclusive = false }
+                            }
                         },
                     )
                 }
@@ -189,6 +345,18 @@ fun AppNavHost(
                         voucherId = entry.arguments?.getString(Routes.ARG_ID).orEmpty(),
                         onBack = { navController.popBackStack() },
                         onShare = { navController.navigate(Routes.share(it)) },
+                        onUsedNavigate = { filter ->
+                            val value = filter ?: "wszystkie"
+                            val hasWallet = runCatching { navController.getBackStackEntry(Routes.WALLET) }.getOrNull()
+                            if (hasWallet != null) {
+                                hasWallet.savedStateHandle[ARG_WALLET_FILTER] = value
+                                navController.popBackStack(Routes.WALLET, inclusive = false)
+                            } else {
+                                // np. bon otwarty z deep linku bez portfela pod spodem
+                                pendingWalletFilter = value
+                                navController.navigate(Routes.WALLET) { popUpTo(0) { inclusive = true } }
+                            }
+                        },
                     )
                 }
                 composable(
@@ -202,13 +370,52 @@ fun AppNavHost(
                 }
             }
 
+            AnimatedVisibility(
+                visible = hasBottomBar,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(navTween()) { it } + fadeIn(navTween()),
+                exit = slideOutVertically(navTween()) { it } + fadeOut(navTween()),
+            ) {
+                KaucBottomBar(selected = lastTab, onTabSelected = onTab, onScan = onScan)
+            }
+
             KaucToastHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding(),
-                bottomPadding = if (hasBottomBar) 92.dp else 16.dp,
+                bottomPadding = if (hasBottomBar) 84.dp else 16.dp,
             )
+        }
+    }
+
+    // Bramka profilu i deep link. Czeka na zalogowanie (ekrany LOGIN/REGISTER same przejda na WALLET,
+    // po czym zmiana currentRoute uruchomi efekt ponownie), potem profil, dopiero potem link.
+    LaunchedEffect(session, profileComplete, profileKnown, pendingLink, currentRoute) {
+        if (session == null) return@LaunchedEffect
+        val route = navController.currentDestination?.route ?: return@LaunchedEffect
+        if (route == Routes.LOGIN || route == Routes.REGISTER) return@LaunchedEffect
+        if (!profileComplete) {
+            if (route != Routes.PROFILE_COMPLETE) {
+                navController.navigate(Routes.PROFILE_COMPLETE) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+            return@LaunchedEffect
+        }
+        if (route == Routes.PROFILE_COMPLETE) return@LaunchedEffect
+        // Profil jeszcze nieznany (zimny start, /ja w drodze) - link zostaje w kolejce.
+        if (!profileKnown) return@LaunchedEffect
+        when (val link = mainViewModel.consumePendingLink()) {
+            is PendingLink.AddShared ->
+                navController.navigate(Routes.addShared(link.token, link.bonId)) { launchSingleTop = true }
+            is PendingLink.JoinGroup ->
+                navController.navigate(Routes.sharedJoin(link.code)) {
+                    popUpTo(Routes.WALLET)
+                    launchSingleTop = true
+                }
+            null -> Unit
         }
     }
 }

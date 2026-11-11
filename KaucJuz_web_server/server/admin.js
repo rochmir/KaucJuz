@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { mapaLimitow, limit, ipKlienta, wyslij, json, bladApi, czytajJson, NAGLOWKI, log } = require('./wspolne');
 const { transakcja } = require('./db');
+const { utworzCzlonkostwo } = require('./czlonkostwo');
 
 const OKNO_15_MIN = 15 * 60 * 1000;
 const LIMIT_LOGOWANIA = 5;
@@ -77,6 +78,7 @@ function uciekajCsv(wartosc) {
 }
 
 function utworzAdmin({ db, krypto, haslo, sciezki, stan, produkcja }) {
+  const czlonkostwo = utworzCzlonkostwo(db);
   const adminWlaczony = typeof haslo === 'string' && haslo.length >= 12;
   if (!adminWlaczony) {
     log('UWAGA: brak poprawnego ADMIN_HASLO (wymagane min. 12 znaków) – panel admina wyłączony.');
@@ -448,7 +450,10 @@ function utworzAdmin({ db, krypto, haslo, sciezki, stan, produkcja }) {
     const istn = db.prepare('SELECT id FROM uzytkownicy WHERE id = ?').get(id);
     if (!istn) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Użytkownik nie istnieje.');
 
-    db.prepare('DELETE FROM uzytkownicy WHERE id = ?').run(id);
+    transakcja(db, () => {
+      czlonkostwo.wyjdzZGrupy(id); // przekazanie admina / usunięcie pustej grupy, stuby dla pozostałych członków
+      db.prepare('DELETE FROM uzytkownicy WHERE id = ?').run(id);
+    });
     json(res, 200, { ok: true });
   }
 

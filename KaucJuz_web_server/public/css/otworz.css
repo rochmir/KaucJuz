@@ -1,0 +1,322 @@
+/* KaucJuż – strona otwierania w aplikacji (/dodaj/... i /g/<KOD>) */
+@font-face {
+  font-family: "Lato";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Lato-Regular.ttf");
+}
+@font-face {
+  font-family: "Lato";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Lato-Bold.ttf");
+}
+@font-face {
+  font-family: "Lato";
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/Lato-Black.ttf");
+}
+
+:root {
+  --tlo: #F3F9F6;
+  --pow: #FFFFFF;
+  --tusz: #0C2419;
+  --pom: #587066;
+  --linia: #E2ECE7;
+  --zielen: #16D67A;
+  --turkus: #0FC7A0;
+  --zielen-tekst: #007A47;
+  --mieta: #DDF9EB;
+  --slonce: #FFC22E;
+  --slonce-tlo: #FFF3CF;
+  --slonce-tekst: #8A5A00;
+  --koral: #FF5C5C;
+  --koral-tlo: #FFE6E4;
+  --koral-tekst: #C4202B;
+  --blekit: #2E7BFF;
+  --blekit-tlo: #E3EEFF;
+  --blekit-tekst: #1B5FD0;
+  --cien: 0 6px 20px rgba(12, 36, 25, .07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tlo: #0B1712;
+    --pow: #14241C;
+    --tusz: #EFFAF4;
+    --pom: #9DB5A9;
+    --linia: #21362B;
+    --zielen-tekst: #2BE58C;
+    --mieta: #123B29;
+    --slonce-tlo: rgba(255, 207, 92, .16);
+    --slonce-tekst: #FFCF5C;
+    --koral-tlo: rgba(255, 138, 128, .16);
+    --koral-tekst: #FF8A80;
+    --blekit-tlo: rgba(122, 176, 255, .16);
+    --blekit-tekst: #7AB0FF;
+    --cien: 0 6px 20px rgba(0, 0, 0, .35);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: "Lato", system-ui, -apple-system, sans-serif;
+  color: var(--tusz);
+  background: var(--tlo);
+  -webkit-text-size-adjust: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+:focus-visible {
+  outline: 3px solid var(--zielen-tekst);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: none;
+}
+
+.i {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.i.s { width: 16px; height: 16px; }
+.i.l { width: 32px; height: 32px; }
+
+.gora {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 20px;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+.logo-link {
+  display: inline-block;
+  line-height: 0;
+}
+.gora img {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+
+.strona-otworz {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px 32px;
+  width: 100%;
+}
+
+.karta-otworz {
+  background: var(--pow);
+  border-radius: 24px;
+  box-shadow: var(--cien);
+  padding: 34px 24px 30px;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ikona-kolko {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--mieta);
+  color: var(--zielen-tekst);
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+}
+
+.nadtytul {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--zielen-tekst);
+  margin-bottom: 6px;
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--tusz);
+  margin-bottom: 10px;
+  line-height: 1.25;
+}
+
+.opis {
+  font-size: 15px;
+  color: var(--pom);
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+
+.sekcja-kod-grupy {
+  width: 100%;
+  margin: 12px 0 18px;
+}
+
+.kod-ramka {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--tlo);
+  border: 2px dashed var(--linia);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+
+.kod-tekst {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: var(--tusz);
+  user-select: all;
+  -webkit-user-select: all;
+  text-transform: uppercase;
+}
+
+.btn-kopiuj {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pow);
+  color: var(--pom);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: var(--cien);
+  transition: background .15s, color .15s, transform .15s;
+  flex-shrink: 0;
+}
+.btn-kopiuj:hover {
+  color: var(--tusz);
+  background: var(--linia);
+  transform: translateY(-1px);
+}
+
+.instrukcja-kodu {
+  font-size: 13px;
+  color: var(--pom);
+  margin-top: 10px;
+  line-height: 1.4;
+}
+.instrukcja-kodu b {
+  color: var(--tusz);
+}
+
+.info-grupa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--blekit-tlo);
+  color: var(--blekit-tekst);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+  max-width: 100%;
+}
+.info-grupa .info-grupa-tresc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.komunikat-wygaslo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--koral-tlo);
+  color: var(--koral-tekst);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.akcje {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.glowny {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 15px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 16px;
+  color: #0C2419;
+  background: linear-gradient(135deg, #16D67A, #0FC7A0);
+  box-shadow: 0 8px 18px rgba(15, 199, 160, .3);
+  text-decoration: none;
+  transition: transform .15s, box-shadow .15s, opacity .15s;
+}
+.glowny:hover {
+  transform: translateY(-1px);
+}
+.glowny.wygasly {
+  opacity: .5;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.link-wtorny {
+  display: inline-block;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pom);
+  text-decoration: none;
+  transition: color .15s;
+}
+.link-wtorny:hover {
+  color: var(--tusz);
+  text-decoration: underline;
+}
+
+.stopka {
+  padding: 16px;
+  font-size: 12px;
+  color: var(--pom);
+  text-align: center;
+  margin-top: auto;
+}

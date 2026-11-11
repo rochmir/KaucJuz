@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,6 +57,7 @@ import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.rememberAppHaptics
 import pl.kaucjuz.app.ui.screens.auth.AuthEvent
 import pl.kaucjuz.app.ui.screens.auth.AuthViewModel
+import pl.kaucjuz.app.ui.screens.profile.ProfileFields
 import pl.kaucjuz.app.ui.theme.KaucGradient
 import pl.kaucjuz.app.ui.theme.KaucShapes
 import pl.kaucjuz.app.ui.theme.KaucTheme
@@ -212,13 +212,7 @@ fun RegisterScreen(
                     visualTransformation = if (state.pokazHaslo) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            viewModel.register()
-                        }
+                        imeAction = ImeAction.Next,
                     ),
                     trailing = {
                         IconButton(onClick = viewModel::togglePokazHaslo) {
@@ -231,6 +225,16 @@ fun RegisterScreen(
                             )
                         }
                     },
+                )
+
+                // Dane profilu: imię, nazwisko, płeć, data urodzenia
+                ProfileFields(
+                    state = state.profile,
+                    onFirstNameChange = viewModel::onFirstNameChange,
+                    onLastNameChange = viewModel::onLastNameChange,
+                    onGenderChange = viewModel::onGenderChange,
+                    onBirthDateChange = viewModel::onBirthDateChange,
+                    enabled = !state.ladowanie,
                 )
 
                 // Ogólny błąd

@@ -101,13 +101,93 @@ function transakcja(db, fn) {
   }
 }
 
+function maKolumne(db, tabela, kolumna) {
+  return db.prepare(`PRAGMA table_info(${tabela})`).all().some((k) => k.name === kolumna);
+}
+
+function dodajKolumne(db, tabela, kolumna, definicja) {
+  if (!maKolumne(db, tabela, kolumna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${kolumna} ${definicja}`);
+}
+
+// Migracje wersjonowane przez PRAGMA user_version. Świeża baza przechodzi przez te same kroki co stara,
+// więc schemat końcowy jest identyczny. Każdy krok jest idempotentny i wykonywany w jednej transakcji.
+function migruj(db) {
+  const { user_version: v } = db.prepare('PRAGMA user_version').get();
+  if (v < 2) {
+    transakcja(db, () => {
+      // profil użytkownika (imię, nazwisko, data urodzenia szyfrowane; płeć i rok urodzenia jawnie do statystyk)
+      dodajKolumne(db, 'uzytkownicy', 'imie_szyfr', 'BLOB');
+      dodajKolumne(db, 'uzytkownicy', 'nazwisko_szyfr', 'BLOB');
+      dodajKolumne(db, 'uzytkownicy', 'data_urodzenia_szyfr', 'BLOB');
+      dodajKolumne(db, 'uzytkownicy', 'plec', 'TEXT');
+      dodajKolumne(db, 'uzytkownicy', 'rok_urodzenia', 'INTEGER');
+      // członkostwo w grupie rodzinnej (maks. 1 grupa na użytkownika)
+      dodajKolumne(db, 'uzytkownicy', 'grupa_id', 'TEXT');
+      dodajKolumne(db, 'uzytkownicy', 'dolaczyl_do_grupy', 'INTEGER');
+      // bony rodzinne i kopie powiązane
+      dodajKolumne(db, 'bony', 'rodzinny', 'INTEGER NOT NULL DEFAULT 0');
+      dodajKolumne(db, 'bony', 'zrodlo_id', 'TEXT');
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS grupy (
+          id TEXT PRIMARY KEY,
+          nazwa_szyfr BLOB NOT NULL,
+          admin_id TEXT NOT NULL,
+          utworzono INTEGER NOT NULL,
+          kod_zaproszenia TEXT UNIQUE,
+          zaproszenie_wygasa INTEGER
+        );
+        -- bony rodzinne, które przestały być widoczne dla grupy (stały się osobiste, usunięte, właściciel wyszedł);
+        -- wersja = moment utraty widoczności; z tego powstają stuby {id, usuniety:true} w GET /bony
+        CREATE TABLE IF NOT EXISTS bony_ukryte (
+          bon_id TEXT NOT NULL,
+          grupa_id TEXT NOT NULL REFERENCES grupy(id) ON DELETE CASCADE,
+          wersja INTEGER NOT NULL,
+          PRIMARY KEY (bon_id, grupa_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_bony_ukryte_grupa ON bony_ukryte(grupa_id, wersja);
+        CREATE INDEX IF NOT EXISTS idx_bony_zrodlo ON bony(zrodlo_id);
+        CREATE INDEX IF NOT EXISTS idx_uzytkownicy_grupa ON uzytkownicy(grupa_id);
+        CREATE INDEX IF NOT EXISTS idx_bony_wersja ON bony(wersja);
+      `);
+      // globalny licznik wersji bonów
+      db.prepare(
+        "INSERT OR IGNORE INTO ustawienia (klucz, wartosc) VALUES ('wersja_globalna', CAST((SELECT COALESCE(MAX(wersja), 0) FROM bony) AS TEXT))"
+      ).run();
+      db.exec('PRAGMA user_version = 2');
+    });
+  }
+}
+
+// Globalny licznik wersji bonów. Wołać TYLKO wewnątrz transakcji, przy każdym zapisie bonu
+// (i przy zdarzeniach zmieniających widoczność bonów w grupie).
+const cacheLicznika = new WeakMap();
+function nastepnaWersja(db) {
+  let q = cacheLicznika.get(db);
+  if (!q) {
+    q = {
+      zwieksz: db.prepare(
+        "UPDATE ustawienia SET wartosc = CAST(CAST(wartosc AS INTEGER) + 1 AS TEXT) WHERE klucz = 'wersja_globalna'"
+      ),
+      odczyt: db.prepare("SELECT wartosc FROM ustawienia WHERE klucz = 'wersja_globalna'"),
+    };
+    cacheLicznika.set(db, q);
+  }
+  q.zwieksz.run();
+  return Number(q.odczyt.get().wartosc);
+}
+
+function aktualnaWersja(db) {
+  const w = db.prepare("SELECT wartosc FROM ustawienia WHERE klucz = 'wersja_globalna'").get();
+  return w ? Number(w.wartosc) : 0;
+}
+
 function otworz(DATA_DIR) {
   const db = new DatabaseSync(path.join(DATA_DIR, 'kaucjuz.db'));
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   db.exec('PRAGMA busy_timeout = 5000');
   db.exec(SCHEMAT);
-  db.exec('PRAGMA user_version = 1');
+  migruj(db);
 
   transakcja(db, () => {
     const { n } = db.prepare('SELECT COUNT(*) AS n FROM sieci').get();
@@ -122,4 +202,4 @@ function otworz(DATA_DIR) {
   return db;
 }
 
-module.exports = { otworz, transakcja };
+module.exports = { otworz, transakcja, nastepnaWersja, aktualnaWersja };

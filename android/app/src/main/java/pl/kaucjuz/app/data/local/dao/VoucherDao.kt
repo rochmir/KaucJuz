@@ -22,6 +22,9 @@ interface VoucherDao {
     @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0")
     suspend fun countNonDeleted(): Int
 
+    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND (ownerId IS NULL OR ownerId = :myUserId)")
+    suspend fun countOwnNonDeleted(myUserId: String?): Int
+
     @Query("SELECT * FROM vouchers WHERE dirty = 1 AND syncError IS NULL")
     suspend fun getDirty(): List<VoucherEntity>
 
@@ -39,6 +42,19 @@ interface VoucherDao {
 
     @Query("UPDATE vouchers SET deleted = 1, modifiedAt = :modifiedAt, dirty = 1, syncError = NULL WHERE id = :id")
     suspend fun markDeleted(id: String, modifiedAt: Long)
+
+    @Query("UPDATE vouchers SET family = :family, modifiedAt = :modifiedAt, dirty = 1, syncError = NULL WHERE id = :id")
+    suspend fun setFamily(id: String, family: Boolean, modifiedAt: Long)
+
+    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND expiry >= :today")
+    fun observeActiveCountByNetwork(networkId: String, today: String): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND expiry >= :today")
+    suspend fun countActiveByNetwork(networkId: String, today: String): Int
+
+    /** Usuwa bony innych użytkowników (grupa) – przy zmianie grupy. */
+    @Query("DELETE FROM vouchers WHERE ownerId IS NOT NULL AND ownerId != :myUserId")
+    suspend fun deleteNotOwnedBy(myUserId: String)
 
     @Query("UPDATE vouchers SET syncError = :error WHERE id = :id")
     suspend fun updateSyncError(id: String, error: String?)

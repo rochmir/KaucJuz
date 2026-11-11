@@ -1,7 +1,10 @@
 package pl.kaucjuz.app.data.repository
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -9,17 +12,23 @@ import pl.kaucjuz.app.data.local.KaucDatabase
 import pl.kaucjuz.app.data.local.SyncPreferences
 import pl.kaucjuz.app.data.local.dao.VoucherDao
 import pl.kaucjuz.app.data.local.entity.VoucherEntity
+import pl.kaucjuz.app.data.mapper.isOwnedBy
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toEntity
+import pl.kaucjuz.app.data.mapper.toForeignSyncDto
 import pl.kaucjuz.app.data.mapper.toSyncDto
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
+import pl.kaucjuz.app.data.remote.dto.AddSharedVoucherRequest
 import pl.kaucjuz.app.data.remote.dto.SyncVouchersRequest
+import pl.kaucjuz.app.data.remote.dto.VoucherDto
 import pl.kaucjuz.app.data.remote.safeApiCall
 import pl.kaucjuz.app.data.session.SessionStore
 import pl.kaucjuz.app.data.sync.SyncLock
 import pl.kaucjuz.app.data.sync.SyncScheduler
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Voucher
+import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,11 +45,22 @@ class VoucherRepository @Inject constructor(
     private val json: Json
 ) {
 
+    private val myUserIdFlow = sessionStore.session.map { it?.userId }.distinctUntilChanged()
+
+    private fun myUserId(): String? = sessionStore.currentSession?.userId
+
     fun observeVouchers(): Flow<List<Voucher>> =
-        voucherDao.observeNonDeleted().map { list -> list.map { it.toDomain() } }
+        combine(voucherDao.observeNonDeleted(), myUserIdFlow) { list, me -> list.map { it.toDomain(me) } }
 
     fun observeVoucher(id: String): Flow<Voucher?> =
-        voucherDao.observeById(id).map { it?.toDomain() }
+        combine(voucherDao.observeById(id), myUserIdFlow) { entity, me -> entity?.toDomain(me) }
+
+    /** Liczba aktywnych (niewykorzystanych, nieprzeterminowanych) bonów danej sieci. */
+    suspend fun countActiveByNetwork(networkId: String): Int =
+        voucherDao.countActiveByNetwork(networkId, LocalDate.now().toString())
+
+    fun observeActiveCountByNetwork(networkId: String): Flow<Int> =
+        voucherDao.observeActiveCountByNetwork(networkId, LocalDate.now().toString())
 
     suspend fun add(
         networkId: String,
@@ -49,12 +69,14 @@ class VoucherRepository @Inject constructor(
         issueDate: String? = null,
         code: String? = null,
         codeType: String? = null,
-        address: String? = null
+        address: String? = null,
+        family: Boolean = false
     ): ApiResult<String> {
         val id = UUID.randomUUID().toString().lowercase()
         val now = System.currentTimeMillis()
+        val me = myUserId()
         val isAdded = database.withTransaction {
-            val count = voucherDao.countNonDeleted()
+            val count = voucherDao.countOwnNonDeleted(me)
             if (count >= 500) {
                 false
             } else {
@@ -65,7 +87,7 @@ class VoucherRepository @Inject constructor(
                     expiry = expiry,
                     issueDate = issueDate,
                     code = code,
-                    codeType = codeType,
+                    codeType = codeType?.let { CodeKind.fromApi(it).apiValue },
                     address = address,
                     used = false,
                     usedAt = null,
@@ -75,7 +97,9 @@ class VoucherRepository @Inject constructor(
                     dirty = true,
                     createdAt = now,
                     restorePending = false,
-                    syncError = null
+                    syncError = null,
+                    family = family,
+                    ownerId = me
                 )
                 voucherDao.upsert(entity)
                 true
@@ -88,22 +112,110 @@ class VoucherRepository @Inject constructor(
         return ApiResult.Success(id)
     }
 
-    suspend fun markUsed(id: String) {
+    /** Oznaczenie „wykorzystany” jest dozwolone także dla bonów rodzinnych innych członków grupy. */
+    suspend fun markUsed(id: String): Boolean {
+        if (voucherDao.getById(id) == null) return false
         val now = System.currentTimeMillis()
         voucherDao.markUsed(id = id, usedAt = now, modifiedAt = now)
         syncScheduler.syncNow()
+        return true
     }
 
-    suspend fun restore(id: String) {
-        val now = System.currentTimeMillis()
-        voucherDao.restore(id = id, modifiedAt = now)
+    /** Tylko dla własnych bonów; zwraca false, gdy bon jest cudzy lub nie istnieje. */
+    suspend fun restore(id: String): Boolean {
+        if (!isOwnVoucher(id)) return false
+        voucherDao.restore(id = id, modifiedAt = System.currentTimeMillis())
         syncScheduler.syncNow()
+        return true
     }
 
-    suspend fun delete(id: String) {
-        val now = System.currentTimeMillis()
-        voucherDao.markDeleted(id = id, modifiedAt = now)
+    /** Tylko dla własnych bonów; zwraca false, gdy bon jest cudzy lub nie istnieje. */
+    suspend fun delete(id: String): Boolean {
+        if (!isOwnVoucher(id)) return false
+        voucherDao.markDeleted(id = id, modifiedAt = System.currentTimeMillis())
         syncScheduler.syncNow()
+        return true
+    }
+
+    /** Zmiana „Osobisty / Rodzinny” - tylko właściciel. */
+    suspend fun setFamily(id: String, family: Boolean): Boolean {
+        if (!isOwnVoucher(id)) return false
+        voucherDao.setFamily(id = id, family = family, modifiedAt = System.currentTimeMillis())
+        syncScheduler.syncNow()
+        return true
+    }
+
+    private suspend fun isOwnVoucher(id: String): Boolean =
+        voucherDao.getById(id)?.isOwnedBy(myUserId()) == true
+
+    /**
+     * Kopia powiązana z linku udostępnienia. Zwraca id nowego bonu.
+     * Błędy: LINK_NIEAKTYWNY, NIE_ZNALEZIONO, JUZ_DODANY (patrz [ApiResult.Error.type]).
+     */
+    suspend fun addFromShareLink(token: String, bonId: String, family: Boolean): ApiResult<String> {
+        val newId = UUID.randomUUID().toString().lowercase()
+        val result = safeApiCall(json) {
+            kaucApi.addSharedVoucher(
+                AddSharedVoucherRequest(token = token, bonId = bonId, id = newId, rodzinny = family)
+            )
+        }
+        return when (result) {
+            is ApiResult.Success -> {
+                val dto = result.data.bon
+                if (dto == null) {
+                    ApiResult.Error(message = "Brak danych bonu w odpowiedzi serwera")
+                } else {
+                    val entity = dto.toEntity(dirty = false, createdAt = System.currentTimeMillis())
+                        .let { if (it.ownerId == null) it.copy(ownerId = myUserId()) else it }
+                    voucherDao.upsert(entity)
+                    syncScheduler.syncNow()
+                    ApiResult.Success(entity.id)
+                }
+            }
+            is ApiResult.Error -> result
+            is ApiResult.NetworkError -> result
+        }
+    }
+
+    /** Synchronizacja „po cichu” dla ekranów na pierwszym planie: pomija, gdy synchronizacja już trwa. */
+    suspend fun syncQuietly() {
+        if (syncLock.mutex.isLocked) return
+        try {
+            sync()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // ciche
+        }
+    }
+
+    /** Zapisuje odpowiedź serwera na wysłane bony. */
+    private suspend fun applyPushResponse(
+        odrzucone: List<String>,
+        bony: List<VoucherDto>,
+        sentModifiedAt: Map<String, Long>
+    ) {
+        database.withTransaction {
+            if (odrzucone.isNotEmpty()) {
+                voucherDao.deleteByIds(odrzucone)
+            }
+            for (serverVoucher in bony) {
+                if (serverVoucher.usuniety) {
+                    voucherDao.deleteById(serverVoucher.id)
+                    continue
+                }
+                val local = voucherDao.getById(serverVoucher.id)
+                if (local == null) {
+                    voucherDao.upsert(serverVoucher.toEntity(dirty = false))
+                } else if (local.modifiedAt == sentModifiedAt[serverVoucher.id]) {
+                    voucherDao.upsert(serverVoucher.toEntity(dirty = false, createdAt = local.createdAt))
+                } else {
+                    voucherDao.upsert(
+                        local.copy(serverVersion = serverVoucher.wersja ?: local.serverVersion, dirty = true)
+                    )
+                }
+            }
+        }
     }
 
     suspend fun sync(): ApiResult<Unit> = syncLock.mutex.withLock {
@@ -113,127 +225,58 @@ class VoucherRepository @Inject constructor(
 
         var pushError: ApiResult<Unit>? = null
 
-        // (a) push: wyślij dirty (syncError == null) w paczkach po 200 do /bony/sync
-        val dirty = voucherDao.getDirty()
-        if (dirty.isNotEmpty()) {
-            for (chunk in dirty.chunked(200)) {
-                if (!isSessionValid()) return ApiResult.Success(Unit)
+        // (a) push: wyślij dirty (syncError == null) w paczkach po 200 do /bony/sync.
+        // Cudze bony (grupa) wysyłamy tylko z oznaczeniem "wykorzystany" - bez usunięcia/przywrócenia.
+        fun dtoFor(e: VoucherEntity) = if (e.isOwnedBy(initialUserId)) e.toSyncDto() else e.toForeignSyncDto()
 
-                val chunkResult = safeApiCall(json) {
-                    kaucApi.syncVouchers(SyncVouchersRequest(bony = chunk.map { it.toSyncDto() }))
+        val dirty = voucherDao.getDirty().filter { it.isOwnedBy(initialUserId) || it.used }
+        for (chunk in dirty.chunked(200)) {
+            if (!isSessionValid()) return ApiResult.Success(Unit)
+
+            val sentMap = chunk.associate { it.id to it.modifiedAt }
+            val chunkResult = safeApiCall(json) {
+                kaucApi.syncVouchers(SyncVouchersRequest(bony = chunk.map { dtoFor(it) }))
+            }
+
+            when (chunkResult) {
+                is ApiResult.Success -> {
+                    if (!isSessionValid()) return ApiResult.Success(Unit)
+                    applyPushResponse(chunkResult.data.odrzucone, chunkResult.data.bony, sentMap)
                 }
+                is ApiResult.Error -> {
+                    if (chunkResult.httpCode == 400) {
+                        // Przy 400 dla paczki wyślij jej bony pojedynczo
+                        for (voucher in chunk) {
+                            if (!isSessionValid()) return ApiResult.Success(Unit)
 
-                when (chunkResult) {
-                    is ApiResult.Success -> {
-                        if (!isSessionValid()) return ApiResult.Success(Unit)
-                        val response = chunkResult.data
-                        val sentModifiedAtMap = chunk.associate { it.id to it.modifiedAt }
-
-                        database.withTransaction {
-                            if (response.odrzucone.isNotEmpty()) {
-                                voucherDao.deleteByIds(response.odrzucone)
+                            val singleResult = safeApiCall(json) {
+                                kaucApi.syncVouchers(SyncVouchersRequest(bony = listOf(dtoFor(voucher))))
                             }
-
-                            for (serverVoucher in response.bony) {
-                                if (serverVoucher.usuniety) {
-                                    voucherDao.deleteById(serverVoucher.id)
-                                } else {
-                                    val sentModifiedAt = sentModifiedAtMap[serverVoucher.id]
-                                    val local = voucherDao.getById(serverVoucher.id)
-                                    if (local != null) {
-                                        if (local.modifiedAt == sentModifiedAt) {
-                                            voucherDao.upsert(
-                                                serverVoucher.toEntity(
-                                                    dirty = false,
-                                                    createdAt = local.createdAt
-                                                )
-                                            )
-                                        } else {
-                                            voucherDao.upsert(
-                                                local.copy(
-                                                    serverVersion = serverVoucher.wersja ?: local.serverVersion,
-                                                    dirty = true
-                                                )
-                                            )
-                                        }
-                                    } else {
-                                        voucherDao.upsert(serverVoucher.toEntity(dirty = false))
-                                    }
+                            when (singleResult) {
+                                is ApiResult.Success -> {
+                                    if (!isSessionValid()) return ApiResult.Success(Unit)
+                                    applyPushResponse(
+                                        singleResult.data.odrzucone,
+                                        singleResult.data.bony,
+                                        mapOf(voucher.id to voucher.modifiedAt)
+                                    )
+                                }
+                                is ApiResult.Error -> {
+                                    if (!isSessionValid()) return ApiResult.Success(Unit)
+                                    voucherDao.updateSyncError(voucher.id, singleResult.message)
+                                    if (pushError == null) pushError = singleResult
+                                }
+                                is ApiResult.NetworkError -> {
+                                    if (pushError == null) pushError = singleResult
                                 }
                             }
                         }
+                    } else if (pushError == null) {
+                        pushError = chunkResult
                     }
-                    is ApiResult.Error -> {
-                        if (chunkResult.httpCode == 400) {
-                            // Przy 400 dla paczki wyślij jej bony pojedynczo
-                            for (voucher in chunk) {
-                                if (!isSessionValid()) return ApiResult.Success(Unit)
-
-                                val singleResult = safeApiCall(json) {
-                                    kaucApi.syncVouchers(SyncVouchersRequest(bony = listOf(voucher.toSyncDto())))
-                                }
-
-                                when (singleResult) {
-                                    is ApiResult.Success -> {
-                                        if (!isSessionValid()) return ApiResult.Success(Unit)
-                                        val response = singleResult.data
-                                        database.withTransaction {
-                                            if (response.odrzucone.isNotEmpty()) {
-                                                voucherDao.deleteByIds(response.odrzucone)
-                                            }
-                                            for (serverVoucher in response.bony) {
-                                                if (serverVoucher.usuniety) {
-                                                    voucherDao.deleteById(serverVoucher.id)
-                                                } else {
-                                                    val local = voucherDao.getById(serverVoucher.id)
-                                                    if (local != null) {
-                                                        if (local.modifiedAt == voucher.modifiedAt) {
-                                                            voucherDao.upsert(
-                                                                serverVoucher.toEntity(
-                                                                    dirty = false,
-                                                                    createdAt = local.createdAt
-                                                                )
-                                                            )
-                                                        } else {
-                                                            voucherDao.upsert(
-                                                                local.copy(
-                                                                    serverVersion = serverVoucher.wersja ?: local.serverVersion,
-                                                                    dirty = true
-                                                                )
-                                                            )
-                                                        }
-                                                    } else {
-                                                        voucherDao.upsert(serverVoucher.toEntity(dirty = false))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    is ApiResult.Error -> {
-                                        if (!isSessionValid()) return ApiResult.Success(Unit)
-                                        voucherDao.updateSyncError(voucher.id, singleResult.message)
-                                        if (pushError == null) {
-                                            pushError = singleResult
-                                        }
-                                    }
-                                    is ApiResult.NetworkError -> {
-                                        if (pushError == null) {
-                                            pushError = singleResult
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            if (pushError == null) {
-                                pushError = chunkResult
-                            }
-                        }
-                    }
-                    is ApiResult.NetworkError -> {
-                        if (pushError == null) {
-                            pushError = chunkResult
-                        }
-                    }
+                }
+                is ApiResult.NetworkError -> {
+                    if (pushError == null) pushError = chunkResult
                 }
             }
         }
@@ -242,8 +285,18 @@ class VoucherRepository @Inject constructor(
         if (!isSessionValid()) return ApiResult.Success(Unit)
 
         val cursor = syncPreferences.getCursor()
-        val pullResult = safeApiCall(json) {
-            kaucApi.vouchers(od = cursor)
+        val storedGroupId = syncPreferences.getGroupId()
+        var pullResult = safeApiCall(json) { kaucApi.vouchers(od = cursor) }
+
+        // zmiana grupy: usuń cudze bony i pobierz wszystko od początku
+        val firstPull = pullResult.getOrNull()
+        if (firstPull != null && shouldResetForGroupChange(storedGroupId, firstPull.grupaId)) {
+            if (!isSessionValid()) return ApiResult.Success(Unit)
+            voucherDao.deleteNotOwnedBy(initialUserId)
+            syncPreferences.saveCursor(0L)
+            if (cursor != 0L) {
+                pullResult = safeApiCall(json) { kaucApi.vouchers(od = 0L) }
+            }
         }
 
         when (pullResult) {
@@ -254,6 +307,7 @@ class VoucherRepository @Inject constructor(
                 database.withTransaction {
                     for (serverVoucher in getResponse.bony) {
                         if (serverVoucher.usuniety) {
+                            // także stuby cudzych bonów {id, usuniety:true}
                             voucherDao.deleteById(serverVoucher.id)
                         } else {
                             val local = voucherDao.getById(serverVoucher.id)
@@ -261,10 +315,7 @@ class VoucherRepository @Inject constructor(
                                 voucherDao.upsert(serverVoucher.toEntity(dirty = false))
                             } else if (!local.dirty) {
                                 voucherDao.upsert(
-                                    serverVoucher.toEntity(
-                                        dirty = false,
-                                        createdAt = local.createdAt
-                                    )
+                                    serverVoucher.toEntity(dirty = false, createdAt = local.createdAt)
                                 )
                             }
                         }
@@ -273,19 +324,20 @@ class VoucherRepository @Inject constructor(
 
                 if (!isSessionValid()) return ApiResult.Success(Unit)
                 syncPreferences.saveCursor(getResponse.wersja)
+                syncPreferences.saveGroupId(getResponse.grupaId)
             }
             is ApiResult.Error -> {
-                if (pushError == null) {
-                    pushError = pullResult
-                }
+                if (pushError == null) pushError = pullResult
             }
             is ApiResult.NetworkError -> {
-                if (pushError == null) {
-                    pushError = pullResult
-                }
+                if (pushError == null) pushError = pullResult
             }
         }
 
         return pushError ?: ApiResult.Success(Unit)
     }
 }
+
+/** Gdy grupa zwrócona przez serwer różni się od zapamiętanej, trzeba usunąć cudze bony i pobrać wszystko od 0. */
+internal fun shouldResetForGroupChange(storedGroupId: String?, serverGroupId: String?): Boolean =
+    storedGroupId != serverGroupId

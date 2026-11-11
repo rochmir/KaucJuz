@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dodawanie bonu z linku udostepnienia -->
+    <string name="add_shared_title">Bon od znajomego</string>
+    <string name="add_shared_used_info">Ten bon został już wykorzystany</string>
+    <string name="add_shared_valid_until">ważny do %1$s</string>
+    <string name="add_shared_code_barcode">Kod kreskowy</string>
+    <string name="add_shared_code_qr">Kod QR</string>
+    <string name="add_shared_personal">Osobisty</string>
+    <string name="add_shared_family">Rodzinny</string>
+    <string name="add_shared_button">Dodaj do portfela</string>
+    <string name="add_shared_toast_added">Bon dodany do portfela</string>
+    <string name="add_shared_error_inactive">Link wygasł lub został unieważniony</string>
+    <string name="add_shared_error_already">Masz już ten bon</string>
+    <string name="add_shared_error_not_found">Nie znaleziono tego bonu</string>
+    <string name="add_shared_error_offline">Brak połączenia z internetem.</string>
+    <string name="add_shared_retry">Spróbuj ponownie</string>
+
+    <!-- Ustawienia: profil -->
+    <string name="settings_profile_section">Profil</string>
+    <string name="settings_edit_profile">Edytuj profil</string>
+</resources>

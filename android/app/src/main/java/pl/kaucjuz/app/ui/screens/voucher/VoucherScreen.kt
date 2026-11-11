@@ -70,7 +70,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.zxing.BarcodeFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -101,6 +104,7 @@ fun VoucherScreen(
     voucherId: String,
     onBack: () -> Unit,
     onShare: (String) -> Unit,
+    onUsedNavigate: (networkFilter: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VoucherViewModel = hiltViewModel(),
 ) {
@@ -140,12 +144,13 @@ fun VoucherScreen(
         }
     }
 
-    // Odświeżanie statusu co 10 s, gdy ekran jest widoczny, tylko jeśli bon jest udostępniony
+    // Odświeżanie w tle co 15 s (co 10 s dla bonu udostępnionego), gdy ekran jest widoczny (RESUMED)
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(state.isShared) {
-        if (state.isShared) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (isActive) {
-                delay(10_000L)
-                viewModel.sync()
+                delay(if (state.isShared) 10_000L else 15_000L)
+                viewModel.syncQuietly()
             }
         }
     }
@@ -153,8 +158,10 @@ fun VoucherScreen(
     val toastMarkedUsed = stringResource(R.string.voucher_toast_marked_used)
     val toastRestored = stringResource(R.string.voucher_toast_restored)
     val toastDeleted = stringResource(R.string.voucher_toast_deleted)
+    val toastVisibility = stringResource(R.string.voucher_toast_visibility_changed)
 
     val voucher = state.voucher
+    val isOwn = voucher?.isOwn ?: true
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -165,16 +172,18 @@ fun VoucherScreen(
                 title = stringResource(R.string.voucher_title),
                 onBack = onBack,
                 actions = {
-                    CircleIconButton(
-                        icon = Icons.Rounded.Share,
-                        contentDescription = stringResource(R.string.voucher_action_share),
-                        onClick = { onShare(voucherId) },
-                    )
-                    CircleIconButton(
-                        icon = Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.voucher_action_settings),
-                        onClick = { showSettingsSheet = true },
-                    )
+                    if (isOwn) {
+                        CircleIconButton(
+                            icon = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.voucher_action_share),
+                            onClick = { onShare(voucherId) },
+                        )
+                        CircleIconButton(
+                            icon = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.voucher_action_settings),
+                            onClick = { showSettingsSheet = true },
+                        )
+                    }
                 },
             )
         },
@@ -251,6 +260,21 @@ fun VoucherScreen(
                                 fontSize = 20.sp,
                             ),
                         )
+                        if (!voucher.isOwn || voucher.family) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (!voucher.isOwn && !voucher.ownerName.isNullOrBlank()) {
+                                    Text(
+                                        text = stringResource(R.string.voucher_owner_from_format, voucher.ownerName),
+                                        color = c.pom,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                                    )
+                                }
+                                if (voucher.family) FamilyChip()
+                            }
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -290,39 +314,16 @@ fun VoucherScreen(
                     .padding(horizontal = 18.dp, vertical = 16.dp),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Przełącznik „Kod kreskowy / Kod QR” .d-toggle
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(KaucShapes.Pill)
-                            .background(c.tlo)
-                            .padding(4.dp),
-                    ) {
-                        CodeTypeToggleButton(
-                            label = stringResource(R.string.voucher_code_barcode),
-                            selected = !state.isQrMode,
-                            onClick = { viewModel.setQrMode(false) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        CodeTypeToggleButton(
-                            label = stringResource(R.string.voucher_code_qr),
-                            selected = state.isQrMode,
-                            onClick = { viewModel.setQrMode(true) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-
                     // Obszar z kodem .d-obszar (ZAWSZE na białym tle)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 14.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(Color.White)
                             .padding(horizontal = 8.dp, vertical = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val format = BarcodeGenerator.determineFormat(state.isQrMode, voucher.codeType)
+                        val format = BarcodeGenerator.formatFor(voucher.codeKind)
                         val barcodeState by produceState<BarcodeResult>(
                             initialValue = BarcodeResult.Loading,
                             key1 = voucher.code,
@@ -472,6 +473,30 @@ fun VoucherScreen(
                             value = Dates.formatDisplayDate(voucher.issueDate),
                         )
                     }
+                    // Widoczność (Osobisty / Rodzinny) - tylko właściciel w grupie
+                    if (isOwn && state.inGroup) {
+                        HorizontalDivider(color = c.linia, thickness = 1.dp)
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                            Text(
+                                text = stringResource(R.string.voucher_row_visibility),
+                                color = c.pom,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            TwoOptionToggle(
+                                firstLabel = stringResource(R.string.voucher_visibility_personal),
+                                secondLabel = stringResource(R.string.voucher_visibility_family),
+                                secondSelected = voucher.family,
+                                onSelect = { family ->
+                                    if (family != voucher.family) {
+                                        coroutineScope.launch {
+                                            if (viewModel.setFamily(family)) toastHost.showSnackbar(toastVisibility)
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
                     // Dodano
                     HorizontalDivider(color = c.linia, thickness = 1.dp)
                     InfoRow(
@@ -499,29 +524,33 @@ fun VoucherScreen(
                 VoucherSlider(
                     onConfirmed = {
                         coroutineScope.launch {
-                            viewModel.markUsed()
-                            toastHost.showSnackbar(toastMarkedUsed)
-                            delay(1000L)
-                            onBack()
+                            val result = viewModel.markUsed()
+                            if (result != null) {
+                                toastHost.showSnackbar(toastMarkedUsed)
+                                delay(1000L)
+                                onUsedNavigate(result.networkFilter)
+                            }
                         }
                     },
                 )
             }
 
-            // Przycisk „Udostępnij bon”
-            GradientButton(
-                text = stringResource(R.string.voucher_share_button),
-                variant = ButtonVariant.Soft,
-                icon = Icons.Rounded.Share,
-                onClick = { onShare(voucherId) },
-            )
+            // Przycisk „Udostępnij bon” - tylko właściciel
+            if (isOwn) {
+                GradientButton(
+                    text = stringResource(R.string.voucher_share_button),
+                    variant = ButtonVariant.Soft,
+                    icon = Icons.Rounded.Share,
+                    onClick = { onShare(voucherId) },
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
         }
     }
 
     // Dolny arkusz ustawień bonu (ModalBottomSheet)
-    if (showSettingsSheet && voucher != null) {
+    if (showSettingsSheet && voucher != null && voucher.isOwn) {
         val sheetState = rememberModalBottomSheetState()
         ModalBottomSheet(
             onDismissRequest = { showSettingsSheet = false },
@@ -612,9 +641,10 @@ fun VoucherScreen(
                     onClick = {
                         showDeleteConfirmDialog = false
                         coroutineScope.launch {
-                            viewModel.delete()
-                            toastHost.showSnackbar(toastDeleted)
-                            onBack()
+                            if (viewModel.delete()) {
+                                toastHost.showSnackbar(toastDeleted)
+                                onBack()
+                            }
                         }
                     },
                 ) {
@@ -633,38 +663,6 @@ fun VoucherScreen(
                     )
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun CodeTypeToggleButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = KaucTheme.colors
-    val bg = if (selected) c.pow else Color.Transparent
-    val fg = if (selected) c.tusz else c.pom
-    var boxModifier = modifier
-        .clickable(role = Role.RadioButton, onClick = onClick)
-    if (selected) {
-        boxModifier = boxModifier.kaucShadow(KaucShapes.Pill)
-    }
-    boxModifier = boxModifier
-        .clip(KaucShapes.Pill)
-        .background(bg)
-        .padding(vertical = 8.dp)
-
-    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
-        Text(
-            text = label,
-            color = fg,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-            ),
         )
     }
 }

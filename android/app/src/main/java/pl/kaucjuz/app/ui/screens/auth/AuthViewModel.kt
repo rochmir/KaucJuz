@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiResult
+import pl.kaucjuz.app.data.remote.ApiErrorType
 import pl.kaucjuz.app.data.repository.AuthRepository
+import pl.kaucjuz.app.domain.model.Gender
+import pl.kaucjuz.app.ui.screens.profile.ProfileFormState
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -28,6 +32,7 @@ data class AuthUiState(
     val hasloError: String? = null,
     val haslo2Error: String? = null,
     val bladOgolny: String? = null,
+    val profile: ProfileFormState = ProfileFormState(),
 )
 
 sealed interface AuthEvent {
@@ -56,6 +61,22 @@ class AuthViewModel @Inject constructor(
 
     fun onHaslo2Change(haslo2: String) {
         _uiState.update { it.copy(haslo2 = haslo2, haslo2Error = null, bladOgolny = null) }
+    }
+
+    fun onFirstNameChange(value: String) {
+        _uiState.update { it.copy(profile = it.profile.copy(firstName = value, firstNameError = null), bladOgolny = null) }
+    }
+
+    fun onLastNameChange(value: String) {
+        _uiState.update { it.copy(profile = it.profile.copy(lastName = value, lastNameError = null), bladOgolny = null) }
+    }
+
+    fun onGenderChange(value: Gender) {
+        _uiState.update { it.copy(profile = it.profile.copy(gender = value, genderError = null), bladOgolny = null) }
+    }
+
+    fun onBirthDateChange(value: LocalDate) {
+        _uiState.update { it.copy(profile = it.profile.copy(birthDate = value, birthDateError = null), bladOgolny = null) }
     }
 
     fun togglePokazHaslo() {
@@ -98,12 +119,16 @@ class AuthViewModel @Inject constructor(
     }
 
     fun register(onSuccess: (() -> Unit)? = null) {
+        if (_uiState.value.ladowanie) return
         val state = _uiState.value
         val emailValid = validateEmail(state.email)
         val hasloValid = validatePassword(state.haslo)
         val haslo2Valid = validatePasswordMatch(state.haslo, state.haslo2)
+        val validatedProfile = state.profile.validated()
+        _uiState.update { it.copy(profile = validatedProfile) }
+        val profile = validatedProfile.toProfileOrNull()
 
-        if (!emailValid || !hasloValid || !haslo2Valid) {
+        if (!emailValid || !hasloValid || !haslo2Valid || validatedProfile.hasErrors || profile == null) {
             viewModelScope.launch {
                 _events.emit(AuthEvent.Error("Popraw błędy w formularzu"))
             }
@@ -112,7 +137,7 @@ class AuthViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(ladowanie = true, bladOgolny = null) }
-            val result = authRepository.register(state.email, state.haslo)
+            val result = authRepository.register(state.email, state.haslo, profile)
             when (result) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(ladowanie = false) }
@@ -120,7 +145,17 @@ class AuthViewModel @Inject constructor(
                     onSuccess?.invoke()
                 }
                 is ApiResult.Error -> {
-                    val message = mapErrorMessage(result.code, result.message)
+                    val tooYoung = result.type == ApiErrorType.TOO_YOUNG
+                    val message = if (tooYoung) {
+                        "Aplikacja jest dla osób, które ukończyły 13 lat."
+                    } else {
+                        mapErrorMessage(result.code, result.message)
+                    }
+                    if (tooYoung) {
+                        _uiState.update {
+                            it.copy(profile = it.profile.copy(birthDateError = pl.kaucjuz.app.R.string.profile_error_too_young))
+                        }
+                    }
                     _uiState.update { it.copy(ladowanie = false, bladOgolny = message) }
                     _events.emit(AuthEvent.Error(message))
                 }

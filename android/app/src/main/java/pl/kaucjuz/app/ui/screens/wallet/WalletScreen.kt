@@ -37,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,12 +61,16 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import pl.kaucjuz.app.ui.screens.voucher.FamilyChip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.VoucherStatus
-import pl.kaucjuz.app.ui.components.BottomTab
 import pl.kaucjuz.app.ui.components.CircleIconButton
-import pl.kaucjuz.app.ui.components.KaucBottomBar
+import pl.kaucjuz.app.ui.components.bottomBarContentPadding
 import pl.kaucjuz.app.ui.components.NetworkAvatar
 import pl.kaucjuz.app.ui.components.StatusBadge
 import pl.kaucjuz.app.ui.theme.KaucGradient
@@ -79,10 +84,10 @@ import pl.kaucjuz.app.util.Money
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WalletScreen(
-    onTabSelected: (BottomTab) -> Unit,
-    onScan: () -> Unit,
     onOpenVoucher: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
+    initialFilter: String? = null,
+    onFilterConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
@@ -91,6 +96,25 @@ fun WalletScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onResume()
+    }
+
+    // Filtr przekazany argumentem (stosowany raz na zmianę wartości)
+    LaunchedEffect(initialFilter) {
+        if (initialFilter != null) {
+            viewModel.selectFilter(initialFilter)
+            onFilterConsumed()
+        }
+    }
+
+    // Odświeżanie w tle co 15 s, gdy ekran jest widoczny (RESUMED)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                delay(15_000L)
+                viewModel.syncQuietly()
+            }
+        }
     }
 
     Scaffold(
@@ -119,13 +143,7 @@ fun WalletScreen(
                 )
             }
         },
-        bottomBar = {
-            KaucBottomBar(
-                selected = BottomTab.WALLET,
-                onTabSelected = onTabSelected,
-                onScan = onScan,
-            )
-        },
+        bottomBar = { Spacer(Modifier.height(bottomBarContentPadding())) },
     ) { paddingValues ->
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -413,7 +431,15 @@ private fun VoucherRow(
         stringResource(R.string.wallet_expiry_format, item.formattedExpiry)
     }
 
-    val accessibilityDesc = "$networkName, ${item.formattedAmount}, $expiryText, ${item.voucher.status}"
+    val statusText = stringResource(
+        when (item.voucher.status) {
+            VoucherStatus.ACTIVE -> R.string.status_active
+            VoucherStatus.EXPIRING -> R.string.status_expiring
+            VoucherStatus.EXPIRED -> R.string.status_expired
+            VoucherStatus.USED -> R.string.status_used
+        }
+    )
+    val accessibilityDesc = "$networkName, ${item.formattedAmount}, $expiryText, $statusText"
 
     Box(
         modifier = modifier
@@ -450,6 +476,9 @@ private fun VoucherRow(
                         color = c.tusz,
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                     )
+                    if (item.voucher.family) {
+                        FamilyChip()
+                    }
                     if (item.voucher.syncError != null) {
                         Icon(
                             imageVector = Icons.Rounded.Warning,
@@ -464,6 +493,13 @@ private fun VoucherRow(
                     color = c.pom,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 )
+                if (!item.voucher.isOwn && !item.voucher.ownerName.isNullOrBlank()) {
+                    Text(
+                        text = stringResource(R.string.voucher_owner_from_format, item.voucher.ownerName),
+                        color = c.pom,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                    )
+                }
             }
 
             Column(

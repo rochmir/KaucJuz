@@ -51,8 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.BuildConfig
 import pl.kaucjuz.app.R
-import pl.kaucjuz.app.ui.components.BottomTab
-import pl.kaucjuz.app.ui.components.KaucBottomBar
+import pl.kaucjuz.app.ui.components.bottomBarContentPadding
 import pl.kaucjuz.app.ui.components.KaucTextField
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.theme.KaucShapes
@@ -66,14 +65,14 @@ private const val PRIVACY_POLICY_URL = "https://kaucjuz.pl/prywatnosc.html"
  */
 @Composable
 fun SettingsScreen(
-    onTabSelected: (BottomTab) -> Unit,
-    onScan: () -> Unit,
     onLoggedOut: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val userEmail by viewModel.userEmail.collectAsStateWithLifecycle()
+    val userName by viewModel.userName.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
     val uriHandler = LocalUriHandler.current
 
@@ -84,13 +83,7 @@ fun SettingsScreen(
         topBar = {
             KaucTopBar(title = stringResource(R.string.screen_settings))
         },
-        bottomBar = {
-            KaucBottomBar(
-                selected = BottomTab.SETTINGS,
-                onTabSelected = onTabSelected,
-                onScan = onScan,
-            )
-        },
+        bottomBar = { Spacer(Modifier.height(bottomBarContentPadding())) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -133,17 +126,26 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.settings_account_section),
+                            text = stringResource(R.string.settings_profile_section),
                             color = c.pom,
                             style = MaterialTheme.typography.labelMedium,
                         )
                         Text(
-                            text = userEmail.ifEmpty { "—" },
+                            text = userName.ifEmpty { userEmail.ifEmpty { "—" } },
                             color = c.tusz,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (userName.isNotEmpty()) {
+                            Text(
+                                text = userEmail,
+                                color = c.pom,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -157,6 +159,12 @@ fun SettingsScreen(
                     .background(c.pow),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_edit_profile),
+                        icon = Icons.Rounded.Person,
+                        onClick = onEditProfile,
+                    )
+                    HorizontalDivider(color = c.linia, thickness = 1.dp)
                     SettingsRow(
                         title = stringResource(R.string.settings_logout),
                         icon = Icons.AutoMirrored.Rounded.Logout,

@@ -3,7 +3,8 @@
 
 const crypto = require('node:crypto');
 const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson } = require('./wspolne');
-const { transakcja } = require('./db');
+const { transakcja, nastepnaWersja } = require('./db');
+const { utworzCzlonkostwo, utworzOpisBonu } = require('./czlonkostwo');
 
 const REGEX_UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const REGEX_TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -12,6 +13,9 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
   const bazaUrl = (adresPubliczny || 'https://kaucjuz.pl').replace(/\/+$/, '');
   const limitPubU = mapaLimitow();
   const limitPubUzyj = mapaLimitow();
+  const limitDodaj = mapaLimitow();
+  const czlonkostwo = utworzCzlonkostwo(db);
+  const opisBonu = utworzOpisBonu(db, krypto);
 
   const qUdostepnieniePoId = db.prepare('SELECT id, uzytkownik_id, uniewazniono FROM udostepnienia WHERE id = ?');
   const qUniewaznij = db.prepare('UPDATE udostepnienia SET uniewazniono = 1 WHERE id = ?');
@@ -51,18 +55,11 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     ORDER BY b.termin ASC, b.utworzono ASC
   `);
   const qPubBonWUdostepnieniu = db.prepare(`
-    SELECT b.id, b.uzytkownik_id, b.uzyty, b.uzyty_kiedy, b.usuniety
+    SELECT b.id, b.uzytkownik_id, b.uzyty, b.uzyty_kiedy, b.usuniety, b.zrodlo_id
     FROM udostepnienia_bony ub
     JOIN bony b ON b.id = ub.bon_id
     WHERE ub.udostepnienie_id = ? AND b.id = ?
   `);
-  const qAktualizujUzytyBonu = db.prepare(`
-    UPDATE bony
-    SET uzyty = 1, uzyty_kiedy = ?, uzyty_przez_link = 1, wersja = ?
-    WHERE id = ?
-  `);
-  const qZwiekszWersjeUzytkownika = db.prepare('UPDATE uzytkownicy SET wersja_bonow = wersja_bonow + 1 WHERE id = ?');
-  const qPobierzWersjeUzytkownika = db.prepare('SELECT wersja_bonow FROM uzytkownicy WHERE id = ?');
   const qPobierzStanBonu = db.prepare('SELECT uzyty, uzyty_kiedy FROM bony WHERE id = ?');
 
   // ---------- POST /api/v1/udostepnienia ----------
@@ -126,6 +123,96 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         uniewazniono: false,
       },
     });
+  }
+
+  const qPelnyBon = db.prepare('SELECT * FROM bony WHERE id = ?');
+  const qBonIstnieje = db.prepare('SELECT uzytkownik_id FROM bony WHERE id = ?');
+  const qMojaRodzina = db.prepare(
+    'SELECT 1 FROM bony WHERE uzytkownik_id = ? AND usuniety = 0 AND (id = ? OR zrodlo_id = ?) LIMIT 1'
+  );
+  const qLiczbaAktywnych = db.prepare('SELECT COUNT(*) AS ile FROM bony WHERE uzytkownik_id = ? AND usuniety = 0');
+  const qLiczbaWszystkich = db.prepare('SELECT COUNT(*) AS ile FROM bony WHERE uzytkownik_id = ?');
+  const qWstawKopie = db.prepare(`
+    INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
+                      uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)
+  `);
+
+  // ---------- POST /api/v1/udostepnienia/dodaj ----------
+  // Kopia powiązana: odbiorca dostaje własny bon, którego status „wykorzystany” jest wspólny z całą rodziną kopii.
+  async function dodajKopie(req, res) {
+    const u = konta.uwierzytelnij(req);
+    if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
+    if (limit(limitDodaj, ipKlienta(req), 60, 60 * 60 * 1000)) {
+      return bladApi(res, 429, 'ZA_DUZO_PROB', 'Zbyt wiele prób. Spróbuj ponownie później.', true);
+    }
+
+    const d = await czytajJson(req);
+    if (typeof d.token !== 'string' || !REGEX_TOKEN.test(d.token)) {
+      return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "token" jest niepoprawne.');
+    }
+    if (typeof d.bonId !== 'string' || !REGEX_UUID_V4.test(d.bonId)) {
+      return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "bonId" musi być poprawnym UUID v4.');
+    }
+    if (typeof d.id !== 'string' || !REGEX_UUID_V4.test(d.id)) {
+      return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "id" musi być poprawnym UUID v4 zapisanym małymi literami.');
+    }
+    if (d.rodzinny !== undefined && typeof d.rodzinny !== 'boolean') {
+      return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "rodzinny" musi być wartością logiczną.');
+    }
+
+    const ud = qPubUdostepnienie.get(krypto.skrot(d.token));
+    if (!ud || ud.uniewazniono === 1 || ud.wygasa < Date.now() || ud.zablokowany === 1) {
+      return bladApi(res, 410, 'LINK_NIEAKTYWNY', 'Link jest nieaktywny.');
+    }
+    const w = qPubBonWUdostepnieniu.get(ud.id, d.bonId);
+    if (!w || w.usuniety === 1) {
+      return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Bon nie istnieje w tym udostępnieniu lub został usunięty.');
+    }
+    if (qBonIstnieje.get(d.id)) {
+      // ponowienie po zgubionej odpowiedzi: ta sama kopia tego samego użytkownika -> zwróć ją
+      const istniejacy = qPelnyBon.get(d.id);
+      const korzenOryginalu = w.zrodlo_id || d.bonId;
+      if (istniejacy && istniejacy.uzytkownik_id === u.id && istniejacy.usuniety === 0 &&
+          istniejacy.zrodlo_id === korzenOryginalu) {
+        return json(res, 201, { ok: true, bon: opisBonu(istniejacy) });
+      }
+      return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Bon o takim identyfikatorze już istnieje.');
+    }
+
+    const wynik = transakcja(db, () => {
+      const orig = qPelnyBon.get(d.bonId);
+      if (!orig || orig.usuniety === 1) return { status: 404 };
+      const korzen = orig.zrodlo_id || orig.id;
+      if (qMojaRodzina.get(u.id, korzen, korzen)) return { status: 409 };
+      if (qLiczbaAktywnych.get(u.id).ile + 1 > 500) return { status: 400, tekst: 'Przekroczono limit 500 bonów na konto.' };
+      if (qLiczbaWszystkich.get(u.id).ile + 1 > 5000) return { status: 400, tekst: 'Przekroczono limit 5000 bonów na konto.' };
+      const teraz = Date.now();
+      qWstawKopie.run(
+        d.id,
+        u.id,
+        orig.siec,
+        orig.kwota_gr,
+        orig.termin,
+        orig.data_wydania ?? null,
+        orig.kod_szyfr,
+        orig.typ_kodu_szyfr,
+        orig.adres_szyfr,
+        orig.uzyty,
+        orig.uzyty_kiedy ?? null,
+        teraz,
+        teraz,
+        nastepnaWersja(db),
+        d.rodzinny === true ? 1 : 0,
+        korzen
+      );
+      return { status: 201, bon: opisBonu(qPelnyBon.get(d.id)) };
+    });
+
+    if (wynik.status === 404) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Bon nie istnieje w tym udostępnieniu lub został usunięty.');
+    if (wynik.status === 409) return bladApi(res, 409, 'JUZ_DODANY', 'Masz już ten bon w aplikacji.');
+    if (wynik.status === 400) return bladApi(res, 400, 'NIEPOPRAWNE_DANE', wynik.tekst);
+    json(res, 201, { ok: true, bon: wynik.bon });
   }
 
   // ---------- GET /api/v1/udostepnienia ----------
@@ -237,11 +324,8 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         return { ok: true, uzyty: true, uzytyKiedy: aktualny.uzyty_kiedy, juzByl: true };
       }
 
-      qZwiekszWersjeUzytkownika.run(ud.uzytkownik_id);
-      const uRow = qPobierzWersjeUzytkownika.get(ud.uzytkownik_id);
-      const nowaWersja = uRow ? uRow.wersja_bonow : 1;
-
-      qAktualizujUzytyBonu.run(teraz, nowaWersja, bonId);
+      // cała rodzina kopii (oryginał + kopie powiązane) dostaje status „wykorzystany”
+      czlonkostwo.propagujUzyty(bonId, teraz, bonId);
 
       return { ok: true, uzyty: true, uzytyKiedy: teraz, juzByl: false };
     });
@@ -260,6 +344,15 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         return true;
       }
       bladApi(res, 405, 'NIEPOPRAWNE_DANE', 'Niedozwolona metoda.');
+      return true;
+    }
+
+    if (sciezka === '/api/v1/udostepnienia/dodaj') {
+      if (req.method !== 'POST') {
+        bladApi(res, 405, 'NIEPOPRAWNE_DANE', 'Niedozwolona metoda.');
+        return true;
+      }
+      await dodajKopie(req, res);
       return true;
     }
 

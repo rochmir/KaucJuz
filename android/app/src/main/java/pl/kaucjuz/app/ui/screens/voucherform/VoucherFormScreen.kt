@@ -71,7 +71,9 @@ import pl.kaucjuz.app.ui.components.KaucTextField
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.components.LocalToastHostState
 import pl.kaucjuz.app.ui.components.NetworkAvatar
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.ui.rememberAppHaptics
+import pl.kaucjuz.app.ui.screens.voucher.TwoOptionToggle
 import pl.kaucjuz.app.ui.theme.KaucShapes
 import pl.kaucjuz.app.ui.theme.KaucTheme
 import pl.kaucjuz.app.ui.theme.Lato
@@ -422,34 +424,32 @@ fun VoucherFormScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 )
 
-                // Pigułki wyboru typu kodu (EAN-13, Code 128, QR, Inny)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val currentType = state.codeType
-                    CodeTypePill(
-                        label = stringResource(R.string.voucher_form_code_type_ean13),
-                        selected = currentType == "EAN_13",
-                        onClick = { viewModel.selectCodeType("EAN_13") },
+                // Przełącznik Kreskowy / QR - tylko przy ręcznym wpisie (kod ze skanera zachowuje swój rodzaj)
+                if (!state.isCodeFromScan) {
+                    TwoOptionToggle(
+                        firstLabel = stringResource(R.string.voucher_form_code_kind_barcode),
+                        secondLabel = stringResource(R.string.voucher_form_code_kind_qr),
+                        secondSelected = state.codeKind == CodeKind.QR,
+                        onSelect = { qr -> viewModel.selectCodeKind(if (qr) CodeKind.QR else CodeKind.BARCODE) },
+                        modifier = Modifier.padding(top = 4.dp),
                     )
-                    CodeTypePill(
-                        label = stringResource(R.string.voucher_form_code_type_code128),
-                        selected = currentType == "CODE_128",
-                        onClick = { viewModel.selectCodeType("CODE_128") },
+                }
+            }
+
+            // Osobisty / Rodzinny - tylko gdy użytkownik jest w grupie
+            if (state.inGroup) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.voucher_form_field_visibility),
+                        color = c.pom,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
-                    CodeTypePill(
-                        label = stringResource(R.string.voucher_form_code_type_qr),
-                        selected = currentType == "QR_CODE",
-                        onClick = { viewModel.selectCodeType("QR_CODE") },
-                    )
-                    CodeTypePill(
-                        label = stringResource(R.string.voucher_form_code_type_other),
-                        selected = currentType !in setOf("EAN_13", "CODE_128", "QR_CODE"),
-                        onClick = { viewModel.selectCodeType("CODE_128") },
+                    TwoOptionToggle(
+                        firstLabel = stringResource(R.string.voucher_visibility_personal),
+                        secondLabel = stringResource(R.string.voucher_visibility_family),
+                        secondSelected = state.family,
+                        onSelect = viewModel::selectFamily,
                     )
                 }
             }
@@ -641,40 +641,6 @@ private fun SprawdzBadge(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun CodeTypePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = KaucTheme.colors
-    val shape = KaucShapes.Pill
-    val bg = if (selected) c.tusz else c.pow
-    val fg = if (selected) c.pow else c.tusz
-
-    var boxModifier = modifier
-        .clickable(role = Role.RadioButton, onClick = onClick)
-    if (!selected) {
-        boxModifier = boxModifier.kaucShadow(shape)
-    }
-    boxModifier = boxModifier
-        .clip(shape)
-        .background(bg)
-        .padding(horizontal = 14.dp, vertical = 8.dp)
-
-    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
-        Text(
-            text = label,
-            color = fg,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
             ),
         )
     }

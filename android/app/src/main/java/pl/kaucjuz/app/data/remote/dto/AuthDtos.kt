@@ -5,7 +5,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class RegisterRequest(
     val email: String,
-    val haslo: String
+    val haslo: String,
+    val imie: String,
+    val nazwisko: String,
+    val plec: String,
+    val dataUrodzenia: String
+)
+
+@Serializable
+data class ProfileDto(
+    val imie: String,
+    val nazwisko: String,
+    val plec: String,
+    val dataUrodzenia: String
 )
 
 @Serializable
@@ -23,7 +35,9 @@ data class DeleteAccountRequest(
 data class UserDto(
     val id: String,
     val email: String,
-    val utworzono: Long
+    val utworzono: Long,
+    val profil: ProfileDto? = null,
+    val grupaId: String? = null
 )
 
 @Serializable
