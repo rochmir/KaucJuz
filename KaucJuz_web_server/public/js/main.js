@@ -262,6 +262,8 @@ $('form-testy').addEventListener('submit', async (e) => {
     if (odp.ok && dane.ok) {
       komunikat(msg, 'ok', dane.juz ? 'Ten adres już jest na liście. Dziękujemy!' : 'Zapisano! Damy znać mailem, gdy ruszą testy.');
       if (!dane.juz) $('form-testy').reset();
+      zapamietajZapis();
+      pokazApk(dane.apk || null);
     } else {
       komunikat(msg, 'err', dane.blad || 'Coś poszło nie tak. Spróbuj ponownie później.');
     }
@@ -270,3 +272,45 @@ $('form-testy').addEventListener('submit', async (e) => {
   }
   przycisk.disabled = false;
 });
+
+// ---------- pobranie aplikacji (po zapisie na testy) ----------
+// W localStorage zapamiętujemy tylko znacznik „zapisano” – nigdy adres e-mail.
+const KLUCZ_ZAPISU = 'kj_testy_zapisany';
+
+function zapamietajZapis() {
+  try { localStorage.setItem(KLUCZ_ZAPISU, '1'); } catch { /* brak dostępu do localStorage */ }
+}
+
+function czyZapisany() {
+  try { return localStorage.getItem(KLUCZ_ZAPISU) === '1'; } catch { return false; }
+}
+
+function pokazApk(apk) {
+  const blok = $('pobierz-apk');
+  const przycisk = $('btn-apk');
+  const info = $('apk-info');
+  if (!blok || !przycisk || !info) return;
+  blok.hidden = false;
+  if (apk && apk.url) {
+    const mb = typeof apk.rozmiar === 'number' && apk.rozmiar > 0
+      ? ' (' + (apk.rozmiar / 1048576).toFixed(1).replace('.', ',') + ' MB)'
+      : '';
+    przycisk.textContent = 'Pobierz aplikację (Android) v' + apk.nazwa + mb;
+    przycisk.href = apk.url;
+    przycisk.hidden = false;
+    info.textContent = 'Po pobraniu pliku Android może poprosić o zgodę na instalację z tego źródła.';
+  } else {
+    przycisk.hidden = true;
+    info.textContent = 'Aplikacja pojawi się wkrótce.';
+  }
+}
+
+if (czyZapisany()) {
+  fetch('/api/v1/wersja', { headers: { Accept: 'application/json' } })
+    .then((odp) => odp.json())
+    .then((dane) => {
+      const n = dane && dane.ok ? dane.najnowsza : null;
+      pokazApk(n ? { nazwa: n.nazwa, rozmiar: n.rozmiar, url: '/api/v1/wersja/apk' } : null);
+    })
+    .catch(() => pokazApk(null));
+}

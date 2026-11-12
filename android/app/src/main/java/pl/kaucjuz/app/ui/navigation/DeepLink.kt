@@ -10,6 +10,9 @@ sealed interface PendingLink {
 
     /** https://kaucjuz.pl/g/<KOD> */
     data class JoinGroup(val code: String) : PendingLink
+
+    /** https://kaucjuz.pl/z/<KOD> */
+    data class AddFriend(val code: String) : PendingLink
 }
 
 private val apiHost: String? = runCatching { Uri.parse(BuildConfig.API_URL).host }.getOrNull()
@@ -40,6 +43,8 @@ fun parseDeepLinkParts(scheme: String?, host: String?, segments: List<String>): 
             PendingLink.AddShared(segments[1], segments[2])
         segments.size == 2 && segments[0] == "g" && CODE_RE.matches(segments[1]) ->
             PendingLink.JoinGroup(segments[1].uppercase())
+        segments.size == 2 && segments[0] == "z" && CODE_RE.matches(segments[1]) ->
+            PendingLink.AddFriend(segments[1].uppercase())
         else -> null
     }
 }

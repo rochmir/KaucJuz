@@ -40,7 +40,7 @@ class ScanViewModel @Inject constructor(
                 }
                 if (small !== bitmap && small !== upright) small.recycle()
                 try {
-                    trainingQueue.enqueue(upright)
+                    trainingQueue.stage(upright)
                 } finally {
                     if (upright !== bitmap) upright.recycle()
                 }

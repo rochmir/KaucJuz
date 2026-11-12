@@ -1,0 +1,677 @@
+'use strict';
+/**
+ * KaucJuż – panel: sekcja „Zdjęcia do nauki”.
+ * Lista (siatka miniatur z filtrami) oraz pełnoekranowy widok weryfikacji:
+ * zdjęcie na <canvas>, edycja danych i „mapowanie” – ramki pól rysowane przeciągnięciem
+ * (współrzędne względne 0–1: x, y = lewy górny róg, w, h = rozmiar).
+ */
+(function () {
+  const KJ = window.KJ;
+  const el = KJ.el;
+
+  const POLA = [
+    { id: 'siec', etykieta: 'Sieć', kolor: '#2E7BFF', tekstNaKolorze: '#FFFFFF' },
+    { id: 'kwota', etykieta: 'Kwota', kolor: '#16D67A', tekstNaKolorze: '#0C2419' },
+    { id: 'dataWydania', etykieta: 'Data wydania', kolor: '#FFC22E', tekstNaKolorze: '#0C2419' },
+    { id: 'termin', etykieta: 'Termin', kolor: '#FF5C5C', tekstNaKolorze: '#0C2419' },
+    { id: 'kod', etykieta: 'Kod', kolor: '#A855F7', tekstNaKolorze: '#FFFFFF' }
+  ];
+  const POLE_PO_ID = Object.fromEntries(POLA.map((p) => [p.id, p]));
+  const STATUSY = { nowe: ['Do weryfikacji', 'ostrzezenie'], zweryfikowane: ['Zweryfikowane', 'zielony'], odrzucone: ['Odrzucone', 'szary'] };
+  const UCHWYTY = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+  const MIN_ROZMIAR = 0.006;
+  const PROMIEN_UCHWYTU = 11; // px (kciuk)
+
+  let lista = null;
+  let siecSlownik = [];
+
+  const zdjecieUrl = (id) => `${KJ.API_BASE}/proby/${encodeURIComponent(id)}/zdjecie`;
+
+  function kwotaTekst(gr) {
+    return typeof gr === 'number' ? (gr / 100).toFixed(2).replace('.', ',') + ' zł' : '';
+  }
+  function nazwaSieci(id) {
+    if (!id) return '';
+    const s = siecSlownik.find((x) => x.id === id);
+    return s ? s.nazwa || s.id : id;
+  }
+
+  // =====================================================================
+  //  LISTA (siatka miniatur)
+  // =====================================================================
+  function renderujSiatke(wiersze, cel) {
+    cel.appendChild(el('div', { className: 'siatka-miniatur siatka-proby' }, wiersze.map((p, idx) => {
+      const st = STATUSY[p.status] || STATUSY.nowe;
+      const dane = p.dane || {};
+      const opis = [nazwaSieci(dane.siec), kwotaTekst(dane.kwotaGr)].filter(Boolean).join(' · ') || 'brak danych';
+      return el('button', {
+        type: 'button',
+        className: 'karta-miniatury miniatura-proby',
+        'aria-label': `Otwórz zdjęcie z dnia ${KJ.dzien(p.dzien)}, ${st[0]}`,
+        onClick: () => otworz(wiersze.slice(), idx)
+      },
+        el('div', { className: 'miniatura-ramka' },
+          el('img', { src: zdjecieUrl(p.id), alt: '', loading: 'lazy' }),
+          el('span', { className: 'miniatura-status badge badge-' + st[1] }, st[0]),
+          (p.pola || []).length ? el('span', { className: 'miniatura-ramki badge badge-szary' }, '▭ ' + p.pola.length) : null),
+        el('div', { className: 'miniatura-opis' },
+          el('span', { className: 'miniatura-nazwa' }, opis),
+          el('span', { className: 'miniatura-rozmiar' }, KJ.dzien(p.dzien))));
+    })));
+  }
+
+  // =====================================================================
+  //  WIDOK WERYFIKACJI
+  // =====================================================================
+  const W = {
+    elementy: [],
+    idx: 0,
+    rekord: null,
+    pola: [],
+    zaznaczona: -1,
+    narzedzie: 'siec',
+    brudny: false,
+    zajety: false,
+    img: null,
+    obrazGotowy: false,
+    // rozmiar canvasu w px CSS
+    cw: 0,
+    ch: 0,
+    interakcja: null,
+    wezly: {}
+  };
+  KJ.weryfikacjaOtwarta = false;
+
+  function zbudujWidok() {
+    const root = document.getElementById('weryfikacja');
+    KJ.czysc(root);
+    const w = W.wezly;
+
+    w.btnWroc = el('button', { type: 'button', className: 'btn btn-miekki btn-maly', onClick: () => zamknij(), title: 'Wróć do listy (Esc)' }, '‹ Lista');
+    w.licznik = el('span', { className: 'wer-licznik' }, '');
+    w.status = el('span', { className: 'badge badge-szary' }, '');
+    w.meta = el('span', { className: 'wer-meta' }, '');
+    w.btnPoprz = el('button', { type: 'button', className: 'btn btn-miekki btn-maly', onClick: () => idz(-1), title: 'Poprzednie zdjęcie (←)' }, '‹ Poprzednie');
+    w.btnNast = el('button', { type: 'button', className: 'btn btn-miekki btn-maly', onClick: () => idz(1), title: 'Następne zdjęcie (→)' }, 'Następne ›');
+
+    w.canvas = el('canvas', { className: 'wer-canvas', role: 'img', 'aria-label': 'Zdjęcie bonu – narysuj ramki pól przeciągnięciem' });
+    w.ladowanie = el('div', { className: 'wer-ladowanie' }, 'Ładowanie zdjęcia…');
+    w.scena = el('div', { className: 'wer-scena' }, w.canvas, w.ladowanie);
+
+    // dane od użytkownika
+    w.siec = el('select', { className: 'pole-tekstowe', id: 'wer-siec', onChange: oznaczZmiane });
+    w.kwota = el('input', { type: 'text', inputmode: 'decimal', className: 'pole-tekstowe', id: 'wer-kwota', placeholder: 'np. 6,00', autocomplete: 'off', onInput: oznaczZmiane });
+    w.dataWyd = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-data-wyd', onChange: oznaczZmiane });
+    w.termin = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-termin', onChange: oznaczZmiane });
+    const grupa = (et, input) => el('div', { className: 'pole-grupa' }, el('label', { className: 'etykieta-pola', htmlFor: input.id }, et), input);
+
+    // narzędzia mapowania
+    w.przyciskiPol = POLA.map((p, i) => {
+      const b = el('button', {
+        type: 'button',
+        className: 'wer-pole-btn',
+        'aria-pressed': 'false',
+        title: `Zaznacz pole „${p.etykieta}” (${i + 1})`,
+        onClick: () => wybierzNarzedzie(p.id)
+      },
+        el('span', { className: 'wer-pole-kolor', style: { backgroundColor: p.kolor }, 'aria-hidden': 'true' }),
+        el('span', { className: 'wer-pole-nazwa' }, p.etykieta),
+        el('kbd', {}, String(i + 1)));
+      b.dataset.pole = p.id;
+      return b;
+    });
+    w.listaRamek = el('ul', { className: 'wer-ramki' });
+
+    w.btnZatwierdz = el('button', { type: 'button', className: 'btn btn-glowny', onClick: () => zapisz('zweryfikowane') }, 'Zatwierdź');
+    w.btnOdrzuc = el('button', { type: 'button', className: 'btn btn-miekki', onClick: () => zapisz('odrzucone') }, 'Odrzuć');
+    w.btnZapisz = el('button', { type: 'button', className: 'btn btn-miekki', onClick: () => zapisz(null), title: 'Zapisz bez zmiany statusu (Ctrl+S)' }, 'Zapisz');
+    w.btnNowe = el('button', { type: 'button', className: 'btn btn-miekki btn-maly', onClick: () => zapisz('nowe') }, 'Oznacz jako nowe');
+    w.btnUsun = el('button', { type: 'button', className: 'btn btn-koral btn-maly', onClick: usunBiezace }, 'Usuń zdjęcie');
+    w.podpowiedz = el('p', { className: 'pole-podpowiedz' }, 'Zatwierdzić można zdjęcie z co najmniej jedną ramką.');
+
+    w.panel = el('div', { className: 'wer-panel' },
+      el('h3', { className: 'wer-h' }, 'Dane od użytkownika'),
+      el('p', { className: 'pole-podpowiedz' }, 'Popraw, jeśli na zdjęciu widać co innego.'),
+      grupa('Sieć', w.siec),
+      el('div', { className: 'siatka-dwa-pola' }, grupa('Kwota (zł)', w.kwota), grupa('Data wydania', w.dataWyd)),
+      grupa('Termin ważności', w.termin),
+      el('h3', { className: 'wer-h' }, 'Mapowanie pól na zdjęciu'),
+      el('p', { className: 'pole-podpowiedz' }, 'Wybierz pole (klawisze 1–5) i przeciągnij prostokąt na zdjęciu. Ramkę można zaznaczyć, przesunąć, zmienić jej rozmiar uchwytami albo usunąć (Delete).'),
+      el('div', { className: 'wer-pola-siatka' }, w.przyciskiPol),
+      w.listaRamek,
+      el('div', { className: 'wer-akcje' }, w.btnZatwierdz, w.btnOdrzuc, w.btnZapisz),
+      w.podpowiedz,
+      el('div', { className: 'wer-akcje-dodatkowe' }, w.btnNowe, w.btnUsun)
+    );
+
+    root.append(
+      el('div', { className: 'wer-gora' },
+        w.btnWroc,
+        el('div', { className: 'wer-tytul' }, el('strong', {}, 'Weryfikacja zdjęcia '), w.licznik),
+        w.status, w.meta,
+        el('span', { className: 'wer-odstep' }),
+        w.btnPoprz, w.btnNast),
+      el('div', { className: 'wer-tresc' }, w.scena, w.panel)
+    );
+
+    podepnijCanvas();
+  }
+
+  function otworz(elementy, idx) {
+    W.elementy = elementy;
+    const root = document.getElementById('weryfikacja');
+    zbudujWidok();
+    root.hidden = false;
+    document.body.classList.add('weryfikacja-otwarta');
+    KJ.weryfikacjaOtwarta = true;
+    pokazRekord(idx);
+    window.addEventListener('resize', przeliczRozmiar);
+    W.wezly.btnWroc.focus();
+  }
+
+  function ustawSiec() {
+    // Opcje sieci; wartość z rekordu spoza słownika dodajemy przy ładowaniu rekordu.
+    KJ.wstaw(W.wezly.siec, el('option', { value: '' }, '— nie ustawiono —'),
+      siecSlownik.map((s) => el('option', { value: s.id }, s.nazwa || s.id)));
+  }
+
+  async function zamknij(zPominieciemPotwierdzenia) {
+    if (!KJ.weryfikacjaOtwarta) return;
+    if (W.brudny && !zPominieciemPotwierdzenia) {
+      const tak = await KJ.potwierdz({
+        tytul: 'Niezapisane zmiany',
+        tekst: 'Masz niezapisane zmiany przy tym zdjęciu. Zamknąć bez zapisywania?',
+        przycisk: 'Zamknij bez zapisu'
+      });
+      if (!tak) return;
+    }
+    document.getElementById('weryfikacja').hidden = true;
+    document.body.classList.remove('weryfikacja-otwarta');
+    KJ.weryfikacjaOtwarta = false;
+    window.removeEventListener('resize', przeliczRozmiar);
+    W.img = null;
+    W.rekord = null;
+    if (lista) lista.przeladuj();
+  }
+  KJ.zamknijWeryfikacje = () => zamknij();
+
+  // ----- ładowanie rekordu -----
+  function pokazRekord(idx) {
+    const w = W.wezly;
+    ustawSiec();
+    W.idx = idx;
+    W.rekord = W.elementy[idx];
+    const p = W.rekord;
+    W.pola = (p.pola || []).map((r) => ({ pole: r.pole, x: +r.x, y: +r.y, w: +r.w, h: +r.h }))
+      .filter((r) => POLE_PO_ID[r.pole] && [r.x, r.y, r.w, r.h].every(isFinite));
+    W.zaznaczona = -1;
+    W.brudny = false;
+    W.interakcja = null;
+    W.obrazGotowy = false;
+
+    const dane = p.dane || {};
+    if (dane.siec && !siecSlownik.some((s) => s.id === dane.siec)) {
+      w.siec.appendChild(el('option', { value: dane.siec }, dane.siec));
+    }
+    w.siec.value = dane.siec || '';
+    w.kwota.value = typeof dane.kwotaGr === 'number' ? (dane.kwotaGr / 100).toFixed(2).replace('.', ',') : '';
+    w.dataWyd.value = dane.dataWydania || '';
+    w.termin.value = dane.termin || '';
+
+    w.licznik.textContent = `${idx + 1} z ${W.elementy.length}`;
+    w.btnPoprz.disabled = idx <= 0;
+    w.btnNast.disabled = idx >= W.elementy.length - 1;
+    w.meta.textContent = `Dzień: ${KJ.dzien(p.dzien)}`;
+    odswiezStatus();
+    wybierzNarzedzie(W.narzedzie);
+    odswiezRamki();
+
+    w.ladowanie.hidden = false;
+    w.ladowanie.textContent = 'Ładowanie zdjęcia…';
+    const img = new Image();
+    W.img = img;
+    img.onload = () => {
+      if (W.img !== img) return;
+      W.obrazGotowy = true;
+      w.ladowanie.hidden = true;
+      przeliczRozmiar();
+    };
+    img.onerror = () => {
+      if (W.img !== img) return;
+      w.ladowanie.hidden = false;
+      w.ladowanie.textContent = 'Nie udało się wczytać zdjęcia.';
+    };
+    img.src = zdjecieUrl(p.id);
+
+    // rozgrzej cache następnego zdjęcia
+    const nast = W.elementy[idx + 1];
+    if (nast) new Image().src = zdjecieUrl(nast.id);
+  }
+
+  function odswiezStatus() {
+    const w = W.wezly;
+    const st = STATUSY[W.rekord.status] || STATUSY.nowe;
+    w.status.className = 'badge badge-' + st[1];
+    w.status.textContent = st[0];
+    w.btnNowe.hidden = W.rekord.status === 'nowe';
+    odswiezPrzyciski();
+  }
+
+  function odswiezPrzyciski() {
+    const w = W.wezly;
+    const brakRamek = W.pola.length === 0;
+    w.btnZatwierdz.disabled = brakRamek || W.zajety;
+    w.btnOdrzuc.disabled = W.zajety;
+    w.btnZapisz.disabled = W.zajety;
+    w.btnUsun.disabled = W.zajety;
+    w.btnZatwierdz.title = brakRamek ? 'Najpierw zaznacz przynajmniej jedno pole na zdjęciu' : 'Zatwierdź i przejdź dalej';
+    w.podpowiedz.hidden = !brakRamek;
+  }
+
+  function oznaczZmiane() { W.brudny = true; }
+
+  // ----- narzędzia i lista ramek -----
+  function wybierzNarzedzie(id) {
+    W.narzedzie = id;
+    W.wezly.przyciskiPol.forEach((b) => {
+      const aktywny = b.dataset.pole === id;
+      b.classList.toggle('aktywny', aktywny);
+      b.setAttribute('aria-pressed', String(aktywny));
+    });
+  }
+
+  function odswiezRamki() {
+    const w = W.wezly;
+    KJ.czysc(w.listaRamek);
+    if (!W.pola.length) {
+      w.listaRamek.appendChild(el('li', { className: 'wer-ramki-pusto' }, 'Brak ramek.'));
+    }
+    W.pola.forEach((r, i) => {
+      const def = POLE_PO_ID[r.pole];
+      const wybor = el('select', {
+        className: 'pole-tekstowe wer-ramka-pole',
+        'aria-label': `Pole ramki ${i + 1}`,
+        onChange: (e) => { r.pole = e.target.value; oznaczZmiane(); odswiezRamki(); rysuj(); }
+      }, POLA.map((p) => el('option', { value: p.id, selected: p.id === r.pole }, p.etykieta)));
+      wybor.value = r.pole;
+      w.listaRamek.appendChild(el('li', {
+        className: 'wer-ramka' + (i === W.zaznaczona ? ' zaznaczona' : ''),
+        onClick: () => { W.zaznaczona = i; odswiezRamki(); rysuj(); }
+      },
+        el('span', { className: 'wer-pole-kolor', style: { backgroundColor: def.kolor }, 'aria-hidden': 'true' }),
+        wybor,
+        el('button', {
+          type: 'button', className: 'btn-tabela koral', 'aria-label': `Usuń ramkę ${i + 1}`,
+          onClick: (e) => { e.stopPropagation(); usunRamke(i); }
+        }, 'Usuń')));
+    });
+    odswiezPrzyciski();
+  }
+
+  function usunRamke(i) {
+    if (i < 0 || i >= W.pola.length) return;
+    W.pola.splice(i, 1);
+    W.zaznaczona = -1;
+    oznaczZmiane();
+    odswiezRamki();
+    rysuj();
+  }
+
+  // ----- rozmiar i rysowanie -----
+  function przeliczRozmiar() {
+    if (!W.obrazGotowy || !W.img) return;
+    const scena = W.wezly.scena;
+    const maxW = Math.max(scena.clientWidth - 16, 50);
+    const maxH = Math.max(scena.clientHeight - 16, 50);
+    const iw = W.img.naturalWidth || 1;
+    const ih = W.img.naturalHeight || 1;
+    const skala = Math.min(maxW / iw, maxH / ih);
+    W.cw = Math.max(1, Math.floor(iw * skala));
+    W.ch = Math.max(1, Math.floor(ih * skala));
+    const dpr = window.devicePixelRatio || 1;
+    const c = W.wezly.canvas;
+    c.width = Math.round(W.cw * dpr);
+    c.height = Math.round(W.ch * dpr);
+    c.style.width = W.cw + 'px';
+    c.style.height = W.ch + 'px';
+    rysuj();
+  }
+
+  function uchwyty(r) {
+    const x0 = r.x * W.cw;
+    const y0 = r.y * W.ch;
+    const x1 = (r.x + r.w) * W.cw;
+    const y1 = (r.y + r.h) * W.ch;
+    const xs = (x0 + x1) / 2;
+    const ys = (y0 + y1) / 2;
+    return {
+      nw: [x0, y0], n: [xs, y0], ne: [x1, y0], e: [x1, ys],
+      se: [x1, y1], s: [xs, y1], sw: [x0, y1], w: [x0, ys]
+    };
+  }
+
+  function rysuj() {
+    const c = W.wezly.canvas;
+    if (!c || !W.obrazGotowy) return;
+    const ctx = c.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W.cw, W.ch);
+    ctx.drawImage(W.img, 0, 0, W.cw, W.ch);
+
+    W.pola.forEach((r, i) => {
+      const def = POLE_PO_ID[r.pole];
+      const x = r.x * W.cw;
+      const y = r.y * W.ch;
+      const w = r.w * W.cw;
+      const h = r.h * W.ch;
+      const sel = i === W.zaznaczona;
+      ctx.fillStyle = def.kolor + (sel ? '44' : '2B');
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = def.kolor;
+      ctx.lineWidth = sel ? 3 : 2;
+      ctx.strokeRect(x, y, w, h);
+
+      // etykieta
+      ctx.font = '700 12px system-ui, sans-serif';
+      const tekst = def.etykieta;
+      const tw = ctx.measureText(tekst).width + 10;
+      const ly = y >= 18 ? y - 18 : y;
+      ctx.fillStyle = def.kolor;
+      ctx.fillRect(x, ly, tw, 18);
+      ctx.fillStyle = def.tekstNaKolorze;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tekst, x + 5, ly + 9);
+    });
+
+    if (W.zaznaczona >= 0 && W.pola[W.zaznaczona]) {
+      const r = W.pola[W.zaznaczona];
+      const def = POLE_PO_ID[r.pole];
+      const u = uchwyty(r);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = def.kolor;
+      ctx.lineWidth = 2;
+      UCHWYTY.forEach((n) => {
+        const [ux, uy] = u[n];
+        ctx.beginPath();
+        ctx.rect(ux - 5, uy - 5, 10, 10);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+  }
+
+  // ----- obsługa myszy / dotyku (Pointer Events) -----
+  const klamra = (v) => Math.min(1, Math.max(0, v));
+
+  function punkt(e) {
+    const rect = W.wezly.canvas.getBoundingClientRect();
+    return {
+      nx: klamra((e.clientX - rect.left) / rect.width),
+      ny: klamra((e.clientY - rect.top) / rect.height),
+      px: e.clientX - rect.left,
+      py: e.clientY - rect.top
+    };
+  }
+
+  function trafUchwyt(px, py) {
+    if (W.zaznaczona < 0) return null;
+    const u = uchwyty(W.pola[W.zaznaczona]);
+    for (const n of UCHWYTY) {
+      if (Math.hypot(px - u[n][0], py - u[n][1]) <= PROMIEN_UCHWYTU) return n;
+    }
+    return null;
+  }
+
+  function trafRamke(nx, ny) {
+    for (let i = W.pola.length - 1; i >= 0; i--) {
+      const r = W.pola[i];
+      if (nx >= r.x && nx <= r.x + r.w && ny >= r.y && ny <= r.y + r.h) return i;
+    }
+    return -1;
+  }
+
+  const KURSORY = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+
+  function podepnijCanvas() {
+    const c = W.wezly.canvas;
+    c.style.touchAction = 'none';
+
+    c.addEventListener('pointerdown', (e) => {
+      if (!W.obrazGotowy || e.button > 0) return;
+      e.preventDefault();
+      const p = punkt(e);
+      c.setPointerCapture(e.pointerId);
+
+      const uch = trafUchwyt(p.px, p.py);
+      if (uch) {
+        W.interakcja = { typ: 'rozmiar', uchwyt: uch };
+        return;
+      }
+      const i = trafRamke(p.nx, p.ny);
+      if (i >= 0) {
+        W.zaznaczona = i;
+        const r = W.pola[i];
+        W.interakcja = { typ: 'ruch', dx: p.nx - r.x, dy: p.ny - r.y, ruszono: false };
+        odswiezRamki();
+        rysuj();
+        return;
+      }
+      // nowa ramka wybranym narzędziem
+      W.pola.push({ pole: W.narzedzie, x: p.nx, y: p.ny, w: 0, h: 0 });
+      W.zaznaczona = W.pola.length - 1;
+      W.interakcja = { typ: 'rysuj', ax: p.nx, ay: p.ny };
+      rysuj();
+    });
+
+    c.addEventListener('pointermove', (e) => {
+      if (!W.obrazGotowy) return;
+      const p = punkt(e);
+      const ak = W.interakcja;
+      if (!ak) {
+        const uch = trafUchwyt(p.px, p.py);
+        c.style.cursor = uch ? KURSORY[uch] : (trafRamke(p.nx, p.ny) >= 0 ? 'move' : 'crosshair');
+        return;
+      }
+      const r = W.pola[W.zaznaczona];
+      if (!r) return;
+      if (ak.typ === 'rysuj') {
+        r.x = Math.min(ak.ax, p.nx);
+        r.y = Math.min(ak.ay, p.ny);
+        r.w = Math.abs(p.nx - ak.ax);
+        r.h = Math.abs(p.ny - ak.ay);
+      } else if (ak.typ === 'ruch') {
+        r.x = Math.min(Math.max(p.nx - ak.dx, 0), 1 - r.w);
+        r.y = Math.min(Math.max(p.ny - ak.dy, 0), 1 - r.h);
+        ak.ruszono = true;
+      } else if (ak.typ === 'rozmiar') {
+        let x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h;
+        if (ak.uchwyt.includes('w')) x0 = p.nx;
+        if (ak.uchwyt.includes('e')) x1 = p.nx;
+        if (ak.uchwyt.includes('n')) y0 = p.ny;
+        if (ak.uchwyt.includes('s')) y1 = p.ny;
+        r.x = Math.min(x0, x1); r.y = Math.min(y0, y1);
+        r.w = Math.abs(x1 - x0); r.h = Math.abs(y1 - y0);
+        // po „przerzuceniu” krawędzi uchwyt zmienia stronę
+        if (x0 > x1) ak.uchwyt = ak.uchwyt.replace('w', '#').replace('e', 'w').replace('#', 'e');
+        if (y0 > y1) ak.uchwyt = ak.uchwyt.replace('n', '#').replace('s', 'n').replace('#', 's');
+      }
+      rysuj();
+    });
+
+    const koniec = () => {
+      const ak = W.interakcja;
+      W.interakcja = null;
+      if (!ak) return;
+      const r = W.pola[W.zaznaczona];
+      if (ak.typ === 'rysuj') {
+        if (!r || r.w < MIN_ROZMIAR || r.h < MIN_ROZMIAR) {
+          // zwykłe kliknięcie w puste miejsce – odznacz
+          W.pola.splice(W.zaznaczona, 1);
+          W.zaznaczona = -1;
+        } else {
+          oznaczZmiane();
+        }
+      } else if (ak.typ === 'ruch') {
+        if (ak.ruszono) oznaczZmiane();
+      } else if (ak.typ === 'rozmiar') {
+        oznaczZmiane();
+        if (r && (r.w < MIN_ROZMIAR || r.h < MIN_ROZMIAR)) { W.pola.splice(W.zaznaczona, 1); W.zaznaczona = -1; }
+      }
+      odswiezRamki();
+      rysuj();
+    };
+    c.addEventListener('pointerup', koniec);
+    c.addEventListener('pointercancel', koniec);
+  }
+
+  // ----- zapis i nawigacja -----
+  function zbierzDane() {
+    const w = W.wezly;
+    const dane = {};
+    if (w.siec.value) dane.siec = w.siec.value;
+    const kw = w.kwota.value.trim().replace(/\s/g, '').replace(',', '.');
+    if (kw !== '') {
+      const n = Number(kw);
+      if (!isFinite(n) || n < 0 || n > 100000) return { blad: 'Niepoprawna kwota.' };
+      dane.kwotaGr = Math.round(n * 100);
+    }
+    if (w.termin.value) dane.termin = w.termin.value;
+    if (w.dataWyd.value) dane.dataWydania = w.dataWyd.value;
+    return { dane };
+  }
+
+  const zaokr = (v) => Math.round(v * 10000) / 10000;
+
+  /** status: 'zweryfikowane' | 'odrzucone' | 'nowe' | null (bez zmiany). */
+  async function zapisz(status) {
+    if (W.zajety || !W.rekord) return;
+    const nowyStatus = status || W.rekord.status || 'nowe';
+    if (nowyStatus === 'zweryfikowane' && W.pola.length === 0) {
+      KJ.toast('Zatwierdzenie wymaga co najmniej jednej ramki.', 'blad');
+      return;
+    }
+    const z = zbierzDane();
+    if (z.blad) { KJ.toast(z.blad, 'blad'); W.wezly.kwota.focus(); return; }
+
+    W.zajety = true;
+    odswiezPrzyciski();
+    const rekord = W.rekord;
+    const pola = W.pola
+      .filter((r) => r.w >= MIN_ROZMIAR && r.h >= MIN_ROZMIAR)
+      .map((r) => ({ pole: r.pole, x: zaokr(r.x), y: zaokr(r.y), w: zaokr(r.w), h: zaokr(r.h) }));
+    const odp = await KJ.api(`proby/${encodeURIComponent(rekord.id)}`, {
+      method: 'PUT',
+      body: { dane: z.dane, pola, status: nowyStatus }
+    });
+    W.zajety = false;
+    if (!KJ.weryfikacjaOtwarta) return;
+    if (!odp.ok) {
+      odswiezPrzyciski();
+      KJ.toast(KJ.blad(odp, 'Nie udało się zapisać zmian.'), 'blad');
+      return;
+    }
+    rekord.status = nowyStatus;
+    rekord.dane = z.dane;
+    rekord.pola = pola;
+    W.brudny = false;
+    KJ.toast(nowyStatus === 'zweryfikowane' ? 'Zatwierdzono' : nowyStatus === 'odrzucone' ? 'Odrzucono' : 'Zapisano', 'sukces', 1800);
+    if (status && status !== 'nowe') {
+      // po decyzji przechodzimy do kolejnego zdjęcia
+      if (W.idx < W.elementy.length - 1) pokazRekord(W.idx + 1);
+      else { KJ.toast('To było ostatnie zdjęcie na tej stronie listy.', 'info'); zamknij(true); }
+    } else {
+      pokazRekord(W.idx);
+    }
+  }
+
+  async function idz(krok) {
+    const cel = W.idx + krok;
+    if (cel < 0 || cel >= W.elementy.length) return;
+    if (W.brudny) {
+      const tak = await KJ.potwierdz({
+        tytul: 'Niezapisane zmiany',
+        tekst: 'Masz niezapisane zmiany przy tym zdjęciu. Przejść dalej bez zapisywania?',
+        przycisk: 'Przejdź bez zapisu'
+      });
+      if (!tak) return;
+    }
+    pokazRekord(cel);
+  }
+
+  async function usunBiezace() {
+    if (!W.rekord || W.zajety) return;
+    const tak = await KJ.potwierdz({
+      tytul: 'Usunięcie zdjęcia',
+      tekst: 'Zdjęcie i jego dane zostaną trwale usunięte z serwera.',
+      przycisk: 'Usuń trwale'
+    });
+    if (!tak) return;
+    const rekord = W.rekord;
+    W.zajety = true;
+    const odp = await KJ.api(`proby/${encodeURIComponent(rekord.id)}`, { method: 'DELETE' });
+    W.zajety = false;
+    if (!odp.ok) {
+      odswiezPrzyciski();
+      KJ.toast(KJ.blad(odp, 'Nie udało się usunąć zdjęcia.'), 'blad');
+      return;
+    }
+    KJ.toast('Usunięto zdjęcie');
+    W.elementy.splice(W.idx, 1);
+    W.brudny = false;
+    if (!W.elementy.length) { zamknij(true); return; }
+    pokazRekord(Math.min(W.idx, W.elementy.length - 1));
+  }
+
+  // ----- klawiatura -----
+  document.addEventListener('keydown', (e) => {
+    if (!KJ.weryfikacjaOtwarta || KJ.otwartyModal) return;
+    const cel = e.target;
+    const wPolu = cel && /^(INPUT|SELECT|TEXTAREA)$/.test(cel.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      zapisz(null);
+      return;
+    }
+    if (wPolu || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); idz(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); idz(1); }
+    else if (e.key >= '1' && e.key <= '5') { wybierzNarzedzie(POLA[Number(e.key) - 1].id); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && W.zaznaczona >= 0) { e.preventDefault(); usunRamke(W.zaznaczona); }
+  });
+
+  // =====================================================================
+  //  SEKCJA
+  // =====================================================================
+  KJ.rejestruj({
+    id: 'zdjecia',
+    tytul: 'Zdjęcia do nauki',
+    sciezka: 'Panel / Zdjęcia do nauki',
+    async montuj(kontener) {
+      siecSlownik = await KJ.pobierzSieci();
+      lista = KJ.lista({
+        endpoint: 'proby',
+        klucz: 'proby',
+        szukaj: false,
+        rzeczownik: 'zdjęć',
+        pusty: 'Brak zdjęć spełniających kryteria.',
+        poczatkowe: { status: 'nowe' },
+        filtry: [
+          { nazwa: 'status', etykieta: 'Status', typ: 'select', opcje: [['', 'Wszystkie'], ['nowe', 'Do weryfikacji'], ['zweryfikowane', 'Zweryfikowane'], ['odrzucone', 'Odrzucone']] },
+          { nazwa: 'siec', etykieta: 'Sieć', typ: 'select', opcje: [['', 'Wszystkie']].concat(siecSlownik.map((s) => [s.id, s.nazwa || s.id])) },
+          { nazwa: 'od', etykieta: 'Od dnia', typ: 'date' },
+          { nazwa: 'do', etykieta: 'Do dnia', typ: 'date' }
+        ],
+        akcje: KJ.linkPobierania(`${KJ.API_BASE}/proby/eksport.zip?status=zweryfikowane`, 'Eksportuj zweryfikowane (COCO ZIP)', 'btn btn-kontur btn-maly', 'kaucjuz-coco.zip'),
+        render: renderujSiatke
+      });
+      kontener.appendChild(lista.wezel);
+    },
+    async pokaz(par) {
+      siecSlownik = (await KJ.pobierzSieci()) || siecSlownik;
+      if (par) lista.ustawFiltry(par, true);
+      else lista.przeladuj();
+    },
+    ukryj() { if (KJ.weryfikacjaOtwarta) zamknij(true); }
+  });
+})();

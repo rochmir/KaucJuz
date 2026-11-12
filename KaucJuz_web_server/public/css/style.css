@@ -509,3 +509,21 @@ html.demo-otwarte, html.demo-otwarte body { overflow: hidden; }
 /* ---------- twórcy: nazwa jako link wyglądający jak zwykły tekst ---------- */
 .tworcy a.tworca-nazwa { text-decoration: none; }
 .tworcy a.tworca-nazwa:hover, .tworcy a.tworca-nazwa:focus-visible { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Regulamin i inne treści z Markdown (render: js/md.js) */
+.tekst-prawny h3 { font-size: 18px; margin: 22px 0 6px; }
+.tekst-prawny h4 { font-size: 16px; margin: 18px 0 6px; }
+.tekst-prawny ol { padding-left: 24px; }
+.tekst-prawny hr { border: 0; border-top: 1px solid var(--linia); margin: 24px 0; }
+.tekst-prawny blockquote { margin: 12px 0; padding: 4px 16px; border-left: 4px solid var(--zielen); background: var(--mieta); border-radius: 0 12px 12px 0; }
+.tekst-prawny blockquote p { margin: 6px 0; }
+.tekst-prawny code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; background: var(--pole); border: 1px solid var(--linia); border-radius: 6px; padding: 1px 5px; }
+.tekst-prawny pre { overflow-x: auto; background: var(--pole); border: 1px solid var(--linia); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.tekst-prawny pre code { background: none; border: 0; padding: 0; }
+.tekst-prawny a { color: var(--zielen-tekst); text-decoration: underline; }
+.tekst-prawny [hidden] { display: none; }
+
+/* Przycisk pobrania aplikacji (strona główna) */
+.pobierz-apk { display: grid; gap: 10px; justify-items: start; margin-top: 4px; }
+.pobierz-apk[hidden] { display: none; }
+.pobierz-apk .male { margin: 0; }

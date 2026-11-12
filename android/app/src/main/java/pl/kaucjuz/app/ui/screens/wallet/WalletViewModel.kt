@@ -55,7 +55,7 @@ class WalletViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
 
     val uiState: StateFlow<WalletUiState> = combine(
-        voucherRepository.observeVouchers(),
+        voucherRepository.observeWalletVouchers(),
         networkRepository.observe(),
         _selectedFilter,
         _isRefreshing,

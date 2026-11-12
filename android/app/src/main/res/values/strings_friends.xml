@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Znajomi</string>
+    <string name="friends_tile_none">Brak znajomych</string>
+    <plurals name="friends_tile_count">
+        <item quantity="one">%d znajomy</item>
+        <item quantity="few">%d znajomych</item>
+        <item quantity="many">%d znajomych</item>
+        <item quantity="other">%d znajomych</item>
+    </plurals>
+    <plurals name="friends_tile_received">
+        <item quantity="one">%d bon czeka</item>
+        <item quantity="few">%d bony czekają</item>
+        <item quantity="many">%d bonów czeka</item>
+        <item quantity="other">%d bonów czeka</item>
+    </plurals>
+    <string name="friends_explain">Wymieńcie się kodem, a potem wysyłajcie sobie bony jednym dotknięciem.</string>
+    <string name="friends_invite_section">Twój kod zaproszenia</string>
+    <string name="friends_invite_none">Nie ma aktywnego kodu.</string>
+    <string name="friends_invite_create">Utwórz kod</string>
+    <string name="friends_invite_new">Nowy kod</string>
+    <string name="friends_invite_share_text">Dodaj mnie do znajomych w KaucJuż: %1$s (kod: %2$s)</string>
+    <string name="friends_enter_code">Wpisz kod znajomego</string>
+    <string name="friends_add_title">Dodaj znajomego</string>
+    <string name="friends_code_label">Kod znajomego (6 znaków)</string>
+    <string name="friends_add">Dodaj</string>
+    <string name="friends_invites_you">%1$s zaprasza Cię do znajomych</string>
+    <string name="friends_list_title">Twoi znajomi</string>
+    <string name="friends_list_empty">Nie masz jeszcze znajomych.</string>
+    <string name="friends_remove">Usuń</string>
+    <string name="friends_remove_confirm">Usunąć %1$s ze znajomych? Udostępnione sobie bony przestaną być widoczne.</string>
+    <string name="friends_received_title">Odebrane od znajomych</string>
+    <string name="friends_received_from">Od: %1$s</string>
+    <string name="friends_add_to_wallet">Dodaj do portfela</string>
+    <string name="friends_voucher_used">Wykorzystany</string>
+    <string name="friends_toast_invite_created">Utworzono nowy kod</string>
+    <string name="friends_toast_invite_revoked">Kod unieważniony</string>
+    <string name="friends_toast_added">Dodano znajomego</string>
+    <string name="friends_toast_removed">Usunięto znajomego</string>
+    <string name="friends_toast_voucher_added">Dodano bon do portfela</string>
+    <string name="friends_toast_received">%1$s wysłał(a) Ci bon</string>
+    <string name="friends_toast_sent">Wysłano do %1$s</string>
+    <string name="friends_send_title">Wyślij znajomemu</string>
+    <string name="friends_send_button">Wyślij do %1$s</string>
+    <string name="friends_share_for">dla: %1$s</string>
+</resources>

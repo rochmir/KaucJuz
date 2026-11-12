@@ -1,6 +1,16 @@
 package pl.kaucjuz.app.ui.screens.share
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import pl.kaucjuz.app.domain.model.Friend
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +73,13 @@ fun ShareScreen(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(voucherId) { viewModel.load(voucherId) }
+    val sentText = stringResource(R.string.friends_toast_sent)
+    LaunchedEffect(Unit) {
+        viewModel.sent.collect { name ->
+            toastHost.showSnackbar(sentText.format(name))
+            onBack()
+        }
+    }
 
     val voucher = state.voucher
     val linkCopied = stringResource(R.string.community_toast_link_copied)
@@ -91,6 +108,15 @@ fun ShareScreen(
                 }
                 else -> {
                     VoucherSummary(state)
+
+                    if (state.friends.isNotEmpty()) {
+                        FriendsRow(
+                            friends = state.friends,
+                            selectedId = state.selectedFriendId,
+                            enabled = !state.creating,
+                            onToggle = viewModel::toggleFriend,
+                        )
+                    }
 
                     KaucCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
@@ -126,9 +152,14 @@ fun ShareScreen(
                     }
 
                     val url = state.url
+                    val friend = state.selectedFriend
                     if (url == null) {
                         GradientButton(
-                            text = stringResource(R.string.share_create_link),
+                            text = if (friend == null) {
+                                stringResource(R.string.share_create_link)
+                            } else {
+                                stringResource(R.string.friends_send_button, friend.name)
+                            },
                             onClick = viewModel::create,
                             modifier = Modifier.fillMaxWidth(),
                             loading = state.creating,
@@ -171,6 +202,64 @@ fun ShareScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun FriendsRow(
+    friends: List<Friend>,
+    selectedId: String?,
+    enabled: Boolean,
+    onToggle: (String) -> Unit,
+) {
+    val c = KaucTheme.colors
+    Column {
+        Text(
+            text = stringResource(R.string.friends_send_title),
+            color = c.pom,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            friends.forEach { f ->
+                val selected = f.id == selectedId
+                Column(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(enabled = enabled) { onToggle(f.id) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .border(
+                                BorderStroke(3.dp, if (selected) c.tusz else androidx.compose.ui.graphics.Color.Transparent),
+                                CircleShape,
+                            )
+                            .padding(3.dp),
+                    ) {
+                        NetworkAvatar(
+                            letter = f.name.trim().firstOrNull()?.toString() ?: "?",
+                            color = c.zielenTekst,
+                            size = 48.dp,
+                        )
+                    }
+                    Text(
+                        text = f.name,
+                        color = if (selected) c.tusz else c.pom,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }

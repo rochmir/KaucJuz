@@ -1,5 +1,10 @@
 package pl.kaucjuz.app.data.remote
 
+import pl.kaucjuz.app.data.remote.dto.AddFriendRequest
+import pl.kaucjuz.app.data.remote.dto.AddFriendResponseDto
+import pl.kaucjuz.app.data.remote.dto.FriendPreviewResponseDto
+import pl.kaucjuz.app.data.remote.dto.FriendsResponseDto
+import pl.kaucjuz.app.data.remote.dto.ReceivedSharesResponseDto
 import pl.kaucjuz.app.data.remote.dto.AddSharedVoucherRequest
 import pl.kaucjuz.app.data.remote.dto.AddSharedVoucherResponseDto
 import pl.kaucjuz.app.data.remote.dto.AuthResponseDto
@@ -18,6 +23,10 @@ import pl.kaucjuz.app.data.remote.dto.DeleteAccountRequest
 import pl.kaucjuz.app.data.remote.dto.LoginRequest
 import pl.kaucjuz.app.data.remote.dto.MeResponseDto
 import pl.kaucjuz.app.data.remote.dto.NetworksResponseDto
+import pl.kaucjuz.app.data.remote.dto.ReportRequest
+import pl.kaucjuz.app.data.remote.dto.ReportResponseDto
+import pl.kaucjuz.app.data.remote.dto.ReportsResponseDto
+import pl.kaucjuz.app.data.remote.dto.VersionResponseDto
 import pl.kaucjuz.app.data.remote.dto.RegisterRequest
 import pl.kaucjuz.app.data.remote.dto.SharesResponseDto
 import pl.kaucjuz.app.data.remote.dto.SyncVouchersRequest
@@ -73,6 +82,28 @@ interface KaucApi {
     @POST("udostepnienia/dodaj")
     suspend fun addSharedVoucher(@Body request: AddSharedVoucherRequest): AddSharedVoucherResponseDto
 
+    @GET("udostepnienia/odebrane")
+    suspend fun receivedShares(): ReceivedSharesResponseDto
+
+    // Znajomi
+    @GET("znajomi")
+    suspend fun friends(): FriendsResponseDto
+
+    @POST("znajomi/zaproszenie")
+    suspend fun createFriendInvite(): InviteResponseDto
+
+    @DELETE("znajomi/zaproszenie")
+    suspend fun revokeFriendInvite(): BasicResponseDto
+
+    @POST("znajomi/dodaj")
+    suspend fun addFriend(@Body request: AddFriendRequest): AddFriendResponseDto
+
+    @DELETE("znajomi/{id}")
+    suspend fun removeFriend(@Path("id") id: String): BasicResponseDto
+
+    @GET("pub/z/{kod}")
+    suspend fun publicFriend(@Path("kod") code: String): FriendPreviewResponseDto
+
     // Publiczne (bez logowania; nagłówek Authorization, jeśli jest, serwer ignoruje)
     @GET("pub/u/{token}")
     suspend fun publicShare(@Path("token") token: String): PublicShareResponseDto
@@ -107,4 +138,15 @@ interface KaucApi {
 
     @POST("grupa/admin")
     suspend fun transferAdmin(@Body request: TransferAdminRequest): GroupResponseDto
+
+    // Wersje aplikacji (publiczne)
+    @GET("wersja")
+    suspend fun latestVersion(): VersionResponseDto
+
+    // Zgłoszenia od użytkownika
+    @POST("zgloszenia")
+    suspend fun sendReport(@Body request: ReportRequest): ReportResponseDto
+
+    @GET("zgloszenia")
+    suspend fun reports(): ReportsResponseDto
 }

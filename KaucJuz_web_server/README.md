@@ -57,6 +57,7 @@ Port jest domyślnie otwarty tylko na `127.0.0.1`. Jeśli cloudflared działa w 
 | `DATA_DIR` | `/data` | katalog na dane |
 | `MAX_ZDJEC_DZIENNIE` | `2000` | dzienny limit przyjętych zdjęć |
 | `MAX_GB` | `5` | maksymalna zajętość katalogu zdjęć |
+| `OWNER_EMAIL` | puste | e-mail właściciela; konto aplikacji z tym adresem ma rangę `owner` i loguje się nim do panelu `/admin`. Bez tej zmiennej panel jest wyłączony (zastępuje dawne `ADMIN_HASLO`) |
 
 Limity w pamięci: 40 zdjęć na godzinę i 10 zapisów na testy na godzinę na jedno IP (z nagłówka `CF-Connecting-IP`). Adresy IP nie są zapisywane na dysk.
 
@@ -65,6 +66,8 @@ Limity w pamięci: 40 zdjęć na godzinę i 10 zapisów na testy na godzinę na 
 W wolumenie `/data`:
 
 - `zdjecia/RRRR-MM-DD/<uuid>.jpg` – przesłane zdjęcia, bez żadnych danych o nadawcy,
+- `kaucjuz.db` – baza SQLite (konta, bony, znajomi, zgłoszenia, regulamin, wydania, `proby_nauki`; dane osobowe szyfrowane),
+- `apk/` – pliki APK wgrane w panelu admina; najnowsze wydanie (największy `kod`) jest dostępne publicznie pod `/api/v1/wersja/apk`,
 - `testerzy.jsonl` – zapisy na testy (jedna linia JSON: `email`, `android`, `zgoda`, `data`).
 
 Nazwa wolumenu ma prefiks nazwy projektu compose (domyślnie nazwa katalogu), np. `kaucjuz_kaucjuz-dane`. Sprawdź ją:

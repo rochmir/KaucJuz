@@ -1,6 +1,10 @@
 package pl.kaucjuz.app.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import pl.kaucjuz.app.data.local.dao.ShareDao
@@ -12,6 +16,7 @@ import pl.kaucjuz.app.data.remote.dto.CreateShareRequest
 import pl.kaucjuz.app.data.remote.safeApiCall
 import pl.kaucjuz.app.domain.model.Share
 import pl.kaucjuz.app.domain.model.SharePreview
+import pl.kaucjuz.app.domain.model.ShareRecipient
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,9 +30,15 @@ class ShareRepository @Inject constructor(
     fun observe(): Flow<List<Share>> =
         shareDao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    suspend fun create(voucherIds: List<String>, days: Int): ApiResult<Share> {
+    // Odbiorca udostępnienia ("dla: Anna K.") trzymany w pamięci, żeby nie zmieniać schematu Room;
+    // uzupełniany przy tworzeniu i każdym odświeżeniu listy z serwera.
+    private val _recipients = MutableStateFlow<Map<String, ShareRecipient>>(emptyMap())
+    val recipients: StateFlow<Map<String, ShareRecipient>> = _recipients.asStateFlow()
+
+    /** [friendId] != null = udostępnienie przypisane znajomemu (pole `dla`). */
+    suspend fun create(voucherIds: List<String>, days: Int, friendId: String? = null): ApiResult<Share> {
         val result = safeApiCall(json) {
-            kaucApi.createShare(CreateShareRequest(bony = voucherIds, dni = days))
+            kaucApi.createShare(CreateShareRequest(bony = voucherIds, dni = days, dla = friendId))
         }
         return when (result) {
             is ApiResult.Success -> {
@@ -38,6 +49,7 @@ class ShareRepository @Inject constructor(
                     return ApiResult.Error(message = "Brak adresu linku w odpowiedzi serwera")
                 }
                     shareDao.upsert(entity)
+                    shareDto.dla?.let { r -> _recipients.update { it + (shareDto.id to ShareRecipient(r.id, r.imie)) } }
                     ApiResult.Success(entity.toDomain())
                 } else {
                     ApiResult.Error(message = "Brak danych udostępnienia w odpowiedzi serwera")
@@ -66,6 +78,7 @@ class ShareRepository @Inject constructor(
             is ApiResult.Success -> {
                 val entities = result.data.udostepnienia.mapNotNull { it.toEntity() }
                 shareDao.replaceAll(entities)
+                _recipients.value = recipientsOf(result.data.udostepnienia)
                 ApiResult.Success(entities.map { it.toDomain() })
             }
             is ApiResult.Error -> result
@@ -87,3 +100,7 @@ class ShareRepository @Inject constructor(
         }
     }
 }
+
+/** Mapa id udostępnienia -> odbiorca (tylko udostępnienia skierowane do znajomego). */
+internal fun recipientsOf(shares: List<pl.kaucjuz.app.data.remote.dto.ShareDto>): Map<String, ShareRecipient> =
+    shares.mapNotNull { s -> s.dla?.let { s.id to ShareRecipient(it.id, it.imie) } }.toMap()

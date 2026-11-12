@@ -25,5 +25,6 @@ fun UserDto.toDomain(): User = User(
     email = email,
     createdAt = utworzono,
     profile = profil?.toDomain(),
-    groupId = grupaId
+    groupId = grupaId,
+    rank = ranga?.takeIf { it.isNotBlank() } ?: "user"
 )

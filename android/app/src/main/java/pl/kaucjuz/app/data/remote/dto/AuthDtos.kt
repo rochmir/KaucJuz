@@ -37,7 +37,8 @@ data class UserDto(
     val email: String,
     val utworzono: Long,
     val profil: ProfileDto? = null,
-    val grupaId: String? = null
+    val grupaId: String? = null,
+    val ranga: String? = null
 )
 
 @Serializable

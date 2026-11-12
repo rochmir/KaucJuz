@@ -52,6 +52,20 @@
     <string name="community_toast_link_revoked">Link unieważniony</string>
     <string name="community_toast_network">Brak połączenia z internetem</string>
 
+    <!-- Kafelki społeczności -->
+    <string name="community_shared_title">Udostępnione bony</string>
+    <string name="community_tile_group_none">Załóż lub dołącz</string>
+    <string name="community_tile_shared_none">Brak aktywnych linków</string>
+    <plurals name="community_tile_shared_active">
+        <item quantity="one">%1$d aktywny link</item>
+        <item quantity="few">%1$d aktywne linki</item>
+        <item quantity="many">%1$d aktywnych linków</item>
+        <item quantity="other">%1$d aktywnego linku</item>
+    </plurals>
+    <string name="community_share_valid_until">Ważne do %1$s</string>
+    <string name="community_invite_copy_link">Kopiuj link</string>
+    <string name="community_revoke_confirm">Unieważnić ten link? Osoby z linkiem nie zobaczą już bonów.</string>
+
     <!-- Moje linki -->
     <string name="community_links_title">Moje linki</string>
     <string name="community_links_empty">Nie masz jeszcze żadnych linków. Otwórz bon i wybierz „Udostępnij”, aby go wysłać komuś.</string>

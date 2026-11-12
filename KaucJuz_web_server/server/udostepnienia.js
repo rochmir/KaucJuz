@@ -4,7 +4,7 @@
 const crypto = require('node:crypto');
 const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson } = require('./wspolne');
 const { transakcja, nastepnaWersja } = require('./db');
-const { utworzCzlonkostwo, utworzOpisBonu } = require('./czlonkostwo');
+const { utworzCzlonkostwo, utworzOpisBonu, nazwaSkrocona } = require('./czlonkostwo');
 
 const REGEX_UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const REGEX_TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -21,12 +21,35 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
   const qUniewaznij = db.prepare('UPDATE udostepnienia SET uniewazniono = 1 WHERE id = ?');
   const qSprawdzWlasnyBon = db.prepare('SELECT id FROM bony WHERE id = ? AND uzytkownik_id = ? AND usuniety = 0');
   const qWstawUdostepnienie = db.prepare(`
-    INSERT INTO udostepnienia (id, uzytkownik_id, token_skrot, token_szyfr, utworzono, wygasa, uniewazniono)
-    VALUES (?, ?, ?, ?, ?, ?, 0)
+    INSERT INTO udostepnienia (id, uzytkownik_id, token_skrot, token_szyfr, utworzono, wygasa, uniewazniono, dla_id)
+    VALUES (?, ?, ?, ?, ?, ?, 0, ?)
   `);
+  const qJestZnajomym = db.prepare('SELECT 1 FROM znajomi WHERE a_id = ? AND b_id = ?');
+  const qImie = db.prepare('SELECT imie_szyfr, nazwisko_szyfr FROM uzytkownicy WHERE id = ?');
+  const qOdebrane = db.prepare(`
+    SELECT ud.id, ud.uzytkownik_id, ud.token_szyfr, ud.utworzono, ud.wygasa
+    FROM udostepnienia ud
+    JOIN znajomi z ON z.a_id = ud.dla_id AND z.b_id = ud.uzytkownik_id
+    JOIN uzytkownicy u ON u.id = ud.uzytkownik_id
+    WHERE ud.dla_id = ? AND ud.uniewazniono = 0 AND ud.wygasa >= ? AND u.zablokowany = 0
+    ORDER BY ud.utworzono DESC
+  `);
+  const qBonyOdebrane = db.prepare(`
+    SELECT b.id, b.siec, b.kwota_gr, b.termin, b.uzyty
+    FROM udostepnienia_bony ub JOIN bony b ON b.id = ub.bon_id
+    WHERE ub.udostepnienie_id = ? AND b.usuniety = 0
+    ORDER BY b.termin ASC, b.utworzono ASC
+  `);
+
+  // { id, imie } albo null, gdy konta już nie ma
+  function opisOsoby(id) {
+    if (!id) return null;
+    const w = qImie.get(id);
+    return w ? { id, imie: nazwaSkrocona(krypto, w.imie_szyfr, w.nazwisko_szyfr) } : null;
+  }
   const qWstawRelacjeBonu = db.prepare('INSERT INTO udostepnienia_bony (udostepnienie_id, bon_id) VALUES (?, ?)');
   const qPobierzUdostepnieniaUzytkownika = db.prepare(`
-    SELECT id, token_szyfr, utworzono, wygasa, uniewazniono
+    SELECT id, token_szyfr, utworzono, wygasa, uniewazniono, dla_id
     FROM udostepnienia
     WHERE uzytkownik_id = ?
       AND (
@@ -78,6 +101,13 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
       return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "dni" musi być liczbą całkowitą z zakresu 1–30.');
     }
 
+    if (d.dla !== undefined && d.dla !== null) {
+      if (typeof d.dla !== 'string' || !REGEX_UUID_V4.test(d.dla) || !qJestZnajomym.get(u.id, d.dla)) {
+        return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Pole "dla" musi być identyfikatorem Twojego znajomego.');
+      }
+    }
+    const dlaId = typeof d.dla === 'string' ? d.dla : null;
+
     const unikalneBony = new Set();
     for (let i = 0; i < d.bony.length; i++) {
       const bonId = d.bony[i];
@@ -105,7 +135,7 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     const wygasa = teraz + d.dni * 24 * 60 * 60 * 1000;
 
     transakcja(db, () => {
-      qWstawUdostepnienie.run(id, u.id, tokenSkrot, tokenSzyfr, teraz, wygasa);
+      qWstawUdostepnienie.run(id, u.id, tokenSkrot, tokenSzyfr, teraz, wygasa, dlaId);
       for (const bonId of d.bony) {
         qWstawRelacjeBonu.run(id, bonId);
       }
@@ -121,6 +151,7 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         utworzono: teraz,
         wygasa,
         uniewazniono: false,
+        dla: opisOsoby(dlaId),
       },
     });
   }
@@ -234,10 +265,39 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         utworzono: w.utworzono,
         wygasa: w.wygasa,
         uniewazniono: w.uniewazniono === 1,
+        dla: opisOsoby(w.dla_id),
       };
     });
 
     json(res, 200, { ok: true, udostepnienia });
+  }
+
+  // ---------- GET /api/v1/udostepnienia/odebrane ----------
+  // Aktywne udostępnienia skierowane do mnie od osób, które nadal są moimi znajomymi (bez kodów bonów).
+  async function pobierzOdebrane(req, res) {
+    const u = konta.uwierzytelnij(req);
+    if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
+    const odebrane = [];
+    for (const w of qOdebrane.all(u.id, Date.now())) {
+      const token = krypto.odszyfruj(w.token_szyfr);
+      const od = opisOsoby(w.uzytkownik_id);
+      if (!token || !od) continue;
+      odebrane.push({
+        id: w.id,
+        token,
+        od,
+        bony: qBonyOdebrane.all(w.id).map((b) => ({
+          id: b.id,
+          siec: b.siec,
+          kwotaGr: b.kwota_gr,
+          termin: b.termin,
+          uzyty: b.uzyty === 1,
+        })),
+        utworzono: w.utworzono,
+        wygasa: w.wygasa,
+      });
+    }
+    json(res, 200, { ok: true, odebrane });
   }
 
   // ---------- DELETE /api/v1/udostepnienia/:id ----------
@@ -344,6 +404,15 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         return true;
       }
       bladApi(res, 405, 'NIEPOPRAWNE_DANE', 'Niedozwolona metoda.');
+      return true;
+    }
+
+    if (sciezka === '/api/v1/udostepnienia/odebrane') {
+      if (req.method !== 'GET') {
+        bladApi(res, 405, 'NIEPOPRAWNE_DANE', 'Niedozwolona metoda.');
+        return true;
+      }
+      await pobierzOdebrane(req, res);
       return true;
     }
 

@@ -43,7 +43,7 @@ class TrainingPhotoWorker @AssistedInject constructor(
             ?: return@withContext Result.success()
 
         if (!preferences.isEnabled()) {
-            files.forEach { it.delete() }
+            dir.listFiles()?.forEach { it.delete() }
             return@withContext Result.success()
         }
 
@@ -53,18 +53,21 @@ class TrainingPhotoWorker @AssistedInject constructor(
 
         for (file in files) {
             if (isStopped) return@withContext Result.retry()
+            val metaFile = File(dir, file.name.removeSuffix(".jpg") + ".json")
+            val header = readMetadataHeader(metaFile)
             val request = Request.Builder()
                 .url(url)
                 .header("X-Zgoda", "tak")
+                .apply { if (header != null) header("X-Dane", header) }
                 .post(file.asRequestBody(jpeg))
                 .build()
             try {
                 client.newCall(request).execute().use { response ->
                     val code = response.code
                     when {
-                        code in 200..299 -> file.delete()
+                        code in 200..299 -> deletePair(file, metaFile)
                         code == 429 || code >= 500 -> retry = true
-                        code in 400..499 -> file.delete()
+                        code in 400..499 -> deletePair(file, metaFile)
                         else -> retry = true
                     }
                 }
@@ -73,5 +76,20 @@ class TrainingPhotoWorker @AssistedInject constructor(
             }
         }
         if (retry) Result.retry() else Result.success()
+    }
+
+    /** Metadane z pliku bliźniaczego jako nagłówek X-Dane; brak pliku lub błąd = wysyłka bez metadanych. */
+    private fun readMetadataHeader(metaFile: File): String? {
+        if (!metaFile.isFile) return null
+        return try {
+            TrainingMetadata.encodeHeader(metaFile.readText(Charsets.UTF_8))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun deletePair(photo: File, meta: File) {
+        photo.delete()
+        meta.delete()
     }
 }

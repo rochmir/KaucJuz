@@ -23,7 +23,9 @@ data class User(
     val email: String,
     val createdAt: Long,
     val profile: UserProfile? = null,
-    val groupId: String? = null
+    val groupId: String? = null,
+    /** Ranga konta: user | admin | owner (brak w odpowiedzi serwera = user). */
+    val rank: String = "user"
 ) {
     val profileComplete: Boolean get() = profile != null
 }

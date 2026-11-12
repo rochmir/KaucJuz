@@ -188,13 +188,13 @@ Dołączenie do grupy podbija globalną wersję bonów rodzinnych dołączające
 ## Panel admina
 
 Strona: `GET /admin` (`public/admin/index.html`). API pod `/api/v1/admin`, osobna sesja w ciasteczku `kj_admin` (HttpOnly, Secure poza localhost, SameSite=Strict, 12 h). Każde żądanie zmieniające stan wymaga nagłówka `X-Admin-CSRF` z wartością zwróconą przy logowaniu.
-Hasło admina: zmienna `ADMIN_HASLO` (min. 12 znaków). Gdy jej brak, panel i jego API odpowiadają 404.
+Logowanie kontem aplikacji (e-mail + hasło) z rangą `admin` albo `owner`; właściciela wyznacza zmienna `OWNER_EMAIL`. Gdy jej brak, panel i jego API odpowiadają 404. **Pełny, wiążący opis wersji 0.3 (rangi, nowe endpointy, filtry, próby nauki, zgłoszenia, regulamin, wydania APK) jest w `docs/api-0.3.md`**; poniżej zostaje opis podstawowych endpointów.
 
 | Metoda i ścieżka | Działanie |
 |---|---|
-| `POST /admin/logowanie` `{"haslo"}` | start sesji; 5 prób na 15 min z IP; odpowiedź `{"ok": true, "csrf": "..."}` |
+| `POST /admin/logowanie` `{"email","haslo"}` | start sesji; 5 prób na 15 min z IP; odpowiedź `{"ok": true, "csrf": "...", "ja": {"id","emailMaska","ranga"}}`; 401 `ZLE_DANE_LOGOWANIA` także dla zwykłego użytkownika |
 | `POST /admin/wylogowanie` | koniec sesji |
-| `GET /admin/sesja` | `{"ok": true, "csrf": "..."}` albo 401 |
+| `GET /admin/sesja` | `{"ok": true, "csrf": "...", "ja": {...}}` albo 401 (ranga i blokada są sprawdzane przy każdym żądaniu) |
 | `GET /admin/pulpit` | liczniki i szeregi do statystyk (niżej) |
 | `GET /admin/uzytkownicy?szukaj=&strona=` | lista kont (50 na stronę): `id`, `emailMaska`, `utworzono`, `ostatnioAktywny`, `zablokowany`, `bonow`, `aktywnychGr`, `udostepnien`. `szukaj` = pełny e-mail (dopasowanie dokładne przez HMAC) albo początek `id` |
 | `POST /admin/uzytkownicy/:id/blokada` `{"zablokowany": true}` | blokada konta (usuwa też sesje) |

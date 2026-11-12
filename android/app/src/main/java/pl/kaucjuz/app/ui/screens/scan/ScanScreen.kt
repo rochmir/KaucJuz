@@ -448,11 +448,11 @@ fun ScanScreen(
                     corner(w, h, -1f, -1f)
                 }
 
-                // Przycisk latarki (jeśli urządzenie ma diodę)
+                // Przycisk latarki (jeśli urządzenie ma diodę) - górny środek
                 if (hasFlashUnit) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
+                            .align(Alignment.TopCenter)
                             .padding(14.dp)
                             .size(42.dp)
                             .clip(CircleShape)
@@ -473,7 +473,7 @@ fun ScanScreen(
                             } else {
                                 stringResource(R.string.scan_torch_on)
                             },
-                            tint = if (isTorchOn) Color(0xFFFFC22E) else Color.White,
+                            tint = if (isTorchOn) c.zielen else Color.White,
                             modifier = Modifier.size(22.dp),
                         )
                     }

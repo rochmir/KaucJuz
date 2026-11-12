@@ -8,6 +8,18 @@
 <title>KaucJuż – Panel administratora</title>
 <link rel="icon" type="image/svg+xml" href="/img/ikona.svg?v=2">
 <link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/admin/admin-rozszerzenia.css">
+<script src="/js/md.js" defer></script>
+<script src="/admin/admin-rdzen.js" defer></script>
+<script src="/admin/admin-lista.js" defer></script>
+<script src="/admin/admin-pulpit.js" defer></script>
+<script src="/admin/admin-uzytkownicy.js" defer></script>
+<script src="/admin/admin-sieci.js" defer></script>
+<script src="/admin/admin-proby.js" defer></script>
+<script src="/admin/admin-zgloszenia.js" defer></script>
+<script src="/admin/admin-regulamin.js" defer></script>
+<script src="/admin/admin-wersje.js" defer></script>
+<script src="/admin/admin-testerzy.js" defer></script>
 <script src="/admin/admin.js" defer></script>
 </head>
 <body>
@@ -21,15 +33,17 @@
         <img src="/img/logo.svg" alt="KaucJuż" width="130" height="60">
       </picture>
       <h1 class="logowanie-tytul">Panel administratora</h1>
-      <p class="logowanie-opis">Zarządzanie kontami, słownikami i statystykami</p>
+      <p class="logowanie-opis">Zaloguj się kontem aplikacji z rangą administratora</p>
     </div>
 
     <form id="form-logowanie" class="form-logowanie" novalidate>
       <div class="pole-grupa">
-        <label for="haslo-admina" class="etykieta-pola">Hasło administratora</label>
-        <div class="pole-haslo-wrap">
-          <input type="password" id="haslo-admina" name="haslo" class="pole-tekstowe" autocomplete="current-password" required placeholder="Wpisz hasło administratora" autofocus>
-        </div>
+        <label for="email-admina" class="etykieta-pola">Adres e-mail</label>
+        <input type="email" id="email-admina" name="email" class="pole-tekstowe" autocomplete="username" inputmode="email" required placeholder="np. admin@kaucjuz.pl" autofocus>
+      </div>
+      <div class="pole-grupa">
+        <label for="haslo-admina" class="etykieta-pola">Hasło</label>
+        <input type="password" id="haslo-admina" name="haslo" class="pole-tekstowe" autocomplete="current-password" required placeholder="Twoje hasło do aplikacji">
       </div>
 
       <div id="komunikat-logowanie" class="komunikat-bledu" role="alert" hidden></div>
@@ -39,15 +53,14 @@
       </button>
     </form>
     <div class="logowanie-stopka">
-      <small>Dostęp tylko dla uprawnionych administratorów KaucJuż.</small>
+      <small>Dostęp tylko dla administratorów KaucJuż.</small>
     </div>
   </div>
 </div>
 
 <!-- ================= GŁÓWNY PANEL ADMINISTRATORA ================= -->
 <div id="ekran-panel" class="ekran-panel" hidden>
-  
-  <!-- Stały pasek boczny -->
+
   <aside class="pasek-boczny" aria-label="Nawigacja boczna">
     <div class="pasek-boczny-glowa">
       <a href="#pulpit" class="logo-link" aria-label="KaucJuż Panel Administratora - Pulpit">
@@ -56,46 +69,19 @@
           <img src="/img/logo.svg" alt="KaucJuż" width="96" height="44">
         </picture>
       </a>
-      <span class="badge badge-admin">ADMIN</span>
+      <span class="badge badge-admin" id="ja-ranga-boczny">ADMIN</span>
     </div>
 
     <nav class="nawigacja" aria-label="Główne menu panelu">
-      <ul class="nav-lista">
-        <li>
-          <a href="#pulpit" id="nav-link-pulpit" class="nav-link aktywny" data-sekcja="pulpit">
-            <span class="nav-ikona nav-ic-pulpit" aria-hidden="true"></span>
-            <span class="nav-etykieta">Pulpit</span>
-            <span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>p</kbd></span>
-          </a>
-        </li>
-        <li>
-          <a href="#uzytkownicy" id="nav-link-uzytkownicy" class="nav-link" data-sekcja="uzytkownicy">
-            <span class="nav-ikona nav-ic-uzytkownicy" aria-hidden="true"></span>
-            <span class="nav-etykieta">Użytkownicy</span>
-            <span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>u</kbd></span>
-          </a>
-        </li>
-        <li>
-          <a href="#sieci" id="nav-link-sieci" class="nav-link" data-sekcja="sieci">
-            <span class="nav-ikona nav-ic-sieci" aria-hidden="true"></span>
-            <span class="nav-etykieta">Sieci sklepów</span>
-            <span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>s</kbd></span>
-          </a>
-        </li>
-        <li>
-          <a href="#zdjecia" id="nav-link-zdjecia" class="nav-link" data-sekcja="zdjecia">
-            <span class="nav-ikona nav-ic-zdjecia" aria-hidden="true"></span>
-            <span class="nav-etykieta">Zdjęcia do nauki</span>
-            <span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>z</kbd></span>
-          </a>
-        </li>
-        <li>
-          <a href="#testerzy" id="nav-link-testerzy" class="nav-link" data-sekcja="testerzy">
-            <span class="nav-ikona nav-ic-testerzy" aria-hidden="true"></span>
-            <span class="nav-etykieta">Testerzy</span>
-            <span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>t</kbd></span>
-          </a>
-        </li>
+      <ul class="nav-lista" id="nav-lista">
+        <li><a href="#pulpit" class="nav-link aktywny" data-sekcja="pulpit"><span class="nav-ikona nav-ic-pulpit" aria-hidden="true"></span><span class="nav-etykieta">Pulpit</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>p</kbd></span></a></li>
+        <li><a href="#uzytkownicy" class="nav-link" data-sekcja="uzytkownicy"><span class="nav-ikona nav-ic-uzytkownicy" aria-hidden="true"></span><span class="nav-etykieta">Użytkownicy</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>u</kbd></span></a></li>
+        <li><a href="#sieci" class="nav-link" data-sekcja="sieci"><span class="nav-ikona nav-ic-sieci" aria-hidden="true"></span><span class="nav-etykieta">Sieci</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>s</kbd></span></a></li>
+        <li><a href="#zdjecia" class="nav-link" data-sekcja="zdjecia"><span class="nav-ikona nav-ic-zdjecia" aria-hidden="true"></span><span class="nav-etykieta">Zdjęcia do nauki</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>z</kbd></span></a></li>
+        <li><a href="#zgloszenia" class="nav-link" data-sekcja="zgloszenia"><span class="nav-ikona nav-ic-zgloszenia" aria-hidden="true"></span><span class="nav-etykieta">Zgłoszenia</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>g</kbd></span></a></li>
+        <li><a href="#regulamin" class="nav-link" data-sekcja="regulamin"><span class="nav-ikona nav-ic-regulamin" aria-hidden="true"></span><span class="nav-etykieta">Regulamin</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>r</kbd></span></a></li>
+        <li><a href="#wersje" class="nav-link" data-sekcja="wersje"><span class="nav-ikona nav-ic-wersje" aria-hidden="true"></span><span class="nav-etykieta">Wersje</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>w</kbd></span></a></li>
+        <li><a href="#testerzy" class="nav-link" data-sekcja="testerzy"><span class="nav-ikona nav-ic-testerzy" aria-hidden="true"></span><span class="nav-etykieta">Testerzy</span><span class="nav-skrot" aria-hidden="true"><kbd>g</kbd><kbd>t</kbd></span></a></li>
       </ul>
     </nav>
 
@@ -117,469 +103,53 @@
     </div>
   </aside>
 
-  <!-- Główny obszar treści -->
   <main id="glowny-obszar" class="glowny-obszar" tabindex="-1">
-    
-    <!-- Pasek nagłówkowy treści -->
     <header class="gorny-pasek">
       <div class="gorny-pasek-lewa">
         <span class="sciezka-nawigacji" id="sciezka-nawigacji">Panel / Pulpit</span>
         <h1 class="glowny-naglowek" id="tytul-widoku">Pulpit administratora</h1>
       </div>
       <div class="gorny-pasek-prawa">
-        <div class="wyszukiwarka-skrot-hint" title="Naciśnij '/', aby przejść do wyszukiwarki">
-          <span>Szukaj</span>
-          <kbd>/</kbd>
-        </div>
-        <div id="pasek-akcji-sekcji" class="pasek-akcji-sekcji">
-          <!-- Przyciski specyficzne dla sekcji wstrzykiwane przez JS -->
-        </div>
+        <div class="ja-info" id="ja-info" title="Zalogowano jako"></div>
+        <div id="pasek-akcji-sekcji" class="pasek-akcji-sekcji"></div>
       </div>
     </header>
 
-    <!-- Kontener sekcji -->
     <div class="kontener-widokow">
-      
-      <!-- ================= 1. PULPIT ================= -->
-      <section id="sekcja-pulpit" class="sekcja-tresci" aria-labelledby="naglowek-pulpit">
-        <h2 id="naglowek-pulpit" class="sr-only">Pulpit statystyk</h2>
-
-        <!-- Pasek kontroli pulpitu -->
-        <div class="pulpit-sterowanie">
-          <div class="pulpit-info-odswiezania">
-            <span class="etykieta-odswiezenia" id="pulpit-ostatnia-aktualizacja">Ładowanie danych...</span>
-            <span class="pulpit-auto-odswiezanie" title="Odświeżanie automatyczne co 60 s">
-              <span class="auto-ikona" aria-hidden="true"></span>
-              <span>auto-odświeżanie: 60 s</span>
-            </span>
-          </div>
-          <button type="button" id="btn-odswiez-pulpit" class="btn btn-maly btn-kontur" title="Odśwież dane pulpitu teraz">
-            <span class="btn-ikona ic-odswiez" aria-hidden="true"></span>
-            <span>Odśwież teraz</span>
-          </button>
-        </div>
-
-        <!-- Kafelki liczb -->
-        <div class="siatka-kafelkow">
-          
-          <!-- Konta -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Konta użytkowników</span>
-              <span class="kafelek-ikona ic-uzytkownicy-akcent" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-konta-wszystkie">—</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Nowe 7 dni</span>
-                <span class="podstat-wartosc badge badge-zielony" id="stat-konta-nowe7">—</span>
-              </div>
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Nowe 30 dni</span>
-                <span class="podstat-wartosc" id="stat-konta-nowe30">—</span>
-              </div>
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Aktywne 30 dni</span>
-                <span class="podstat-wartosc" id="stat-konta-aktywne30">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bony aktywne -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Bony aktywne</span>
-              <span class="kafelek-ikona ic-bon-aktywny" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-bony-aktywne-kwota">— zł</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Liczba sztuk</span>
-                <span class="podstat-wartosc badge badge-zielony" id="stat-bony-aktywne-liczba">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bony kończące się -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Kończące się (≤ 7 dni)</span>
-              <span class="kafelek-ikona ic-bon-konczacy" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-bony-konczace-kwota">— zł</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Liczba sztuk</span>
-                <span class="podstat-wartosc badge badge-ostrzezenie" id="stat-bony-konczace-liczba">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bony wykorzystane -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Wykorzystane bony</span>
-              <span class="kafelek-ikona ic-bon-wykorzystany" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-bony-wykorzystane-kwota">— zł</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Liczba sztuk</span>
-                <span class="podstat-wartosc badge badge-szary" id="stat-bony-wykorzystane-liczba">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Bony przeterminowane -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Przeterminowane bony</span>
-              <span class="kafelek-ikona ic-bon-przeterminowany" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-bony-przeterminowane-kwota">— zł</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Liczba sztuk</span>
-                <span class="podstat-wartosc badge badge-czerwony" id="stat-bony-przeterminowane-liczba">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Linki udostępnień -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Udostępnienia (Linki)</span>
-              <span class="kafelek-ikona ic-linki-akcent" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-linki-aktywne">—</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Aktywne linki</span>
-                <span class="podstat-wartosc badge badge-niebieski" id="stat-linki-aktywne-podstat">—</span>
-              </div>
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Oznaczenia przez link</span>
-                <span class="podstat-wartosc" id="stat-linki-uzycia">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Zdjęcia do nauki -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Zdjęcia do nauki</span>
-              <span class="kafelek-ikona ic-zdjecia-akcent" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-zdjecia-liczba">—</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Zajęte miejsce</span>
-                <span class="podstat-wartosc badge badge-szary" id="stat-zdjecia-miejsce">—</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Testerzy -->
-          <article class="kafelek-liczbowy">
-            <div class="kafelek-naglowek">
-              <span class="kafelek-tytul">Zapisani testerzy</span>
-              <span class="kafelek-ikona ic-testerzy-akcent" aria-hidden="true"></span>
-            </div>
-            <div class="kafelek-liczba-glowna" id="stat-testerzy-liczba">—</div>
-            <div class="kafelek-podstatystyki">
-              <div class="podstat-element">
-                <span class="podstat-etykieta">Zgłoszenia aplikacji</span>
-                <span class="podstat-wartosc badge badge-zielony">Gotowi</span>
-              </div>
-            </div>
-          </article>
-
-        </div>
-
-        <!-- Sekcja wykresu dziennego -->
-        <div class="karta-pulpitu">
-          <div class="karta-glowa">
-            <div class="karta-glowa-tekst">
-              <h3 class="karta-tytul">Bony dodane dziennie (ostatnie 30 dni)</h3>
-              <p class="karta-opis">Dynamika dodawania bonów przez użytkowników w ujęciu dobowym</p>
-            </div>
-            <div class="wykres-legenda">
-              <span class="legenda-punkt"></span>
-              <span>Liczba dodanych bonów</span>
-            </div>
-          </div>
-          <div class="wykres-opakowanie" id="opakowanie-wykresu">
-            <div id="wykres-dzienny-kontener" class="wykres-kontener" role="img" aria-label="Wykres słupkowy liczby bonów dodanych w ostatnich 30 dniach">
-              <!-- SVG generowany ręcznie w admin.js -->
-            </div>
-            <div id="wykres-dymek" class="wykres-dymek" hidden></div>
-          </div>
-        </div>
-
-        <!-- Tabela według sieci -->
-        <div class="karta-pulpitu">
-          <div class="karta-glowa">
-            <div class="karta-glowa-tekst">
-              <h3 class="karta-tytul">Rozkład bonów według sieci</h3>
-              <p class="karta-opis">Liczba, suma wartości oraz procentowy udział w portfelach użytkowników</p>
-            </div>
-          </div>
-          <div class="tabela-opakowanie">
-            <table class="tabela-danych" id="tabela-wg-sieci">
-              <thead>
-                <tr>
-                  <th scope="col" class="kol-siec">Sieć</th>
-                  <th scope="col" class="kol-liczba">Liczba bonów</th>
-                  <th scope="col" class="kol-kwota">Suma wartości</th>
-                  <th scope="col" class="kol-udzial">Udział w całości</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-wg-sieci-tbody">
-                <tr><td colspan="4" class="komorka-pusta">Ładowanie statystyk sieci...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      </section>
-
-
-      <!-- ================= 2. UŻYTKOWNICY ================= -->
-      <section id="sekcja-uzytkownicy" class="sekcja-tresci" aria-labelledby="naglowek-uzytkownicy" hidden>
-        <h2 id="naglowek-uzytkownicy" class="sr-only">Zarządzanie użytkownikami</h2>
-
-        <div class="pasek-narzedzi-tabeli">
-          <div class="wyszukiwarka-pole-wrap">
-            <span class="wyszukiwarka-ikona" aria-hidden="true"></span>
-            <input type="search" id="uzytkownicy-szukaj" class="pole-tekstowe wyszukiwarka-pole" placeholder="E-mail lub początek ID" aria-label="Szukaj użytkownika">
-            <button type="button" id="btn-wyczysc-szukaj-uzytkownicy" class="btn-wyczysc-szukaj" title="Wyczyść wyszukiwanie" hidden aria-label="Wyczyść wyszukiwanie">✕</button>
-          </div>
-          <div class="pasek-narzedzi-info" id="uzytkownicy-licznik-info">Łącznie kont: —</div>
-        </div>
-
-        <div class="karta-tabeli">
-          <div class="tabela-opakowanie">
-            <table class="tabela-danych tabela-narzedziowa" id="tabela-uzytkownicy">
-              <thead>
-                <tr>
-                  <th scope="col" class="kol-sortowalna" data-sort="emailMaska">
-                    <button type="button" class="btn-sort" data-sort-btn="emailMaska">
-                      <span>Maska e-mail</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-id kol-sortowalna" data-sort="id">
-                    <button type="button" class="btn-sort" data-sort-btn="id">
-                      <span>ID konta</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-sortowalna" data-sort="utworzono">
-                    <button type="button" class="btn-sort" data-sort-btn="utworzono">
-                      <span>Utworzono</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-sortowalna" data-sort="ostatnioAktywny">
-                    <button type="button" class="btn-sort" data-sort-btn="ostatnioAktywny">
-                      <span>Ostatnio aktywny</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-liczba kol-sortowalna" data-sort="bonow">
-                    <button type="button" class="btn-sort" data-sort-btn="bonow">
-                      <span>Bony</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-kwota kol-sortowalna" data-sort="aktywnychGr">
-                    <button type="button" class="btn-sort" data-sort-btn="aktywnychGr">
-                      <span>Aktywne zł</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-liczba kol-sortowalna" data-sort="udostepnien">
-                    <button type="button" class="btn-sort" data-sort-btn="udostepnien">
-                      <span>Linki</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-status kol-sortowalna" data-sort="zablokowany">
-                    <button type="button" class="btn-sort" data-sort-btn="zablokowany">
-                      <span>Status</span>
-                      <span class="znacznik-sortowania" aria-hidden="true">↕</span>
-                    </button>
-                  </th>
-                  <th scope="col" class="kol-akcje"><span class="sr-only">Akcje</span>Akcje</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-uzytkownicy-tbody">
-                <tr><td colspan="9" class="komorka-pusta">Ładowanie użytkowników...</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Paginacja -->
-          <div class="pasek-paginacji" id="uzytkownicy-paginacja">
-            <div class="paginacja-opis" id="uzytkownicy-strona-info">Strona 1 z 1</div>
-            <div class="paginacja-przyciski">
-              <button type="button" id="btn-uzytkownicy-pierwsza" class="btn btn-maly btn-kontur" disabled title="Pierwsza strona">« Pierwsza</button>
-              <button type="button" id="btn-uzytkownicy-poprzednia" class="btn btn-maly btn-kontur" disabled title="Poprzednia strona">‹ Poprzednia</button>
-              <span class="paginacja-biezaca" id="uzytkownicy-numer-strony">1</span>
-              <button type="button" id="btn-uzytkownicy-nastepna" class="btn btn-maly btn-kontur" disabled title="Następna strona">Następna ›</button>
-              <button type="button" id="btn-uzytkownicy-ostatnia" class="btn btn-maly btn-kontur" disabled title="Ostatnia strona">Ostatnia »</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ================= 3. SIECI SKLEPÓW ================= -->
-      <section id="sekcja-sieci" class="sekcja-tresci" aria-labelledby="naglowek-sieci" hidden>
-        <h2 id="naglowek-sieci" class="sr-only">Słownik sieci sklepów</h2>
-
-        <div class="pasek-narzedzi-tabeli">
-          <div class="pasek-narzedzi-opis">
-            Zdefiniowane sieci w systemie kaucyjnym KaucJuż. Zmiany są synchronizowane z aplikacją mobilną.
-          </div>
-          <div class="pasek-narzedzi-akcje">
-            <button type="button" id="btn-dodaj-siec" class="btn btn-glowny btn-maly">
-              <span class="btn-ikona ic-plus" aria-hidden="true"></span>
-              <span>Dodaj nową sieć</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="karta-tabeli">
-          <div class="tabela-opakowanie">
-            <table class="tabela-danych tabela-narzedziowa" id="tabela-sieci">
-              <thead>
-                <tr>
-                  <th scope="col" class="kol-awatar">Awatar</th>
-                  <th scope="col" class="kol-nazwa">Nazwa sieci</th>
-                  <th scope="col" class="kol-id">Identyfikator (id)</th>
-                  <th scope="col" class="kol-liczba">Kolejność</th>
-                  <th scope="col" class="kol-placowka">Tylko placówka wydania</th>
-                  <th scope="col" class="kol-status">Status</th>
-                  <th scope="col" class="kol-akcje"><span class="sr-only">Akcje</span>Akcje</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-sieci-tbody">
-                <tr><td colspan="7" class="komorka-pusta">Ładowanie sieci sklepów...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ================= 4. ZDJĘCIA DO NAUKI ================= -->
-      <section id="sekcja-zdjecia" class="sekcja-tresci" aria-labelledby="naglowek-zdjecia" hidden>
-        <h2 id="naglowek-zdjecia" class="sr-only">Zdjęcia bonów do nauki</h2>
-
-        <div class="zdjecia-uklad-kolumnowy">
-          
-          <!-- Lewa kolumna: Dni -->
-          <div class="zdjecia-kolumna-dni">
-            <div class="kolumna-naglowek">
-              <h3 class="kolumna-tytul">Katalogi dni</h3>
-              <span class="badge badge-szary" id="licznik-dni-zdjecia">0 dni</span>
-            </div>
-            <div class="zdjecia-lista-dni-wrap" id="kontener-dni-zdjecia" role="region" aria-label="Wybór dnia">
-              <ul class="lista-dni" id="lista-dni-zdjecia" role="listbox" aria-label="Dni nadesłania zdjęć">
-                <li class="komorka-pusta">Ładowanie listy dni...</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Prawa kolumna: Siatka zdjęć -->
-          <div class="zdjecia-kolumna-pliki">
-            <div class="kolumna-naglowek">
-              <div>
-                <h3 class="kolumna-tytul" id="tytul-wybranego-dnia">Zdjęcia z wybranego dnia</h3>
-                <span class="kolumna-podtytul" id="opis-wybranego-dnia">Wybierz dzień z lewej kolumny, aby wyświetlić zdjęcia</span>
-              </div>
-              <div id="zdjecia-akcje-dnia" class="zdjecia-akcje-dnia" hidden>
-                <span class="badge badge-zielony" id="zdjecia-licznik-dnia">0 zdjęć</span>
-              </div>
-            </div>
-            
-            <div class="zdjecia-siatka-opakowanie" id="kontener-siatki-zdjec">
-              <div class="siatka-miniatur" id="siatka-miniatur" role="region" aria-label="Miniatury zdjęć wybranego dnia">
-                <div class="stan-pusty-zdjecia" id="zdjecia-stan-pusty">
-                  Wybierz dzień z listy po lewej stronie.
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-
-      <!-- ================= 5. TESTERZY ================= -->
-      <section id="sekcja-testerzy" class="sekcja-tresci" aria-labelledby="naglowek-testerzy" hidden>
-        <h2 id="naglowek-testerzy" class="sr-only">Zapisy na testy aplikacji</h2>
-
-        <div class="pasek-narzedzi-tabeli">
-          <div class="wyszukiwarka-pole-wrap">
-            <span class="wyszukiwarka-ikona" aria-hidden="true"></span>
-            <input type="search" id="testerzy-szukaj" class="pole-tekstowe wyszukiwarka-pole" placeholder="Filtruj listę testerów po adresie e-mail..." aria-label="Filtruj testerów">
-            <button type="button" id="btn-wyczysc-szukaj-testerzy" class="btn-wyczysc-szukaj" title="Wyczyść filtr" hidden aria-label="Wyczyść filtr">✕</button>
-          </div>
-          <div class="pasek-narzedzi-akcje">
-            <span class="pasek-narzedzi-info" id="testerzy-licznik-info">Łącznie testerów: —</span>
-            <a href="/api/v1/admin/testerzy.csv" id="btn-pobierz-csv-testerzy" class="btn btn-kontur btn-maly" download="testerzy.csv">
-              <span class="btn-ikona ic-pobierz" aria-hidden="true"></span>
-              <span>Pobierz CSV</span>
-            </a>
-          </div>
-        </div>
-
-        <div class="karta-tabeli">
-          <div class="tabela-opakowanie">
-            <table class="tabela-danych tabela-narzedziowa" id="tabela-testerzy">
-              <thead>
-                <tr>
-                  <th scope="col" class="kol-email">Adres e-mail</th>
-                  <th scope="col" class="kol-platforma">Urządzenie Android</th>
-                  <th scope="col" class="kol-data">Data zapisu</th>
-                  <th scope="col" class="kol-akcje"><span class="sr-only">Akcje</span>Akcje</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-testerzy-tbody">
-                <tr><td colspan="4" class="komorka-pusta">Ładowanie listy testerów...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
+      <section id="sekcja-pulpit" class="sekcja-tresci" aria-label="Pulpit"></section>
+      <section id="sekcja-uzytkownicy" class="sekcja-tresci" aria-label="Użytkownicy" hidden></section>
+      <section id="sekcja-sieci" class="sekcja-tresci" aria-label="Sieci" hidden></section>
+      <section id="sekcja-zdjecia" class="sekcja-tresci" aria-label="Zdjęcia do nauki" hidden></section>
+      <section id="sekcja-zgloszenia" class="sekcja-tresci" aria-label="Zgłoszenia" hidden></section>
+      <section id="sekcja-regulamin" class="sekcja-tresci" aria-label="Regulamin" hidden></section>
+      <section id="sekcja-wersje" class="sekcja-tresci" aria-label="Wersje aplikacji" hidden></section>
+      <section id="sekcja-testerzy" class="sekcja-tresci" aria-label="Testerzy" hidden></section>
     </div>
   </main>
 </div>
 
-<!-- ================= MODALE I OKNA DIALOGOWE ================= -->
+<!-- ================= WERYFIKACJA ZDJĘCIA (pełny ekran) ================= -->
+<div id="weryfikacja" class="weryfikacja" role="dialog" aria-modal="true" aria-label="Weryfikacja zdjęcia" hidden></div>
 
-<!-- Modal: Usuwanie użytkownika -->
-<div id="modal-usun-uzytkownika" class="modal-tlo" role="dialog" aria-modal="true" aria-labelledby="modal-usun-uzytkownika-tytul" hidden>
+<!-- ================= MODALE ================= -->
+
+<!-- Uniwersalne potwierdzenie (budowane przez KJ.potwierdz) -->
+<div id="modal-potwierdz" class="modal-tlo" role="dialog" aria-modal="true" aria-labelledby="modal-potwierdz-tytul" hidden>
   <div class="modal-karta modal-ostrzezenie">
     <div class="modal-glowa">
-      <h3 id="modal-usun-uzytkownika-tytul" class="modal-tytul">Potwierdzenie usunięcia konta</h3>
+      <h3 id="modal-potwierdz-tytul" class="modal-tytul">Potwierdzenie</h3>
       <button type="button" class="btn-zamknij-modal" data-zamknij-modal title="Zamknij (Esc)" aria-label="Zamknij okno">✕</button>
     </div>
     <div class="modal-tresc">
-      <p class="modal-ostrzezenie-tekst">
-        Ta operacja jest <strong>nieodwracalna</strong>. Trwale usunie konto użytkownika <span id="usun-uzytkownik-email" class="pogrubienie"></span>, wszystkie jego zapisane bony, udostępnione linki oraz aktywne sesje.
-      </p>
-      <div class="pole-grupa">
-        <label for="usun-potwierdzenie-kod" class="etykieta-pola">Aby potwierdzić usunięcie, wpisz słowo <strong>USUŃ</strong> poniżej:</label>
-        <input type="text" id="usun-potwierdzenie-kod" class="pole-tekstowe" autocomplete="off" placeholder="Wpisz USUŃ">
+      <p id="modal-potwierdz-tekst" class="modal-ostrzezenie-tekst"></p>
+      <div class="pole-grupa" id="modal-potwierdz-slowo-wrap" hidden>
+        <label for="modal-potwierdz-slowo" class="etykieta-pola" id="modal-potwierdz-slowo-etykieta"></label>
+        <input type="text" id="modal-potwierdz-slowo" class="pole-tekstowe" autocomplete="off">
       </div>
     </div>
     <div class="modal-stopka">
       <button type="button" class="btn btn-miekki" data-zamknij-modal>Anuluj</button>
-      <button type="button" id="btn-zatwierdz-usun-uzytkownika" class="btn btn-koral" disabled>Trwale usuń konto</button>
+      <button type="button" id="btn-potwierdz-ok" class="btn btn-koral">Potwierdź</button>
     </div>
   </div>
 </div>
@@ -672,74 +242,7 @@
   </div>
 </div>
 
-<!-- Modal: Duży podgląd zdjęcia do nauki (Lightbox) -->
-<div id="modal-podglad-zdjecia" class="modal-tlo lightbox-tlo" role="dialog" aria-modal="true" aria-labelledby="lightbox-tytul" hidden>
-  <div class="lightbox-karta">
-    <div class="lightbox-pasek-gorny">
-      <div class="lightbox-info">
-        <h3 id="lightbox-tytul" class="lightbox-plik-nazwa">nazwa_pliku.jpg</h3>
-        <span class="lightbox-meta" id="lightbox-plik-meta">Dzień: 2026-11-10 • Rozmiar: 320 kB</span>
-        <span class="lightbox-licznik badge badge-szary" id="lightbox-licznik">1 z 12</span>
-      </div>
-      <div class="lightbox-akcje">
-        <button type="button" id="btn-lightbox-usun" class="btn btn-maly btn-koral" title="Usuń to zdjęcie (Delete)">
-          <span class="btn-ikona ic-kosz" aria-hidden="true"></span>
-          <span>Usuń zdjęcie</span>
-        </button>
-        <button type="button" class="btn-zamknij-modal lightbox-zamknij" data-zamknij-modal title="Zamknij (Esc)" aria-label="Zamknij podgląd">✕</button>
-      </div>
-    </div>
-
-    <div class="lightbox-obszar-obrazu">
-      <button type="button" id="btn-lightbox-poprzednie" class="lightbox-strzalka lewa" title="Poprzednie zdjęcie (←)" aria-label="Poprzednie zdjęcie">‹</button>
-      <div class="lightbox-obraz-wrap">
-        <img id="lightbox-obraz" src="" alt="Podgląd zdjęcia bonu" class="lightbox-obraz">
-        <div id="lightbox-ladowanie" class="lightbox-ladowanie" hidden>Ładowanie...</div>
-      </div>
-      <button type="button" id="btn-lightbox-nastepne" class="lightbox-strzalka prawa" title="Następne zdjęcie (→)" aria-label="Następne zdjęcie">›</button>
-    </div>
-
-    <div class="lightbox-pasek-dolny">
-      <small>Nawigacja: strzałki <strong>← / →</strong>, usuwanie: klawisz <strong>Delete</strong>, zamknięcie: <strong>Esc</strong></small>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Potwierdzenie usunięcia zdjęcia -->
-<div id="modal-usun-zdjecie" class="modal-tlo" role="dialog" aria-modal="true" aria-labelledby="modal-usun-zdjecie-tytul" hidden>
-  <div class="modal-karta modal-ostrzezenie">
-    <div class="modal-glowa">
-      <h3 id="modal-usun-zdjecie-tytul" class="modal-tytul">Usunięcie zdjęcia do nauki</h3>
-      <button type="button" class="btn-zamknij-modal" data-zamknij-modal title="Zamknij (Esc)" aria-label="Zamknij okno">✕</button>
-    </div>
-    <div class="modal-tresc">
-      <p>Czy na pewno chcesz trwale usunąć plik zdjęcia <span id="usun-zdjecie-nazwa" class="pogrubienie"></span> z serwera?</p>
-    </div>
-    <div class="modal-stopka">
-      <button type="button" class="btn btn-miekki" data-zamknij-modal>Anuluj</button>
-      <button type="button" id="btn-zatwierdz-usun-zdjecie" class="btn btn-koral">Usuń trwale</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Potwierdzenie usunięcia testera -->
-<div id="modal-usun-testera" class="modal-tlo" role="dialog" aria-modal="true" aria-labelledby="modal-usun-testera-tytul" hidden>
-  <div class="modal-karta modal-ostrzezenie">
-    <div class="modal-glowa">
-      <h3 id="modal-usun-testera-tytul" class="modal-tytul">Usunięcie wpisu testera</h3>
-      <button type="button" class="btn-zamknij-modal" data-zamknij-modal title="Zamknij (Esc)" aria-label="Zamknij okno">✕</button>
-    </div>
-    <div class="modal-tresc">
-      <p>Czy na pewno chcesz usunąć testera <span id="usun-tester-email" class="pogrubienie"></span> z listy zapisów?</p>
-    </div>
-    <div class="modal-stopka">
-      <button type="button" class="btn btn-miekki" data-zamknij-modal>Anuluj</button>
-      <button type="button" id="btn-zatwierdz-usun-testera" class="btn btn-koral">Usuń z listy</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Skróty klawiszowe (?) -->
+<!-- Skróty klawiszowe (?) -->
 <div id="modal-skroty" class="modal-tlo" role="dialog" aria-modal="true" aria-labelledby="modal-skroty-tytul" hidden>
   <div class="modal-karta modal-skroty">
     <div class="modal-glowa">
@@ -751,58 +254,32 @@
         <div class="skroty-grupa">
           <h4 class="skroty-grupa-tytul">Nawigacja po sekcjach</h4>
           <dl class="skroty-lista">
-            <div class="skrot-wiersz">
-              <dt><kbd>g</kbd> potem <kbd>p</kbd></dt>
-              <dd>Przejdź do Pulpitu</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>g</kbd> potem <kbd>u</kbd></dt>
-              <dd>Przejdź do Użytkowników</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>g</kbd> potem <kbd>s</kbd></dt>
-              <dd>Przejdź do Sieci sklepów</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>g</kbd> potem <kbd>z</kbd></dt>
-              <dd>Przejdź do Zdjęć do nauki</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>g</kbd> potem <kbd>t</kbd></dt>
-              <dd>Przejdź do Testerów</dd>
-            </div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>p</kbd></dt><dd>Pulpit</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>u</kbd></dt><dd>Użytkownicy</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>s</kbd></dt><dd>Sieci</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>z</kbd></dt><dd>Zdjęcia do nauki</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>g</kbd></dt><dd>Zgłoszenia</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>r</kbd></dt><dd>Regulamin</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>w</kbd></dt><dd>Wersje</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>g</kbd> potem <kbd>t</kbd></dt><dd>Testerzy</dd></div>
           </dl>
         </div>
-
         <div class="skroty-grupa">
-          <h4 class="skroty-grupa-tytul">Wyszukiwanie i okna</h4>
+          <h4 class="skroty-grupa-tytul">Ogólne</h4>
           <dl class="skroty-lista">
-            <div class="skrot-wiersz">
-              <dt><kbd>/</kbd></dt>
-              <dd>Fokus na pole wyszukiwarki</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>Esc</kbd></dt>
-              <dd>Zamknij otwarte okno lub podgląd</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>?</kbd></dt>
-              <dd>Pokaż tę listę skrótów</dd>
-            </div>
+            <div class="skrot-wiersz"><dt><kbd>/</kbd></dt><dd>Pole wyszukiwania</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>Esc</kbd></dt><dd>Zamknij okno</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>?</kbd></dt><dd>Ta lista</dd></div>
           </dl>
         </div>
-
         <div class="skroty-grupa">
-          <h4 class="skroty-grupa-tytul">Przeglądarka zdjęć</h4>
+          <h4 class="skroty-grupa-tytul">Weryfikacja zdjęcia</h4>
           <dl class="skroty-lista">
-            <div class="skrot-wiersz">
-              <dt><kbd>←</kbd> / <kbd>→</kbd></dt>
-              <dd>Poprzednie / Następne zdjęcie</dd>
-            </div>
-            <div class="skrot-wiersz">
-              <dt><kbd>Delete</kbd></dt>
-              <dd>Usuń aktualnie oglądane zdjęcie</dd>
-            </div>
+            <div class="skrot-wiersz"><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Poprzednie / następne</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Wybór pola do zaznaczenia</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>Delete</kbd></dt><dd>Usuń zaznaczoną ramkę</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Zapisz</dd></div>
+            <div class="skrot-wiersz"><dt><kbd>Esc</kbd></dt><dd>Wróć do listy</dd></div>
           </dl>
         </div>
       </div>
@@ -813,7 +290,6 @@
   </div>
 </div>
 
-<!-- ================= KONTENER POWIADOMIEŃ TOAST ================= -->
 <div id="kontener-toastow" class="kontener-toastow" role="status" aria-live="polite" aria-atomic="true"></div>
 
 </body>

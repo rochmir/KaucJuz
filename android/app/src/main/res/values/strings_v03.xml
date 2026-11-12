@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Archiwum -->
+    <string name="settings_archive">Archiwum</string>
+    <string name="archive_title">Archiwum</string>
+    <string name="archive_info">Bony wykorzystane ponad godzinę temu. W portfelu znikają po godzinie od oznaczenia, w statystykach nadal się liczą.</string>
+    <string name="archive_search_label">Szukaj</string>
+    <string name="archive_search_hint">Nazwa sieci</string>
+    <string name="archive_empty">Archiwum jest puste. Wykorzystane bony pojawią się tu godzinę po oznaczeniu.</string>
+    <string name="archive_no_results">Nic nie znaleziono.</string>
+    <string name="archive_used_at">Wykorzystano %1$s</string>
+    <string name="archive_more_hint">Pokazano najnowsze. Pozostałe (%1$d) znajdziesz wyszukiwaniem.</string>
+    <string name="archive_row_amount">Kwota</string>
+    <string name="archive_row_valid_until">Ważny do</string>
+    <string name="archive_row_used">Wykorzystano</string>
+    <string name="archive_row_address">Placówka</string>
+    <string name="archive_row_owner">Dodał(a)</string>
+    <string name="archive_close">Zamknij</string>
+
+    <!-- Prywatność i nauka -->
+    <string name="settings_privacy_section">Prywatność i nauka</string>
+    <string name="settings_training_title">Pomagam uczyć KaucJuż</string>
+    <string name="settings_training_desc">Wysyłamy zdjęcie bonu i dane, które zatwierdzisz w formularzu: sieć, kwotę oraz daty. Anonimowo, bez kodu bonu i bez konta. Tylko przez Wi-Fi.</string>
+    <string name="settings_training_dialog_text">Po zapisaniu bonu zeskanowanego aparatem wyślemy jego zdjęcie oraz dane zatwierdzone w formularzu (sieć, kwota, termin ważności, data wydania). Wysyłka jest anonimowa: bez kodu bonu i bez Twojego konta, tylko przez Wi-Fi. Służy do uczenia modelu rozpoznawania bonów. Zgodę możesz cofnąć w każdej chwili.</string>
+
+    <!-- Wersja i aktualizacje -->
+    <string name="settings_version_update">dostępna aktualizacja</string>
+    <string name="settings_update_notifications">Powiadomienia o aktualizacjach</string>
+    <string name="settings_update_notifications_desc">Informacja o nowej wersji przy uruchomieniu aplikacji.</string>
+    <string name="update_banner_text">Dostępna nowa wersja KaucJuż: %1$s</string>
+    <string name="update_banner_critical">Bez aktualizacji część funkcji sieciowych przestanie działać. Zaktualizuj aplikację.</string>
+    <string name="update_banner_action">Wersja</string>
+    <string name="update_needs_permission">Zezwól tej aplikacji na instalowanie aplikacji, a potem wróć i stuknij „Zainstaluj”.</string>
+    <string name="update_install_failed">Nie udało się uruchomić instalacji.</string>
+    <string name="version_title">Wersja</string>
+    <string name="version_installed">Zainstalowana wersja</string>
+    <string name="version_installed_value">%1$s (%2$d)</string>
+    <string name="version_check">Sprawdź dostępność</string>
+    <string name="version_up_to_date">Masz najnowszą wersję</string>
+    <string name="version_check_failed">Nie udało się sprawdzić: brak połączenia z internetem.</string>
+    <string name="version_available">Dostępna aktualizacja</string>
+    <string name="version_available_value">Wersja %1$s</string>
+    <string name="version_size">Rozmiar: %1$.1f MB</string>
+    <string name="version_notes">Co nowego</string>
+    <string name="version_update">Zaktualizuj</string>
+    <string name="version_install">Zainstaluj</string>
+    <string name="version_downloading">Pobieranie… %1$d%%</string>
+    <string name="version_download_failed">Pobieranie nie powiodło się. Spróbuj ponownie.</string>
+    <string name="version_hash_failed">Pobrany plik jest uszkodzony (niezgodna suma kontrolna). Spróbuj ponownie.</string>
+
+    <!-- Zgłoszenia -->
+    <string name="settings_report">Zgłoś problem lub pomysł</string>
+    <string name="report_title">Zgłoszenie</string>
+    <string name="report_type_bug">Błąd</string>
+    <string name="report_type_idea">Pomysł</string>
+    <string name="report_type_other">Inne</string>
+    <string name="report_text_label">Treść (%1$d/%2$d)</string>
+    <string name="report_text_hint">Opisz krótko, o co chodzi</string>
+    <string name="report_send">Wyślij</string>
+    <string name="report_sent">Dziękujemy, zgłoszenie zostało wysłane.</string>
+    <string name="report_error_network">Brak połączenia z internetem.</string>
+    <string name="report_mine">Moje zgłoszenia</string>
+    <string name="report_empty">Nie wysłano jeszcze żadnych zgłoszeń.</string>
+    <string name="report_reply">Odpowiedź</string>
+    <string name="report_status_sent">Wysłane</string>
+    <string name="report_status_accepted">Przyjęte</string>
+    <string name="report_status_rejected">Odrzucone</string>
+    <string name="report_status_done">Zrobione</string>
+</resources>

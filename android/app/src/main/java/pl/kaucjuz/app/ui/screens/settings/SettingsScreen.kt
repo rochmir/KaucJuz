@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -31,6 +35,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +49,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,12 +74,18 @@ private const val PRIVACY_POLICY_URL = "https://kaucjuz.pl/prywatnosc.html"
 fun SettingsScreen(
     onLoggedOut: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenArchive: () -> Unit,
+    onOpenVersion: () -> Unit,
+    onOpenReports: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val userEmail by viewModel.userEmail.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
+    val trainingEnabled by viewModel.trainingEnabled.collectAsStateWithLifecycle()
+    val updateNotifications by viewModel.updateNotifications.collectAsStateWithLifecycle()
+    val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
     val uriHandler = LocalUriHandler.current
 
@@ -180,6 +193,53 @@ fun SettingsScreen(
                 }
             }
 
+            // Archiwum i zgłoszenia
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .kaucShadow(KaucShapes.Card)
+                    .clip(KaucShapes.Card)
+                    .background(c.pow),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_archive),
+                        icon = Icons.Rounded.Archive,
+                        trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        onClick = onOpenArchive,
+                    )
+                    HorizontalDivider(color = c.linia, thickness = 1.dp)
+                    SettingsRow(
+                        title = stringResource(R.string.settings_report),
+                        icon = Icons.Rounded.Feedback,
+                        trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        onClick = onOpenReports,
+                    )
+                }
+            }
+
+            // Sekcja „Prywatność i nauka”
+            Text(
+                text = stringResource(R.string.settings_privacy_section),
+                color = c.pom,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .kaucShadow(KaucShapes.Card)
+                    .clip(KaucShapes.Card)
+                    .background(c.pow),
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_training_title),
+                    description = stringResource(R.string.settings_training_desc),
+                    checked = trainingEnabled,
+                    onCheckedChange = viewModel::onTrainingToggle,
+                )
+            }
+
             // Sekcja „O aplikacji”
             Text(
                 text = stringResource(R.string.settings_about_section),
@@ -196,26 +256,21 @@ fun SettingsScreen(
                     .background(c.pow),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Wersja aplikacji
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = null,
-                            tint = c.pom,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                            color = c.tusz,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
+                    // Wersja aplikacji (przejście do ekranu „Wersja”)
+                    SettingsRow(
+                        title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME) +
+                            if (updateAvailable) " · " + stringResource(R.string.settings_version_update) else "",
+                        icon = Icons.Rounded.Info,
+                        trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        onClick = onOpenVersion,
+                    )
+                    HorizontalDivider(color = c.linia, thickness = 1.dp)
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_update_notifications),
+                        description = stringResource(R.string.settings_update_notifications_desc),
+                        checked = updateNotifications,
+                        onCheckedChange = viewModel::setUpdateNotifications,
+                    )
                     HorizontalDivider(color = c.linia, thickness = 1.dp)
                     // Polityka prywatności
                     SettingsRow(
@@ -230,6 +285,13 @@ fun SettingsScreen(
             // Odstęp dolny nad paskiem
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (state.showTrainingConsent) {
+        TrainingConsentDialog(
+            onDismiss = viewModel::dismissTrainingConsent,
+            onConfirm = viewModel::confirmTrainingConsent,
+        )
     }
 
     // Dialog potwierdzenia wylogowania
@@ -384,4 +446,84 @@ private fun SettingsRow(
             )
         }
     }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = KaucTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                color = c.tusz,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Text(text = description, color = c.pom, style = MaterialTheme.typography.bodyMedium)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = c.zielen),
+        )
+    }
+}
+
+@Composable
+private fun TrainingConsentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val c = KaucTheme.colors
+    val uriHandler = LocalUriHandler.current
+    val url = stringResource(R.string.community_privacy_url)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = KaucShapes.Card,
+        containerColor = c.pow,
+        title = {
+            Text(
+                text = stringResource(R.string.community_training_dialog_title),
+                color = c.tusz,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_training_dialog_text),
+                    color = c.pom,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.community_privacy_policy),
+                    color = c.zielenTekst,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.clickable(
+                        onClickLabel = stringResource(R.string.community_privacy_open_label),
+                        role = Role.Button,
+                    ) { runCatching { uriHandler.openUri(url) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.community_training_agree), color = c.zielenTekst, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = c.pom)
+            }
+        },
+    )
 }

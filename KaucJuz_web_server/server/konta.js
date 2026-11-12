@@ -3,7 +3,7 @@
 // Nigdy nie logujemy e-maili, haseł, tokenów ani adresów IP.
 
 const crypto = require('node:crypto');
-const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson, czyPoprawnaDataKalendarzowa } = require('./wspolne');
+const { log, mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson, czyPoprawnaDataKalendarzowa } = require('./wspolne');
 const { transakcja } = require('./db');
 const { utworzCzlonkostwo } = require('./czlonkostwo');
 
@@ -44,7 +44,7 @@ function utworzKonta({ db, krypto }) {
       'UPDATE uzytkownicy SET imie_szyfr = ?, nazwisko_szyfr = ?, data_urodzenia_szyfr = ?, plec = ?, rok_urodzenia = ? WHERE id = ?'
     ),
     opis: db.prepare(
-      `SELECT id, email_szyfr, utworzono, imie_szyfr, nazwisko_szyfr, data_urodzenia_szyfr, plec, grupa_id
+      `SELECT id, email_szyfr, utworzono, imie_szyfr, nazwisko_szyfr, data_urodzenia_szyfr, plec, grupa_id, ranga
        FROM uzytkownicy WHERE id = ?`
     ),
     wstawSesje: db.prepare('INSERT INTO sesje (token_skrot, uzytkownik_id, utworzono, ostatnio) VALUES (?, ?, ?, ?)'),
@@ -58,7 +58,39 @@ function utworzKonta({ db, krypto }) {
     usunUzytkownika: db.prepare('DELETE FROM uzytkownicy WHERE id = ?'),
     haslo: db.prepare('SELECT haslo FROM uzytkownicy WHERE id = ?'),
     wygasleSesje: db.prepare('DELETE FROM sesje WHERE ostatnio < ?'),
+    ustawOwnera: db.prepare("UPDATE uzytkownicy SET ranga = 'owner' WHERE email_hmac = ? AND ranga <> 'owner'"),
+    zdejmijOwnera: db.prepare("UPDATE uzytkownicy SET ranga = 'admin' WHERE ranga = 'owner' AND email_hmac <> ?"),
+    usunUdostepnieniaDla: db.prepare('DELETE FROM udostepnienia WHERE dla_id = ?'),
   };
+
+  // Właściciel = konto o e-mailu z OWNER_EMAIL; każdy inny „owner” staje się „admin”.
+  // Bez OWNER_EMAIL niczego nie zmieniamy (panel i tak jest wyłączony).
+  function zapewnijOwnera(emailOwnera) {
+    const email = typeof emailOwnera === 'string' ? emailOwnera.trim().toLowerCase() : '';
+    if (!email) return;
+    try {
+      // Właściciel jest wiązany z ID konta przy pierwszym dopasowaniu OWNER_EMAIL. Po usunięciu konta
+      // właściciela ponowna rejestracja tego samego adresu NIE przywraca rangi (zmień OWNER_EMAIL, by ją przypisać komuś nowemu).
+      const h = krypto.hmac(email).toString('hex');
+      const ust = (k) => (db.prepare('SELECT wartosc FROM ustawienia WHERE klucz = ?').get(k) || {}).wartosc;
+      const zapisz = db.prepare('INSERT INTO ustawienia (klucz, wartosc) VALUES (?, ?) ON CONFLICT(klucz) DO UPDATE SET wartosc = excluded.wartosc');
+      if (ust('owner_email_hmac') !== h) {
+        zapisz.run('owner_email_hmac', h);
+        db.prepare("DELETE FROM ustawienia WHERE klucz = 'owner_id'").run();
+      }
+      let ownerId = ust('owner_id');
+      if (!ownerId) {
+        const k = q.poEmailu.get(krypto.hmac(email));
+        if (!k) return;
+        ownerId = k.id;
+        zapisz.run('owner_id', ownerId);
+      }
+      db.prepare("UPDATE uzytkownicy SET ranga = 'owner' WHERE id = ? AND ranga <> 'owner'").run(ownerId);
+      db.prepare("UPDATE uzytkownicy SET ranga = 'admin' WHERE ranga = 'owner' AND id <> ?").run(ownerId);
+    } catch (e) {
+      log('Błąd ustawiania właściciela:', (e && (e.code || e.message)) || 'nieznany');
+    }
+  }
 
   const sprzatanie = () => {
     try {
@@ -119,6 +151,7 @@ function utworzKonta({ db, krypto }) {
       utworzono: w.utworzono,
       profil,
       grupaId: w.grupa_id ?? null,
+      ranga: w.ranga || 'user',
     };
   }
 
@@ -208,6 +241,7 @@ function utworzKonta({ db, krypto }) {
       if (/UNIQUE/i.test(String(e.message))) return bladApi(res, 409, 'EMAIL_ZAJETY', 'Ten adres e-mail jest już zarejestrowany.');
       throw e;
     }
+    zapewnijOwnera(process.env.OWNER_EMAIL);
     const token = nowaSesja(id);
     json(res, 201, { ok: true, token, uzytkownik: opisUzytkownika(id) });
   }
@@ -224,6 +258,7 @@ function utworzKonta({ db, krypto }) {
     if (!konto || !zgodne) return bladApi(res, 401, 'ZLE_DANE_LOGOWANIA', ZLE_DANE);
     if (konto.zablokowany === 1) return bladApi(res, 403, 'KONTO_ZABLOKOWANE', 'To konto zostało zablokowane.');
     q.odswiezUzytkownika.run(Date.now(), konto.id);
+    zapewnijOwnera(process.env.OWNER_EMAIL);
     const token = nowaSesja(konto.id);
     json(res, 200, { ok: true, token, uzytkownik: opisUzytkownika(konto.id) });
   }
@@ -268,7 +303,8 @@ function utworzKonta({ db, krypto }) {
     if (!(await krypto.sprawdzHaslo(haslo, u.haslo))) return bladApi(res, 401, 'ZLE_DANE_LOGOWANIA', ZLE_DANE);
     transakcja(db, () => {
       czlonkostwo.wyjdzZGrupy(u.id); // przekazanie admina / usunięcie pustej grupy, stuby dla pozostałych
-      q.usunUzytkownika.run(u.id); // kaskadowo: sesje, bony, udostępnienia
+      q.usunUdostepnieniaDla.run(u.id); // udostępnienia skierowane do tego konta
+      q.usunUzytkownika.run(u.id); // kaskadowo: sesje, bony, udostępnienia, znajomi
     });
     json(res, 200, { ok: true });
   }
@@ -293,7 +329,7 @@ function utworzKonta({ db, krypto }) {
     return true;
   }
 
-  return { obsluz, uwierzytelnij };
+  return { obsluz, uwierzytelnij, zapewnijOwnera };
 }
 
 module.exports = { utworzKonta };

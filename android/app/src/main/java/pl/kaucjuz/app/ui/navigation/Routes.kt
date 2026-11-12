@@ -24,7 +24,15 @@ object Routes {
     const val ADD_SHARED = "addShared/{$ARG_TOKEN}/{$ARG_BON_ID}"
 
     const val ARG_JOIN = "join"
-    const val SHARED_ROUTE = "shared?join={join}"
+    const val GROUP = "group"
+    const val GROUP_ROUTE = "group?join={join}"
+    const val ARG_INVITE = "invite"
+    const val FRIENDS = "friends"
+    const val FRIENDS_ROUTE = "friends?invite={invite}"
+    const val SHARED_LIST = "sharedList"
+    const val ARCHIVE = "archive"
+    const val VERSION = "version"
+    const val REPORTS = "reports"
 
     const val ARG_CODE = "code"
     const val ARG_CODE_TYPE = "codeType"
@@ -36,7 +44,8 @@ object Routes {
     fun voucher(id: String) = "voucher/$id"
     fun share(id: String) = "share/$id"
     fun addShared(token: String, bonId: String) = "addShared/${Uri.encode(token)}/${Uri.encode(bonId)}"
-    fun sharedJoin(code: String) = "shared?join=${Uri.encode(code)}"
+    fun groupJoin(code: String) = "group?join=${Uri.encode(code)}"
+    fun friendInvite(code: String) = "friends?invite=${Uri.encode(code)}"
 
     fun voucherForm(
         code: String? = null,

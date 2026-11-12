@@ -28,6 +28,8 @@ import pl.kaucjuz.app.data.sync.SyncLock
 import pl.kaucjuz.app.data.sync.SyncScheduler
 import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Voucher
+import pl.kaucjuz.app.domain.model.isArchived
+import pl.kaucjuz.app.util.minuteTicker
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
@@ -51,6 +53,17 @@ class VoucherRepository @Inject constructor(
 
     fun observeVouchers(): Flow<List<Voucher>> =
         combine(voucherDao.observeNonDeleted(), myUserIdFlow) { list, me -> list.map { it.toDomain(me) } }
+
+    /** Bony widoczne w portfelu: bez tych, które wykorzystano ponad godzinę temu (odświeżane co minutę). */
+    fun observeWalletVouchers(): Flow<List<Voucher>> =
+        combine(observeVouchers(), minuteTicker()) { list, now -> list.filterNot { it.isArchived(now) } }
+            .distinctUntilChanged()
+
+    /** Archiwum: wykorzystane ponad godzinę temu, najnowsze na górze. */
+    fun observeArchive(): Flow<List<Voucher>> =
+        combine(observeVouchers(), minuteTicker()) { list, now ->
+            list.filter { it.isArchived(now) }.sortedByDescending { it.usedAt ?: 0L }
+        }.distinctUntilChanged()
 
     fun observeVoucher(id: String): Flow<Voucher?> =
         combine(voucherDao.observeById(id), myUserIdFlow) { entity, me -> entity?.toDomain(me) }

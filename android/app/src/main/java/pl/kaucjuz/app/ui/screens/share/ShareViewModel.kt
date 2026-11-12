@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,12 +18,23 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiResult
+import pl.kaucjuz.app.data.repository.FriendRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.ShareRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
+import pl.kaucjuz.app.domain.model.Friend
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.domain.model.Voucher
 import javax.inject.Inject
+
+enum class ShareAction { LINK, FRIEND }
+
+/** Zaznaczenie znajomego: dotknięcie zaznacza, ponowne dotknięcie tego samego odznacza. */
+fun toggleFriendSelection(current: String?, tapped: String): String? = if (current == tapped) null else tapped
+
+/** Bez zaznaczonego znajomego - link; z zaznaczonym - wysyłka w aplikacji (bez okna systemowego). */
+fun shareActionFor(selectedFriendId: String?): ShareAction =
+    if (selectedFriendId == null) ShareAction.LINK else ShareAction.FRIEND
 
 data class ShareUiState(
     val loading: Boolean = true,
@@ -33,7 +46,11 @@ data class ShareUiState(
     /** Komunikat bledu (juz po polsku) albo null. */
     val error: String? = null,
     val networkError: Boolean = false,
-)
+    val friends: List<Friend> = emptyList(),
+    val selectedFriendId: String? = null,
+) {
+    val selectedFriend: Friend? get() = friends.firstOrNull { it.id == selectedFriendId }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -41,6 +58,7 @@ class ShareViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
     private val shareRepository: ShareRepository,
+    private val friendRepository: FriendRepository,
 ) : ViewModel() {
 
     private data class Local(
@@ -50,6 +68,7 @@ class ShareViewModel @Inject constructor(
         val url: String? = null,
         val error: String? = null,
         val networkError: Boolean = false,
+        val selectedFriendId: String? = null,
     )
 
     private data class Loaded(val id: String?, val voucher: Voucher?)
@@ -63,7 +82,8 @@ class ShareViewModel @Inject constructor(
             else voucherRepository.observeVoucher(id).map { Loaded(id, it) }
         },
         networkRepository.observe(),
-    ) { l, loaded, networks ->
+        friendRepository.friends,
+    ) { l, loaded, networks, friends ->
         val voucher = loaded.voucher
         ShareUiState(
             loading = l.voucherId == null || loaded.id != l.voucherId,
@@ -74,8 +94,24 @@ class ShareViewModel @Inject constructor(
             url = l.url,
             error = l.error,
             networkError = l.networkError,
+            friends = friends,
+            selectedFriendId = l.selectedFriendId?.takeIf { id -> friends.any { it.id == id } },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ShareUiState())
+
+    private val sentChannel = Channel<String>(Channel.BUFFERED)
+
+    /** Imię znajomego, do którego właśnie wysłano bon. */
+    val sent = sentChannel.receiveAsFlow()
+
+    init {
+        viewModelScope.launch { friendRepository.refresh() }
+    }
+
+    fun toggleFriend(id: String) {
+        if (local.value.creating) return
+        local.update { it.copy(selectedFriendId = toggleFriendSelection(it.selectedFriendId, id)) }
+    }
 
     fun load(voucherId: String) {
         local.update { if (it.voucherId == voucherId) it else Local(voucherId = voucherId) }
@@ -89,12 +125,19 @@ class ShareViewModel @Inject constructor(
         val s = local.value
         val id = s.voucherId ?: return
         if (s.creating) return
+        val friend = friendRepository.friends.value.firstOrNull { it.id == s.selectedFriendId }
+        val action = shareActionFor(friend?.id)
         viewModelScope.launch {
             local.update { it.copy(creating = true, error = null, networkError = false) }
-            val r = shareRepository.create(listOf(id), s.days)
+            val r = shareRepository.create(listOf(id), s.days, friendId = friend?.id)
+            if (r is ApiResult.Success && action == ShareAction.FRIEND && friend != null) {
+                friendRepository.markSent(friend.id)
+                sentChannel.trySend(friend.name)
+            }
             local.update {
                 when (r) {
-                    is ApiResult.Success -> it.copy(creating = false, url = r.data.url)
+                    // Wysyłka znajomemu nie pokazuje linku do udostępnienia systemowego.
+                    is ApiResult.Success -> it.copy(creating = false, url = if (action == ShareAction.LINK) r.data.url else null)
                     is ApiResult.Error -> it.copy(creating = false, error = r.message.ifBlank { r.type.defaultMessage })
                     is ApiResult.NetworkError -> it.copy(creating = false, error = null, networkError = true)
                 }

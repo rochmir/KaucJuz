@@ -17,10 +17,9 @@ import kotlinx.coroutines.launch
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.AuthRepository
+import pl.kaucjuz.app.data.repository.FriendRepository
 import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.ShareRepository
-import pl.kaucjuz.app.data.training.TrainingPhotoPreferences
-import pl.kaucjuz.app.data.training.TrainingPhotoQueue
 import pl.kaucjuz.app.domain.model.Group
 import pl.kaucjuz.app.domain.model.GroupInvitePreview
 import pl.kaucjuz.app.domain.model.Share
@@ -38,8 +37,8 @@ data class CommunityUiState(
     val group: Group? = null,
     val isAdmin: Boolean = false,
     val shares: List<Share> = emptyList(),
-    val trainingEnabled: Boolean = false,
-    val showTrainingConsent: Boolean = false,
+    val friendCount: Int = 0,
+    val receivedCount: Int = 0,
     val isRefreshing: Boolean = false,
     val isBusy: Boolean = false,
     val preview: InvitePreviewState = InvitePreviewState.Idle,
@@ -55,14 +54,12 @@ class CommunityViewModel @Inject constructor(
     private val groupRepository: GroupRepository,
     private val shareRepository: ShareRepository,
     private val authRepository: AuthRepository,
-    private val trainingPreferences: TrainingPhotoPreferences,
-    private val trainingQueue: TrainingPhotoQueue,
+    private val friendRepository: FriendRepository,
 ) : ViewModel() {
 
     private data class Local(
         val refreshing: Boolean = false,
         val busy: Boolean = false,
-        val consent: Boolean = false,
         val preview: InvitePreviewState = InvitePreviewState.Idle,
     )
 
@@ -73,10 +70,10 @@ class CommunityViewModel @Inject constructor(
     val uiState: StateFlow<CommunityUiState> = combine(
         groupRepository.group,
         shareRepository.observe(),
-        trainingPreferences.enabled,
         authRepository.sessionFlow,
         local,
-    ) { group, shares, training, session, l ->
+        combine(friendRepository.friends, friendRepository.received) { f, r -> f to r },
+    ) { group, shares, session, l, (friends, received) ->
         val userId = session?.userId
         CommunityUiState(
             userId = userId,
@@ -85,8 +82,8 @@ class CommunityViewModel @Inject constructor(
             shares = shares.sortedWith(
                 compareBy<Share> { !isActive(it) }.thenByDescending { it.createdAt },
             ),
-            trainingEnabled = training,
-            showTrainingConsent = l.consent,
+            friendCount = friends.size,
+            receivedCount = received.sumOf { s -> s.vouchers.count { !it.used } },
             isRefreshing = l.refreshing,
             isBusy = l.busy,
             preview = l.preview,
@@ -102,6 +99,8 @@ class CommunityViewModel @Inject constructor(
             if (!silent) local.update { it.copy(refreshing = true) }
             val g = groupRepository.refresh()
             val s = shareRepository.refresh()
+            friendRepository.refresh()
+            friendRepository.refreshReceived(force = !silent)
             local.update { it.copy(refreshing = false) }
             if (!silent) {
                 reportFailure(g)
@@ -160,34 +159,6 @@ class CommunityViewModel @Inject constructor(
 
     fun revokeShare(id: String) =
         action(R.string.community_toast_link_revoked) { shareRepository.revoke(id) }
-
-    // ---- Nauka ----
-
-    fun onTrainingToggle(enable: Boolean) {
-        viewModelScope.launch {
-            if (enable) {
-                if (trainingPreferences.hasConsented()) {
-                    trainingPreferences.setEnabled(true)
-                } else {
-                    local.update { it.copy(consent = true) }
-                }
-            } else {
-                trainingPreferences.setEnabled(false)
-                trainingQueue.clear()
-            }
-        }
-    }
-
-    fun confirmTrainingConsent() {
-        viewModelScope.launch {
-            trainingPreferences.setEnabled(true)
-            local.update { it.copy(consent = false) }
-        }
-    }
-
-    fun dismissTrainingConsent() {
-        local.update { it.copy(consent = false) }
-    }
 
     fun toast(@StringRes resId: Int) {
         eventChannel.trySend(CommunityEvent.Message(resId))

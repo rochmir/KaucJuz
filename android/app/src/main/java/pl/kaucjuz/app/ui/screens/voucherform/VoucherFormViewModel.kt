@@ -13,6 +13,8 @@ import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
+import pl.kaucjuz.app.data.training.TrainingMetadata
+import pl.kaucjuz.app.data.training.TrainingPhotoQueue
 import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.ui.navigation.Routes
@@ -47,6 +49,7 @@ class VoucherFormViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
     private val groupRepository: GroupRepository,
+    private val trainingQueue: TrainingPhotoQueue,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -215,6 +218,15 @@ class VoucherFormViewModel @Inject constructor(
 
             when (result) {
                 is ApiResult.Success -> {
+                    // Zdjęcie do nauki (jeśli było i zgoda włączona) wychodzi z danymi zatwierdzonymi w formularzu.
+                    trainingQueue.commitPending(
+                        TrainingMetadata(
+                            network = network.id,
+                            amountGr = amount,
+                            expiry = state.expiryIso,
+                            issueDate = state.issueDateIso.ifBlank { null },
+                        ),
+                    )
                     _uiState.update { it.copy(isSaving = false) }
                     onSuccess()
                 }
@@ -229,5 +241,11 @@ class VoucherFormViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    override fun onCleared() {
+        // Porzucony formularz: zdjęcie bez zatwierdzonych danych nie jest wysyłane.
+        trainingQueue.discardPending()
+        super.onCleared()
     }
 }

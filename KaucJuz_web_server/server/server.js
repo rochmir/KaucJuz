@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { NAGLOWKI, log, mapaLimitow, limit, ipKlienta, wyslij, json, blad, bladApi } = require('./wspolne');
+const { NAGLOWKI, log, mapaLimitow, limit, ipKlienta, wyslij, json, blad, bladApi, czyPoprawnaDataKalendarzowa } = require('./wspolne');
 const { utworzKrypto } = require('./krypto');
 const { otworz: otworzBaze } = require('./db');
 const { utworzKonta } = require('./konta');
@@ -15,6 +15,9 @@ const { utworzSieci } = require('./sieci');
 const { utworzBony } = require('./bony');
 const { utworzUdostepnienia } = require('./udostepnienia');
 const { utworzGrupy } = require('./grupy');
+const { utworzZnajomych } = require('./znajomi');
+const { utworzZgloszenia } = require('./zgloszenia');
+const { utworzPubliczne } = require('./publiczne');
 const { utworzAdmin } = require('./admin');
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -32,6 +35,7 @@ const GODZINA = 60 * 60 * 1000;
 const ZDJECIA_DIR = path.join(DATA_DIR, 'zdjecia');
 const TMP_DIR = path.join(DATA_DIR, 'tmp');
 const TESTERZY_PLIK = path.join(DATA_DIR, 'testerzy.jsonl');
+const APK_DIR = path.join(DATA_DIR, 'apk');
 
 const TYPY = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +57,7 @@ let dzien = dzisiaj();
 let zdjecDzis = 0;
 let db = null;
 let moduly = [];
+let publiczne = null;
 
 function odejmijBajty(n) {
   if (typeof n === 'number' && n > 0) {
@@ -60,9 +65,63 @@ function odejmijBajty(n) {
   }
 }
 
+// panel admina działa tylko wtedy, gdy ustawiono właściciela (OWNER_EMAIL)
 function czyAdminWlaczony() {
-  const h = process.env.ADMIN_HASLO;
-  return typeof h === 'string' && h.length >= 12;
+  const e = process.env.OWNER_EMAIL;
+  return typeof e === 'string' && e.trim() !== '';
+}
+
+// ---------- dane do nauki: walidacja X-Dane i wymiary JPEG ----------
+// Zwraca wyłącznie 4 zatwierdzone pola; błędne pomija po cichu. Nic poza nimi nigdy nie jest zapisywane.
+function daneZNaglowka(naglowek) {
+  if (typeof naglowek !== 'string' || naglowek.length === 0 || naglowek.length > 1400) return null;
+  let d;
+  try {
+    if (!/^[A-Za-z0-9_-]+={0,2}$/.test(naglowek)) return null;
+    const bufor = Buffer.from(naglowek, 'base64url');
+    if (bufor.length > 1024) return null;
+    d = JSON.parse(bufor.toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const wynik = {};
+  if (typeof d.siec === 'string' && d.siec.length <= 40 && db.prepare('SELECT 1 FROM sieci WHERE id = ?').get(d.siec)) {
+    wynik.siec = d.siec;
+  }
+  if (Number.isInteger(d.kwotaGr) && d.kwotaGr >= 1 && d.kwotaGr <= 50000) wynik.kwotaGr = d.kwotaGr;
+  if (czyPoprawnaDataKalendarzowa(d.termin)) wynik.termin = d.termin;
+  if (czyPoprawnaDataKalendarzowa(d.dataWydania)) wynik.dataWydania = d.dataWydania;
+  return Object.keys(wynik).length ? wynik : null;
+}
+
+// szerokość i wysokość z markera SOF; null, gdy nie uda się odczytać
+function wymiaryJpeg(b) {
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) {
+      i += 1;
+      continue;
+    }
+    const m = b[i + 1];
+    if (m === 0xff) {
+      i += 1;
+      continue;
+    }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    const dl = b.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      const wysokosc = b.readUInt16BE(i + 5);
+      const szerokosc = b.readUInt16BE(i + 7);
+      return szerokosc > 0 && wysokosc > 0 ? { szerokosc, wysokosc } : null;
+    }
+    if (m === 0xda || dl < 2) return null;
+    i += 2 + dl;
+  }
+  return null;
 }
 
 function dzisiaj() {
@@ -96,22 +155,29 @@ async function rozmiarKatalogu(dir) {
 async function start() {
   await fsp.mkdir(ZDJECIA_DIR, { recursive: true });
   await fsp.mkdir(TMP_DIR, { recursive: true });
+  await fsp.mkdir(APK_DIR, { recursive: true });
   const krypto = utworzKrypto(DATA_DIR);
   db = otworzBaze(DATA_DIR);
   const konta = utworzKonta({ db, krypto });
+  konta.zapewnijOwnera(process.env.OWNER_EMAIL);
   const bony = utworzBony({ db, krypto, konta });
   const udostepnienia = utworzUdostepnienia({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
   const grupy = utworzGrupy({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
+  const znajomi = utworzZnajomych({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
+  const zgloszenia = utworzZgloszenia({ db, krypto, konta });
+  publiczne = utworzPubliczne({ db, apkDir: APK_DIR });
   const sieci = utworzSieci({ db });
   const admin = utworzAdmin({
     db,
     krypto,
-    haslo: process.env.ADMIN_HASLO,
-    sciezki: { ZDJECIA_DIR, TESTERZY_PLIK },
+    konta,
+    ownerEmail: process.env.OWNER_EMAIL,
+    sciezki: { ZDJECIA_DIR, TESTERZY_PLIK, APK_DIR },
     stan: { testerzy, odejmijBajty },
     produkcja: process.env.NODE_ENV === 'production',
   });
-  moduly = [konta, sieci, bony, udostepnienia, grupy, admin];
+  moduly = [konta, sieci, bony, udostepnienia, znajomi, grupy, zgloszenia, publiczne];
+  if (czyAdminWlaczony()) moduly.push(admin);
   // sprzątanie niedokończonych wysyłek po poprzednim uruchomieniu
   for (const f of await fsp.readdir(TMP_DIR)) await fsp.unlink(path.join(TMP_DIR, f)).catch(() => {});
   zajeteBajty = (await rozmiarKatalogu(ZDJECIA_DIR)).bajty;
@@ -151,6 +217,7 @@ async function obsluzZdjecie(req, res) {
   if (zdjecDzis >= MAX_ZDJEC_DZIENNIE) return blad(res, 429, 'Dzienny limit zdjęć został wyczerpany. Wróć jutro.', true);
   if (zajeteBajty + (deklarowane || 0) > MAX_BAJTOW) return blad(res, 507, 'Brak miejsca na serwerze. Spróbuj później.', true);
 
+  const dane = daneZNaglowka(req.headers['x-dane']);
   const tmp = path.join(TMP_DIR, `${crypto.randomUUID()}.part`);
   let rozmiar = 0;
   let poczatek = Buffer.alloc(0);
@@ -204,9 +271,21 @@ async function obsluzZdjecie(req, res) {
           await sprzatnij();
           return blad(res, 507, 'Brak miejsca na serwerze. Spróbuj później.');
         }
-        const katalog = path.join(ZDJECIA_DIR, dzisiaj());
+        const dzienZdjecia = dzisiaj();
+        const idZdjecia = crypto.randomUUID();
+        const katalog = path.join(ZDJECIA_DIR, dzienZdjecia);
         await fsp.mkdir(katalog, { recursive: true });
-        await fsp.rename(tmp, path.join(katalog, `${crypto.randomUUID()}.jpg`));
+        const wymiary = wymiaryJpeg(await fsp.readFile(tmp));
+        await fsp.rename(tmp, path.join(katalog, `${idZdjecia}.jpg`));
+        try {
+          // wiersz bez identyfikatora konta i adresu IP
+          db.prepare(
+            `INSERT INTO proby_nauki (id, dzien, dane, szerokosc, wysokosc, status, utworzono)
+             VALUES (?, ?, ?, ?, ?, 'nowe', ?)`
+          ).run(idZdjecia, dzienZdjecia, dane ? JSON.stringify(dane) : null, wymiary ? wymiary.szerokosc : null, wymiary ? wymiary.wysokosc : null, Date.parse(dzienZdjecia + 'T00:00:00Z')); // czas zaokrąglony do dnia (bez powiązania z kontem)
+        } catch (e) {
+          log('Błąd zapisu wiersza zdjęcia:', e.code || e.message);
+        }
         zajeteBajty += rozmiar;
         zdjecDzis += 1;
         log('Zapisano zdjęcie');
@@ -222,6 +301,14 @@ async function obsluzZdjecie(req, res) {
 
 // ---------- zapis na testy ----------
 const REGEX_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
+
+function apkInfo() {
+  try {
+    return publiczne ? publiczne.najnowszeApk() : null;
+  } catch {
+    return null;
+  }
+}
 
 function obsluzTesty(req, res) {
   if (req.method !== 'POST') return blad(res, 405, 'Niedozwolona metoda.');
@@ -255,10 +342,10 @@ function obsluzTesty(req, res) {
     }
     if (!d || typeof d !== 'object') return blad(res, 400, 'Niepoprawne dane.');
     // pułapka na boty: udajemy sukces i nic nie zapisujemy
-    if (typeof d.strona === 'string' && d.strona.trim() !== '') return json(res, 200, { ok: true, juz: false });
+    if (typeof d.strona === 'string' && d.strona.trim() !== '') return json(res, 200, { ok: true, juz: false, apk: apkInfo() });
     const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
     if (!email || email.length > 254 || !REGEX_EMAIL.test(email)) return blad(res, 400, 'Podaj poprawny adres e-mail.');
-    if (testerzy.has(email)) return json(res, 200, { ok: true, juz: true });
+    if (testerzy.has(email)) return json(res, 200, { ok: true, juz: true, apk: apkInfo() });
     const linia = JSON.stringify({ email, android: d.android === true, zgoda: true, data: new Date().toISOString() }) + '\n';
     fs.appendFile(TESTERZY_PLIK, linia, (err) => {
       if (err) {
@@ -267,7 +354,7 @@ function obsluzTesty(req, res) {
       }
       testerzy.add(email);
       log('Nowy zapis na testy');
-      json(res, 200, { ok: true, juz: false });
+      json(res, 200, { ok: true, juz: false, apk: apkInfo() });
     });
   });
 }
@@ -417,9 +504,10 @@ const server = http.createServer((req, res) => {
   if (sciezka.startsWith('/api/v1/')) return void obsluzApi(req, res, sciezka);
   if (sciezka.startsWith('/api/')) return blad(res, 404, 'Nie znaleziono.');
   if (/^\/u\/[A-Za-z0-9_-]{16,64}$/.test(sciezka)) return void obsluzOdbiorce(req, res);
-  if (/^\/dodaj\/[A-Za-z0-9_-]{16,64}\/[0-9a-fA-F-]{36}$/.test(sciezka) || /^\/g\/[A-Za-z0-9]{4,12}$/.test(sciezka)) {
+  if (/^\/dodaj\/[A-Za-z0-9_-]{16,64}\/[0-9a-fA-F-]{36}$/.test(sciezka) || /^\/[gz]\/[A-Za-z0-9]{4,12}$/.test(sciezka)) {
     return void obsluzOdbiorce(req, res, 'otworz.html');
   }
+  if (sciezka === '/regulamin') return void obsluzStatyczny(req, res, '/regulamin.html');
   if (sciezka === '/.well-known/assetlinks.json') return obsluzAssetLinks(req, res);
   if (sciezka === '/admin' || sciezka.startsWith('/admin/')) {
     if (!czyAdminWlaczony()) return nieZnaleziono(res, req.method === 'HEAD');
@@ -428,7 +516,8 @@ const server = http.createServer((req, res) => {
   }
   void obsluzStatyczny(req, res, sciezka);
 });
-server.requestTimeout = 60 * 1000;
+// 10 min: wgrywanie APK (do 200 MB) przez panel admina trwa dłużej niż minutę; nagłówki nadal muszą dojść w 15 s
+server.requestTimeout = 10 * 60 * 1000;
 server.headersTimeout = 15 * 1000;
 
 function zamknij() {

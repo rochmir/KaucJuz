@@ -4,7 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,8 +17,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.repository.AuthRepository
+import pl.kaucjuz.app.data.repository.FriendRepository
 import pl.kaucjuz.app.data.session.Session
 import pl.kaucjuz.app.data.session.SessionStore
+import pl.kaucjuz.app.data.update.UpdateCheck
+import pl.kaucjuz.app.data.update.UpdatePreferences
+import pl.kaucjuz.app.data.update.UpdateRepository
 import pl.kaucjuz.app.ui.navigation.PendingLink
 import pl.kaucjuz.app.ui.navigation.Routes
 import pl.kaucjuz.app.ui.navigation.parseDeepLink
@@ -29,7 +36,29 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val sessionStore: SessionStore,
     private val authRepository: AuthRepository,
+    private val updateRepository: UpdateRepository,
+    private val updatePreferences: UpdatePreferences,
+    private val friendRepository: FriendRepository,
 ) : ViewModel() {
+
+    /** Dyskretna informacja o nowej wersji przy starcie (critical = bez aktualizacji część funkcji sieciowych przestanie działać). */
+    data class UpdateBanner(val versionName: String, val critical: Boolean)
+
+    private val updateChannel = Channel<UpdateBanner>(Channel.BUFFERED)
+    val updateBanners = updateChannel.receiveAsFlow()
+
+    private val receivedChannel = Channel<String>(Channel.BUFFERED)
+
+    /** Imiona znajomych, od których pojawił się nowy bon (do dyskretnego toastu). */
+    val receivedFrom = receivedChannel.receiveAsFlow()
+
+    /** Sprawdza bony odebrane od znajomych (ograniczone czasowo w repozytorium, bez pollingu). */
+    fun checkReceived() {
+        if (sessionStore.currentSession == null) return
+        viewModelScope.launch {
+            friendRepository.refreshReceived()?.forEach { receivedChannel.trySend(it.fromName) }
+        }
+    }
 
     val session: StateFlow<Session?> = sessionStore.session
     val sessionExpired: SharedFlow<Unit> = sessionStore.sessionExpired
@@ -54,6 +83,17 @@ class MainViewModel @Inject constructor(
                 .map { it?.userId }
                 .distinctUntilChanged()
                 .collect { userId -> if (userId != null) authRepository.refreshMe() }
+        }
+    }
+
+    init {
+        // Sprawdzenie wersji przy starcie (najwyżej co kilka godzin); baner dopiero, gdy użytkownik jest zalogowany.
+        viewModelScope.launch {
+            val result = updateRepository.check(force = false)
+            if (result is UpdateCheck.Available && updatePreferences.isNotificationsEnabled()) {
+                sessionStore.session.first { it != null }
+                updateChannel.trySend(UpdateBanner(result.release.name, result.release.critical))
+            }
         }
     }
 

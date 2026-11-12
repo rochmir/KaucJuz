@@ -17,6 +17,10 @@ import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.AuthRepository
 import pl.kaucjuz.app.data.session.SessionStore
+import pl.kaucjuz.app.data.training.TrainingPhotoPreferences
+import pl.kaucjuz.app.data.training.TrainingPhotoQueue
+import pl.kaucjuz.app.data.update.UpdatePreferences
+import pl.kaucjuz.app.data.update.UpdateRepository
 import pl.kaucjuz.app.domain.model.User
 import javax.inject.Inject
 
@@ -27,13 +31,59 @@ data class SettingsUiState(
     val deletePassword: String = "",
     val deleteError: String? = null,
     val isDeleting: Boolean = false,
+    val showTrainingConsent: Boolean = false,
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     sessionStore: SessionStore,
+    private val trainingPreferences: TrainingPhotoPreferences,
+    private val trainingQueue: TrainingPhotoQueue,
+    private val updatePreferences: UpdatePreferences,
+    updateRepository: UpdateRepository,
 ) : ViewModel() {
+
+    val trainingEnabled: StateFlow<Boolean> = trainingPreferences.enabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val updateNotifications: StateFlow<Boolean> = updatePreferences.notificationsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    /** Znana nowsza wersja (po sprawdzeniu przy starcie lub ręcznie) - znaczek przy wierszu „Wersja”. */
+    val updateAvailable: StateFlow<Boolean> = updateRepository.available
+        .map { it != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setUpdateNotifications(enabled: Boolean) {
+        viewModelScope.launch { updatePreferences.setNotificationsEnabled(enabled) }
+    }
+
+    fun onTrainingToggle(enable: Boolean) {
+        viewModelScope.launch {
+            if (enable) {
+                if (trainingPreferences.hasConsented()) {
+                    trainingPreferences.setEnabled(true)
+                } else {
+                    _uiState.update { it.copy(showTrainingConsent = true) }
+                }
+            } else {
+                trainingPreferences.setEnabled(false)
+                trainingQueue.clear()
+            }
+        }
+    }
+
+    fun confirmTrainingConsent() {
+        viewModelScope.launch {
+            trainingPreferences.setEnabled(true)
+            _uiState.update { it.copy(showTrainingConsent = false) }
+        }
+    }
+
+    fun dismissTrainingConsent() {
+        _uiState.update { it.copy(showTrainingConsent = false) }
+    }
 
     val userEmail: StateFlow<String> = sessionStore.session
         .map { it?.email.orEmpty() }

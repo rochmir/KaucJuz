@@ -13,7 +13,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +54,13 @@ import pl.kaucjuz.app.ui.screens.register.RegisterScreen
 import pl.kaucjuz.app.ui.screens.scan.ScanScreen
 import pl.kaucjuz.app.ui.screens.settings.SettingsScreen
 import pl.kaucjuz.app.ui.screens.share.ShareScreen
+import pl.kaucjuz.app.ui.screens.shared.FriendsScreen
+import pl.kaucjuz.app.ui.screens.shared.GroupScreen
 import pl.kaucjuz.app.ui.screens.shared.SharedScreen
+import pl.kaucjuz.app.ui.screens.shared.SharedVouchersScreen
+import pl.kaucjuz.app.ui.screens.archive.ArchiveScreen
+import pl.kaucjuz.app.ui.screens.update.VersionScreen
+import pl.kaucjuz.app.ui.screens.report.ReportScreen
 import pl.kaucjuz.app.ui.screens.stats.StatsScreen
 import pl.kaucjuz.app.ui.screens.voucher.VoucherScreen
 import pl.kaucjuz.app.ui.screens.voucherform.VoucherFormScreen
@@ -158,6 +166,37 @@ fun AppNavHost(
         }
     }
 
+    // Bony wysłane przez znajomych: sprawdzenie przy wejściu do portfela/społeczności + dyskretny toast.
+    val receivedText = stringResource(R.string.friends_toast_received)
+    LaunchedEffect(Unit) {
+        mainViewModel.receivedFrom.collect { name ->
+            snackbarHostState.showSnackbar(receivedText.format(name))
+        }
+    }
+    LaunchedEffect(activeTab, session != null) {
+        if (session != null && (activeTab == BottomTab.WALLET || activeTab == BottomTab.SHARED)) {
+            mainViewModel.checkReceived()
+        }
+    }
+
+    // Dyskretny baner o nowej wersji (z akcją przenoszącą do ekranu „Wersja”); niczego nie wymusza.
+    val updateNormal = stringResource(R.string.update_banner_text)
+    val updateCritical = stringResource(R.string.update_banner_critical)
+    val updateAction = stringResource(R.string.update_banner_action)
+    LaunchedEffect(Unit) {
+        mainViewModel.updateBanners.collect { banner ->
+            val message = if (banner.critical) updateCritical else updateNormal.format(banner.versionName)
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = updateAction,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                navController.navigate(Routes.VERSION) { launchSingleTop = true }
+            }
+        }
+    }
+
     // Bramka sesji: gdy sesja stanie się null (wylogowanie lub 401), powrót do logowania z wyczyszczonym stosem
     LaunchedEffect(session) {
         if (session == null) {
@@ -219,8 +258,15 @@ fun AppNavHost(
                     )
                 }
                 composable(Routes.STATS) { StatsScreen() }
+                composable(Routes.SHARED) {
+                    SharedScreen(
+                        onOpenGroup = { navController.navigate(Routes.GROUP) { launchSingleTop = true } },
+                        onOpenFriends = { navController.navigate(Routes.FRIENDS) { launchSingleTop = true } },
+                        onOpenShares = { navController.navigate(Routes.SHARED_LIST) { launchSingleTop = true } },
+                    )
+                }
                 composable(
-                    route = Routes.SHARED_ROUTE,
+                    route = Routes.GROUP_ROUTE,
                     arguments = listOf(
                         navArgument(Routes.ARG_JOIN) {
                             type = NavType.StringType
@@ -229,7 +275,7 @@ fun AppNavHost(
                         },
                     ),
                 ) { entry ->
-                    // Kod dolaczenia uzywamy tylko raz na wpis (nie po obrocie ani powrocie na zakladke).
+                    // Kod dolaczenia uzywamy tylko raz na wpis (nie po obrocie).
                     val joinCode = remember(entry) {
                         val code = entry.arguments?.getString(Routes.ARG_JOIN)
                         if (code != null && entry.savedStateHandle.get<Boolean>("joinUsed") != true) {
@@ -239,7 +285,41 @@ fun AppNavHost(
                             null
                         }
                     }
-                    SharedScreen(initialJoinCode = joinCode)
+                    GroupScreen(onBack = { navController.popBackStack() }, initialJoinCode = joinCode)
+                }
+                composable(
+                    route = Routes.FRIENDS_ROUTE,
+                    arguments = listOf(
+                        navArgument(Routes.ARG_INVITE) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    // Kod z deep linku uzywamy tylko raz na wpis (nie po obrocie).
+                    val inviteCode = remember(entry) {
+                        val code = entry.arguments?.getString(Routes.ARG_INVITE)
+                        if (code != null && entry.savedStateHandle.get<Boolean>("inviteUsed") != true) {
+                            entry.savedStateHandle["inviteUsed"] = true
+                            code
+                        } else {
+                            null
+                        }
+                    }
+                    FriendsScreen(onBack = { navController.popBackStack() }, initialCode = inviteCode)
+                }
+                composable(Routes.SHARED_LIST) {
+                    SharedVouchersScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ARCHIVE) {
+                    ArchiveScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.VERSION) {
+                    VersionScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.REPORTS) {
+                    ReportScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
@@ -247,6 +327,9 @@ fun AppNavHost(
                             navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
                         },
                         onEditProfile = { navController.navigate(Routes.PROFILE_EDIT) { launchSingleTop = true } },
+                        onOpenArchive = { navController.navigate(Routes.ARCHIVE) { launchSingleTop = true } },
+                        onOpenVersion = { navController.navigate(Routes.VERSION) { launchSingleTop = true } },
+                        onOpenReports = { navController.navigate(Routes.REPORTS) { launchSingleTop = true } },
                     )
                 }
                 composable(Routes.PROFILE_EDIT) {
@@ -411,7 +494,12 @@ fun AppNavHost(
             is PendingLink.AddShared ->
                 navController.navigate(Routes.addShared(link.token, link.bonId)) { launchSingleTop = true }
             is PendingLink.JoinGroup ->
-                navController.navigate(Routes.sharedJoin(link.code)) {
+                navController.navigate(Routes.groupJoin(link.code)) {
+                    popUpTo(Routes.WALLET)
+                    launchSingleTop = true
+                }
+            is PendingLink.AddFriend ->
+                navController.navigate(Routes.friendInvite(link.code)) {
                     popUpTo(Routes.WALLET)
                     launchSingleTop = true
                 }

@@ -1,7 +1,10 @@
 package pl.kaucjuz.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,19 +52,34 @@ fun KaucToastHost(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = data.visuals.message,
-                color = c.pow,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                ),
+            val actionLabel = data.visuals.actionLabel
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(KaucShapes.Button)
                     .background(c.tusz)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = data.visuals.message,
+                    color = c.pow,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 13.sp,
+                        textAlign = if (actionLabel == null) TextAlign.Center else TextAlign.Start,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                if (actionLabel != null) {
+                    Text(
+                        text = actionLabel,
+                        color = c.zielen,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        modifier = Modifier.clickable(role = Role.Button) { data.performAction() },
+                    )
+                }
+            }
         }
     }
 }

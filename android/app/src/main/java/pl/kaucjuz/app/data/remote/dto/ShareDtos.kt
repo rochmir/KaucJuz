@@ -9,13 +9,15 @@ data class ShareDto(
     val bony: List<String> = emptyList(),
     val utworzono: Long,
     val wygasa: Long,
-    val uniewazniono: Boolean = false
+    val uniewazniono: Boolean = false,
+    val dla: PersonDto? = null
 )
 
 @Serializable
 data class CreateShareRequest(
     val bony: List<String>,
-    val dni: Int
+    val dni: Int,
+    val dla: String? = null
 )
 
 @Serializable

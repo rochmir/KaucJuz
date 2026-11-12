@@ -49,6 +49,8 @@
 
   // Dopasowanie /g/<KOD>
   const dopasowanieGrupa = pathname.match(/^\/g\/([^\/?#]+)/i);
+  // Dopasowanie /z/<KOD> (zaproszenie do znajomych)
+  const dopasowanieZnajomi = pathname.match(/^\/z\/([^\/?#]+)/i);
   // Dopasowanie /dodaj/<token>/<bonId>
   const dopasowanieDodaj = pathname.match(/^\/dodaj\/([^\/?#]+)\/([^\/?#]+)/i);
 
@@ -108,6 +110,73 @@
       })
       .catch(function () {
         // Cicha obsługa błędu sieci – strona i kod do wpisania ręcznego pozostają dostępne
+      });
+
+  } else if (dopasowanieZnajomi && dopasowanieZnajomi[1]) {
+    const kod = decodeURIComponent(dopasowanieZnajomi[1]).trim().toUpperCase();
+    ustawPrzyciskOtworz('/z/' + encodeURIComponent(kod));
+
+    document.title = 'Zaproszenie do znajomych – KaucJuż';
+    if (ikonaKontekstEl) ikonaKontekstEl.innerHTML = IKONA_GRUPA;
+    if (nadtytulEl) {
+      nadtytulEl.textContent = 'Zaproszenie do znajomych';
+      nadtytulEl.style.display = '';
+    }
+    if (opisEl) {
+      opisEl.textContent = 'Dodaj znajomego w aplikacji, aby wysyłać sobie bony.';
+      opisEl.style.display = '';
+    }
+    if (sekcjaKodGrupyEl) sekcjaKodGrupyEl.style.display = '';
+    if (kodWartoscEl) {
+      kodWartoscEl.textContent = kod.length === 6
+        ? kod.slice(0, 3) + ' ' + kod.slice(3)
+        : kod.split('').join(' ');
+    }
+    const instrukcjaEl = document.getElementById('instrukcja-kodu');
+    if (instrukcjaEl) {
+      instrukcjaEl.textContent = '';
+      instrukcjaEl.append('Kod możesz wpisać w aplikacji: ');
+      const b = document.createElement('b');
+      b.textContent = 'Społeczność → Znajomi → Dodaj kodem';
+      instrukcjaEl.append(b);
+    }
+    const linkWtorny = document.getElementById('link-wtorny');
+    if (linkWtorny) {
+      linkWtorny.textContent = 'Nie masz aplikacji? Pobierz KaucJuż';
+      linkWtorny.href = '/#testy';
+    }
+
+    if (btnKopiujEl) {
+      btnKopiujEl.addEventListener('click', function () {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(kod).then(function () {
+          if (kopiujDymekEl) {
+            kopiujDymekEl.textContent = 'Skopiowano!';
+            setTimeout(function () {
+              kopiujDymekEl.textContent = 'Kopiuj';
+            }, 2000);
+          }
+        }).catch(function () {});
+      });
+    }
+
+    // Pobranie imienia zapraszającego (GET /api/v1/pub/z/<KOD>)
+    fetch('/api/v1/pub/z/' + encodeURIComponent(kod))
+      .then(function (res) {
+        if (res.status === 410) {
+          if (komunikatWygasloEl) komunikatWygasloEl.style.display = 'inline-flex';
+          if (btnOtworzEl) btnOtworzEl.classList.add('wygasly');
+          return null;
+        }
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then(function (dane) {
+        if (!dane || !dane.ok || !dane.imie) return;
+        if (naglowekEl) naglowekEl.textContent = dane.imie + ' zaprasza Cię do znajomych w KaucJuż';
+      })
+      .catch(function () {
+        // Cicha obsługa błędu sieci – kod do wpisania ręcznego pozostaje dostępny
       });
 
   } else if (dopasowanieDodaj && dopasowanieDodaj[1] && dopasowanieDodaj[2]) {

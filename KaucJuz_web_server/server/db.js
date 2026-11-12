@@ -156,6 +156,78 @@ function migruj(db) {
       db.exec('PRAGMA user_version = 2');
     });
   }
+  if (v < 3) {
+    transakcja(db, () => {
+      // ranga konta: user | admin | owner (owner wyznacza zmienna OWNER_EMAIL)
+      dodajKolumne(db, 'uzytkownicy', 'ranga', "TEXT NOT NULL DEFAULT 'user'");
+      // udostępnienie skierowane do znajomego (NULL = zwykły link)
+      dodajKolumne(db, 'udostepnienia', 'dla_id', 'TEXT');
+      db.exec(`
+        -- znajomość jest symetryczna: dwa wiersze (a,b) i (b,a)
+        CREATE TABLE IF NOT EXISTS znajomi (
+          a_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+          b_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+          utworzono INTEGER NOT NULL,
+          PRIMARY KEY (a_id, b_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_znajomi_b ON znajomi(b_id);
+        CREATE TABLE IF NOT EXISTS zaproszenia_znajomych (
+          uzytkownik_id TEXT PRIMARY KEY REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+          kod TEXT NOT NULL UNIQUE,
+          wygasa INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_udostepnienia_dla ON udostepnienia(dla_id);
+        CREATE TABLE IF NOT EXISTS zgloszenia (
+          id TEXT PRIMARY KEY,
+          uzytkownik_id TEXT REFERENCES uzytkownicy(id) ON DELETE SET NULL,
+          typ TEXT NOT NULL,                       -- blad | pomysl | inne
+          tresc_szyfr BLOB NOT NULL,
+          wersja_app TEXT,
+          status TEXT NOT NULL DEFAULT 'nowe',     -- nowe | przyjete | odrzucone | zrobione
+          notatka_szyfr BLOB,                      -- notatka admina (niewidoczna dla użytkownika)
+          odpowiedz_szyfr BLOB,                    -- odpowiedź widoczna dla zgłaszającego
+          utworzono INTEGER NOT NULL,
+          zmieniono INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_zgloszenia_status ON zgloszenia(status, utworzono);
+        CREATE INDEX IF NOT EXISTS idx_zgloszenia_uzytkownik ON zgloszenia(uzytkownik_id);
+        CREATE TABLE IF NOT EXISTS regulamin (
+          wersja INTEGER PRIMARY KEY,
+          md TEXT NOT NULL,
+          utworzono INTEGER NOT NULL,
+          autor_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS wydania (
+          id TEXT PRIMARY KEY,
+          kod INTEGER NOT NULL UNIQUE,             -- versionCode
+          nazwa TEXT NOT NULL,                     -- versionName
+          plik TEXT NOT NULL,                      -- nazwa pliku w DATA_DIR/apk
+          rozmiar INTEGER NOT NULL,
+          sha256 TEXT NOT NULL,
+          notatki TEXT NOT NULL DEFAULT '',
+          krytyczna INTEGER NOT NULL DEFAULT 0,    -- starsze wersje tracą funkcje sieciowe
+          utworzono INTEGER NOT NULL,
+          autor_id TEXT
+        );
+        -- zdjęcia do nauki (anonimowe: bez powiązania z kontem)
+        CREATE TABLE IF NOT EXISTS proby_nauki (
+          id TEXT PRIMARY KEY,                     -- uuid pliku .jpg
+          dzien TEXT NOT NULL,                     -- RRRR-MM-DD (katalog)
+          dane TEXT,                               -- JSON z aplikacji: siec, kwotaGr, termin, dataWydania
+          pola TEXT,                               -- JSON: ramki zaznaczone przez admina
+          szerokosc INTEGER,
+          wysokosc INTEGER,
+          status TEXT NOT NULL DEFAULT 'nowe',     -- nowe | zweryfikowane | odrzucone
+          utworzono INTEGER NOT NULL,
+          zweryfikowano INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_proby_status ON proby_nauki(status, utworzono);
+        INSERT OR IGNORE INTO regulamin (wersja, md, utworzono, autor_id)
+          VALUES (1, '# Regulamin\n\nTreść regulaminu zostanie uzupełniona w panelu administratora.', 0, NULL);
+      `);
+      db.exec('PRAGMA user_version = 3');
+    });
+  }
 }
 
 // Globalny licznik wersji bonów. Wołać TYLKO wewnątrz transakcji, przy każdym zapisie bonu
