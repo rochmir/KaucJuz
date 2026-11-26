@@ -58,11 +58,24 @@ import pl.kaucjuz.app.util.formatDisplayDate
 
 private val DURATIONS = listOf(1, 3, 7, 14, 30)
 
-/** Tworzenie linku do jednego bonu. */
-@OptIn(ExperimentalMaterial3Api::class)
+fun shareScreenTitle(count: Int): String = when {
+    count <= 1 -> "Udostępnij bon"
+    count % 10 in 2..4 && (count % 100 !in 12..14) -> "Udostępnij $count bony"
+    else -> "Udostępnij $count bonów"
+}
+
 @Composable
 fun ShareScreen(
     voucherId: String,
+    onBack: () -> Unit,
+    viewModel: ShareViewModel = hiltViewModel(),
+) = ShareScreen(voucherIds = listOf(voucherId), onBack = onBack, viewModel = viewModel)
+
+/** Tworzenie linku do jednego lub wielu bonów. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShareScreen(
+    voucherIds: List<String>,
     onBack: () -> Unit,
     viewModel: ShareViewModel = hiltViewModel(),
 ) {
@@ -72,7 +85,7 @@ fun ShareScreen(
     val toastHost = LocalToastHostState.current
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(voucherId) { viewModel.load(voucherId) }
+    LaunchedEffect(voucherIds) { viewModel.load(voucherIds) }
     val sentText = stringResource(R.string.friends_toast_sent)
     LaunchedEffect(Unit) {
         viewModel.sent.collect { name ->
@@ -81,14 +94,14 @@ fun ShareScreen(
         }
     }
 
-    val voucher = state.voucher
     val linkCopied = stringResource(R.string.community_toast_link_copied)
+    val title = if (state.isMultiple) shareScreenTitle(state.vouchers.size) else stringResource(R.string.screen_share)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = c.tlo,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { KaucTopBar(title = stringResource(R.string.screen_share), onBack = onBack) },
+        topBar = { KaucTopBar(title = title, onBack = onBack) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -99,15 +112,24 @@ fun ShareScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
-                voucher == null -> {
+                state.vouchers.isEmpty() -> {
                     if (!state.loading) InfoText(stringResource(R.string.share_not_found))
                 }
-                !voucher.isOwn -> {
-                    VoucherSummary(state)
+                state.vouchers.any { !it.isOwn } -> {
+                    if (state.isMultiple) {
+                        MultipleVouchersSummary(state)
+                    } else {
+                        VoucherSummary(state)
+                    }
                     InfoText(stringResource(R.string.share_foreign))
                 }
                 else -> {
-                    VoucherSummary(state)
+                    if (state.isMultiple) {
+                        MultipleVouchersSummary(state)
+                        InfoText("Jeden link do wszystkich zaznaczonych bonów. Odbiorca zobaczy ich kody i może dodać je wszystkie naraz.")
+                    } else {
+                        VoucherSummary(state)
+                    }
 
                     if (state.friends.isNotEmpty()) {
                         FriendsRow(
@@ -145,7 +167,9 @@ fun ShareScreen(
                         }
                     }
 
-                    InfoText(stringResource(R.string.share_note))
+                    if (!state.isMultiple) {
+                        InfoText(stringResource(R.string.share_note))
+                    }
 
                     (state.error ?: if (state.networkError) stringResource(R.string.share_error_network) else null)?.let {
                         Text(it, color = c.koralTekst, style = MaterialTheme.typography.bodyMedium)
@@ -270,22 +294,78 @@ private fun InfoText(text: String) {
 }
 
 @Composable
+private fun MultipleVouchersSummary(state: ShareUiState) {
+    val c = KaucTheme.colors
+    val count = state.vouchers.size
+    val countText = when {
+        count == 1 -> "1 bon"
+        count % 10 in 2..4 && (count % 100 !in 12..14) -> "$count bony"
+        else -> "$count bonów"
+    }
+    val sumText = Money.format(state.totalAmountGr)
+    val networksMap = state.networks.associateBy { it.id }
+
+    KaucCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "$countText · $sumText",
+                color = c.tusz,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.vouchers.forEach { v ->
+                    val net = v.networkId?.let { networksMap[it] }
+                    val networkName = net?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
+                    val networkLetter = net?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        NetworkAvatar(
+                            letter = networkLetter,
+                            color = parseNetworkColor(net?.color),
+                            size = 32.dp,
+                        )
+                        Text(
+                            text = networkName,
+                            color = c.pom,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = Money.format(v.amountGr),
+                            color = c.tusz,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun VoucherSummary(state: ShareUiState) {
     val v = state.voucher ?: return
     val c = KaucTheme.colors
+    val networkName = state.network?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
+    val networkLetter = state.network?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?"
+    val expiryText = if (!v.expiry.isNullOrBlank()) formatDisplayDate(v.expiry) else "bez terminu"
     KaucCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NetworkAvatar(
-                letter = state.network?.letter ?: "?",
+                letter = networkLetter,
                 color = parseNetworkColor(state.network?.color),
                 size = 44.dp,
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = state.network?.name.orEmpty(),
+                    text = networkName,
                     color = c.pom,
                     style = MaterialTheme.typography.labelMedium,
                 )
@@ -296,7 +376,7 @@ private fun VoucherSummary(state: ShareUiState) {
                     fontWeight = FontWeight.Black,
                 )
                 Text(
-                    text = stringResource(R.string.share_voucher_expiry, formatDisplayDate(v.expiry)),
+                    text = stringResource(R.string.share_voucher_expiry, expiryText),
                     color = c.pom,
                     style = MaterialTheme.typography.labelMedium,
                 )

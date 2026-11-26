@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.kaucjuz.app.domain.model.Voucher
 import pl.kaucjuz.app.domain.model.VoucherStatus
+import pl.kaucjuz.app.ui.screens.voucherform.calculateExpiryFromDays
 import pl.kaucjuz.app.util.Dates
 import pl.kaucjuz.app.util.calculateVoucherStatus
 import java.time.LocalDate
@@ -100,5 +101,48 @@ class VoucherStatusTest {
         assertEquals("10.11.2026", Dates.formatDisplayDate("2026-11-10"))
         assertEquals("", Dates.formatDisplayDate(null))
         assertEquals("", Dates.formatDisplayDate("   "))
+    }
+
+    @Test
+    fun calculateStatus_expiryNullReturnsActiveWhenNotUsed() {
+        // expiry = null -> ACTIVE gdy niewykorzystany
+        assertEquals(
+            VoucherStatus.ACTIVE,
+            Voucher.calculateStatus(used = false, expiry = null, today = today)
+        )
+        assertEquals(
+            VoucherStatus.ACTIVE,
+            Voucher.calculateStatus(used = false, expiry = "", today = today)
+        )
+        assertEquals(
+            VoucherStatus.ACTIVE,
+            Voucher.calculateStatus(used = false, expiry = "   ", today = today)
+        )
+    }
+
+    @Test
+    fun calculateStatus_expiryNullReturnsUsedWhenUsed() {
+        // used = true ma pierwszeństwo nad brakiem terminu (expiry = null) -> USED
+        assertEquals(
+            VoucherStatus.USED,
+            Voucher.calculateStatus(used = true, expiry = null, today = today)
+        )
+    }
+
+    @Test
+    fun calculateExpiryFromDays_logic() {
+        val issueDate = "2026-11-01"
+        // 30 dni od daty wydania 2026-11-01 -> 2026-12-01
+        assertEquals("2026-12-01", calculateExpiryFromDays(30, issueDate, today))
+        // 7 dni od dzisiaj (brak daty wydania) -> 2026-11-17
+        assertEquals("2026-11-17", calculateExpiryFromDays(7, null, today))
+        assertEquals("2026-11-17", calculateExpiryFromDays(7, "", today))
+        // Niepoprawna data wydania -> fallback na today
+        assertEquals("2026-11-15", calculateExpiryFromDays(5, "invalid-date", today))
+        // Poza zakresem 1..3650 lub null -> pusty string
+        assertEquals("", calculateExpiryFromDays(null, issueDate, today))
+        assertEquals("", calculateExpiryFromDays(0, issueDate, today))
+        assertEquals("", calculateExpiryFromDays(-5, issueDate, today))
+        assertEquals("", calculateExpiryFromDays(3651, issueDate, today))
     }
 }

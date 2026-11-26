@@ -24,7 +24,7 @@
   const fmtWaluty = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   KJ.liczba = (n) => (typeof n === 'number' && !isNaN(n) ? fmtLiczby.format(n) : '0');
-  KJ.zl = (gr) => (typeof gr === 'number' && !isNaN(gr) ? fmtWaluty.format(gr / 100) + ' zł' : '0,00 zł');
+  KJ.zl = (gr) => (gr === null || gr === undefined ? '—' : typeof gr === 'number' && !isNaN(gr) ? fmtWaluty.format(gr / 100) + ' zł' : '—');
   KJ.zlZGrosze = KJ.zl;
 
   KJ.data = function (ts) {

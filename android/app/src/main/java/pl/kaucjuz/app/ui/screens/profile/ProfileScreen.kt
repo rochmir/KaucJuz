@@ -126,6 +126,8 @@ fun ProfileScreen(
 
             ProfileFields(
                 state = state.form,
+                mode = mode,
+                initialProfile = state.initialProfile,
                 onFirstNameChange = viewModel::onFirstNameChange,
                 onLastNameChange = viewModel::onLastNameChange,
                 onGenderChange = viewModel::onGenderChange,

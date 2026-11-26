@@ -25,26 +25,41 @@ function walidujBon(b, qSprawdzSiec) {
   if (typeof b.id !== 'string' || !REGEX_UUID_V4.test(b.id)) {
     return 'pole "id" musi być poprawnym UUID v4 zapisanym małymi literami';
   }
-  if (typeof b.siec !== 'string') {
-    return 'pole "siec" musi być tekstem';
+  if (typeof b.usuniety !== 'boolean') {
+    return 'pole "usuniety" musi być wartością logiczną (true/false)';
   }
-  if (!qSprawdzSiec.get(b.siec)) {
-    return `sieć "${b.siec}" nie istnieje w słowniku sieci`;
+  if (b.siec !== null && b.siec !== undefined) {
+    if (typeof b.siec !== 'string') {
+      return 'pole "siec" musi być tekstem lub null';
+    }
+    if (!qSprawdzSiec.get(b.siec)) {
+      return `sieć "${b.siec}" nie istnieje w słowniku sieci`;
+    }
   }
-  if (typeof b.kwotaGr !== 'number' || !Number.isInteger(b.kwotaGr) || b.kwotaGr < 1 || b.kwotaGr > 50000) {
-    return 'pole "kwotaGr" musi być liczbą całkowitą z zakresu 1–50000';
+  if (b.kwotaGr !== null && b.kwotaGr !== undefined) {
+    if (typeof b.kwotaGr !== 'number' || !Number.isInteger(b.kwotaGr) || b.kwotaGr < 1 || b.kwotaGr > 50000) {
+      return 'pole "kwotaGr" musi być liczbą całkowitą z zakresu 1–50000 lub null';
+    }
   }
-  if (typeof b.termin !== 'string' || !czyPoprawnaDataKalendarzowa(b.termin)) {
-    return 'pole "termin" musi być poprawną datą kalendarzową w formacie RRRR-MM-DD';
+  if (b.termin !== null && b.termin !== undefined) {
+    if (typeof b.termin !== 'string' || !czyPoprawnaDataKalendarzowa(b.termin)) {
+      return 'pole "termin" musi być poprawną datą kalendarzową w formacie RRRR-MM-DD lub null';
+    }
   }
   if (b.dataWydania !== null && b.dataWydania !== undefined) {
     if (typeof b.dataWydania !== 'string' || !czyPoprawnaDataKalendarzowa(b.dataWydania)) {
       return 'pole "dataWydania" musi być poprawną datą kalendarzową w formacie RRRR-MM-DD lub null';
     }
   }
-  if (b.kod !== null && b.kod !== undefined) {
-    if (typeof b.kod !== 'string' || b.kod.length > 512) {
-      return 'pole "kod" musi być tekstem o długości do 512 znaków lub null';
+  if (b.usuniety === true) {
+    if (b.kod !== null && b.kod !== undefined) {
+      if (typeof b.kod !== 'string' || b.kod.length > 512) {
+        return 'pole "kod" musi być tekstem o długości do 512 znaków lub null';
+      }
+    }
+  } else {
+    if (typeof b.kod !== 'string' || b.kod.trim().length === 0 || b.kod.length > 512) {
+      return 'pole "kod" musi być niepustym tekstem o długości do 512 znaków';
     }
   }
   if (b.typKodu !== null && b.typKodu !== undefined) {
@@ -65,9 +80,6 @@ function walidujBon(b, qSprawdzSiec) {
     if (!Number.isSafeInteger(b.uzytyKiedy) || b.uzytyKiedy <= 0 || b.uzytyKiedy > maxCzas) {
       return 'pole "uzytyKiedy" musi być bezpieczną dodatnią liczbą całkowitą nie większą niż czas serwera + 24 h lub null';
     }
-  }
-  if (typeof b.usuniety !== 'boolean') {
-    return 'pole "usuniety" musi być wartością logiczną (true/false)';
   }
   if (!Number.isSafeInteger(b.zmieniono) || b.zmieniono <= 0 || b.zmieniono > maxCzas) {
     return 'pole "zmieniono" musi być bezpieczną dodatnią liczbą całkowitą nie większą niż czas serwera + 24 h';
@@ -246,9 +258,9 @@ function utworzBony({ db, krypto, konta }) {
           qWstawBon.run(
             b.id,
             u.id,
-            b.siec,
-            b.kwotaGr,
-            b.termin,
+            b.siec ?? null,
+            b.kwotaGr ?? null,
+            b.termin ?? null,
             b.dataWydania ?? null,
             kodSzyfr,
             typKoduSzyfr,
@@ -311,9 +323,9 @@ function utworzBony({ db, krypto, konta }) {
         let nowyRodzinny = istn.rodzinny;
 
         if (b.zmieniono > istn.zmieniono) {
-          nowaSiec = b.siec;
-          nowaKwotaGr = b.kwotaGr;
-          nowyTermin = b.termin;
+          nowaSiec = b.siec ?? null;
+          nowaKwotaGr = b.kwotaGr ?? null;
+          nowyTermin = b.termin ?? null;
           nowaDataWydania = b.dataWydania ?? null;
           nowyKod = b.kod ?? null;
           nowyTypKodu = b.typKodu ?? null;
@@ -334,9 +346,9 @@ function utworzBony({ db, krypto, konta }) {
           nowyUzyty !== istnUzyty ||
           nowyUzytyKiedy !== istnUzytyKiedy ||
           nowyUzytyPrzezLink !== istn.uzyty_przez_link ||
-          nowaSiec !== istn.siec ||
-          nowaKwotaGr !== istn.kwota_gr ||
-          nowyTermin !== istn.termin ||
+          nowaSiec !== (istn.siec ?? null) ||
+          nowaKwotaGr !== (istn.kwota_gr ?? null) ||
+          nowyTermin !== (istn.termin ?? null) ||
           nowaDataWydania !== (istn.data_wydania ?? null) ||
           nowyKod !== (istnKod ?? null) ||
           nowyTypKodu !== (istnTypKodu ?? null) ||
@@ -358,10 +370,10 @@ function utworzBony({ db, krypto, konta }) {
           }
 
           qAktualizujBon.run(
-            nowaSiec,
-            nowaKwotaGr,
-            nowyTermin,
-            nowaDataWydania,
+            nowaSiec ?? null,
+            nowaKwotaGr ?? null,
+            nowyTermin ?? null,
+            nowaDataWydania ?? null,
             kodSzyfr,
             typKoduSzyfr,
             adresSzyfr,

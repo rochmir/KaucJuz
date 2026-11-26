@@ -16,8 +16,10 @@ object Routes {
     const val VOUCHER_FORM = "voucherForm"
 
     const val ARG_ID = "id"
+    const val ARG_IDS = "ids"
     const val VOUCHER = "voucher/{$ARG_ID}"
     const val SHARE = "share/{$ARG_ID}"
+    const val SHARE_MULTI = "share?ids={$ARG_IDS}"
 
     const val ARG_TOKEN = "token"
     const val ARG_BON_ID = "bonId"
@@ -38,12 +40,16 @@ object Routes {
     const val ARG_CODE_TYPE = "codeType"
     const val ARG_SCAN_SUCCESS = "scanSuccess"
     const val ARG_SCAN_ATTEMPTED = "scanAttempted"
+    const val ARG_VOUCHER_ID = "voucherId"
 
-    const val VOUCHER_FORM_ROUTE = "voucherForm?code={code}&codeType={codeType}&scanSuccess={scanSuccess}&scanAttempted={scanAttempted}"
+    const val VOUCHER_FORM_ROUTE = "voucherForm?code={code}&codeType={codeType}&scanSuccess={scanSuccess}&scanAttempted={scanAttempted}&voucherId={voucherId}"
 
     fun voucher(id: String) = "voucher/$id"
     fun share(id: String) = "share/$id"
-    fun addShared(token: String, bonId: String) = "addShared/${Uri.encode(token)}/${Uri.encode(bonId)}"
+    fun share(ids: List<String>) = "share/${ids.joinToString(",")}"
+    fun addShared(token: String, bonId: String = "") =
+        if (bonId.isEmpty()) "addShared/${Uri.encode(token)}"
+        else "addShared/${Uri.encode(token)}/${Uri.encode(bonId)}"
     fun groupJoin(code: String) = "group?join=${Uri.encode(code)}"
     fun friendInvite(code: String) = "friends?invite=${Uri.encode(code)}"
 
@@ -52,12 +58,14 @@ object Routes {
         codeType: String? = null,
         scanSuccess: Boolean = false,
         scanAttempted: Boolean = false,
+        voucherId: String? = null,
     ): String {
         val params = mutableListOf<String>()
         if (!code.isNullOrEmpty()) params.add("code=${Uri.encode(code)}")
         if (!codeType.isNullOrEmpty()) params.add("codeType=${Uri.encode(codeType)}")
         if (scanSuccess) params.add("scanSuccess=true")
         if (scanAttempted) params.add("scanAttempted=true")
+        if (!voucherId.isNullOrEmpty()) params.add("voucherId=${Uri.encode(voucherId)}")
         return if (params.isEmpty()) VOUCHER_FORM else "$VOUCHER_FORM?${params.joinToString("&")}"
     }
 }

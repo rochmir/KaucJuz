@@ -8,9 +8,9 @@ import androidx.room.PrimaryKey
 data class VoucherEntity(
     @PrimaryKey
     val id: String,
-    val networkId: String,
-    val amountGr: Int,
-    val expiry: String, // RRRR-MM-DD
+    val networkId: String?,
+    val amountGr: Int?,
+    val expiry: String?, // RRRR-MM-DD
     val issueDate: String?,
     val code: String?,
     val codeType: String?,

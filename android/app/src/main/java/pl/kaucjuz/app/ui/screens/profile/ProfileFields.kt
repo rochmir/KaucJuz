@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -29,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.Gender
 import pl.kaucjuz.app.domain.model.UserProfile
@@ -128,17 +132,58 @@ fun ProfileFields(
     onBirthDateChange: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    mode: ProfileMode = ProfileMode.EDIT,
+    initialProfile: UserProfile? = null,
 ) {
+    val c = KaucTheme.colors
+    val isEdit = mode == ProfileMode.EDIT
+    val firstNameLocked = isEdit && !initialProfile?.firstName.isNullOrBlank()
+    val genderLocked = isEdit && initialProfile?.gender != null
+    val birthDateLocked = isEdit && !initialProfile?.birthDate.isNullOrBlank()
+    val anyLocked = firstNameLocked || genderLocked || birthDateLocked
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (isEdit && anyLocked) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = c.pom,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "Imienia, daty urodzenia i płci nie można zmienić",
+                    color = c.pom,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                )
+            }
+        }
+
         KaucTextField(
             label = stringResource(R.string.profile_field_first_name),
             value = state.firstName,
             onValueChange = onFirstNameChange,
             error = state.firstNameError?.let { stringResource(it) },
-            enabled = enabled,
+            enabled = enabled && !firstNameLocked,
+            trailing = if (firstNameLocked) {
+                {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = c.pom,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else null,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next,
@@ -158,13 +203,15 @@ fun ProfileFields(
         GenderChoice(
             selected = state.gender,
             error = state.genderError?.let { stringResource(it) },
-            enabled = enabled,
+            enabled = enabled && !genderLocked,
+            locked = genderLocked,
             onSelect = onGenderChange,
         )
         BirthDateField(
             value = state.birthDate,
             error = state.birthDateError?.let { stringResource(it) },
-            enabled = enabled,
+            enabled = enabled && !birthDateLocked,
+            locked = birthDateLocked,
             onPick = onBirthDateChange,
         )
     }
@@ -175,16 +222,30 @@ private fun GenderChoice(
     selected: Gender?,
     error: String?,
     enabled: Boolean,
+    locked: Boolean = false,
     onSelect: (Gender) -> Unit,
 ) {
     val c = KaucTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.profile_field_gender),
-            color = if (error != null) c.koralTekst else c.pom,
-            style = MaterialTheme.typography.labelMedium,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(start = 4.dp),
-        )
+        ) {
+            Text(
+                text = stringResource(R.string.profile_field_gender),
+                color = if (error != null) c.koralTekst else c.pom,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            if (locked) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = c.pom,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
         Gender.entries.chunked(2).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -193,17 +254,20 @@ private fun GenderChoice(
                 rowItems.forEach { gender ->
                     val isSelected = gender == selected
                     val shape = KaucShapes.Button
+                    val itemBg = if (isSelected) c.mieta else c.pow
+                    val itemBorder = if (isSelected) c.zielen else c.linia
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(shape)
-                            .background(if (isSelected) c.mieta else c.pow)
+                            .background(itemBg)
                             .border(
                                 width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) c.zielen else c.linia,
+                                color = itemBorder,
                                 shape = shape,
                             )
-                            .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(gender) }
+                            .then(if (locked) Modifier.alpha(0.6f) else Modifier)
+                            .clickable(enabled = enabled && !locked, role = Role.RadioButton) { onSelect(gender) }
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -235,6 +299,7 @@ private fun BirthDateField(
     value: LocalDate?,
     error: String?,
     enabled: Boolean,
+    locked: Boolean = false,
     onPick: (LocalDate) -> Unit,
 ) {
     val c = KaucTheme.colors
@@ -246,14 +311,15 @@ private fun BirthDateField(
             value = value?.format(DisplayDateFormatter).orEmpty(),
             onValueChange = {},
             readOnly = true,
-            enabled = enabled,
+            enabled = enabled && !locked,
             error = error,
             placeholder = stringResource(R.string.profile_birth_date_placeholder),
             trailing = {
                 Icon(
-                    imageVector = Icons.Rounded.CalendarMonth,
+                    imageVector = if (locked) Icons.Default.Lock else Icons.Rounded.CalendarMonth,
                     contentDescription = null,
                     tint = c.pom,
+                    modifier = if (locked) Modifier.size(18.dp) else Modifier.size(24.dp),
                 )
             },
         )
@@ -262,7 +328,7 @@ private fun BirthDateField(
             modifier = Modifier
                 .matchParentSize()
                 .clickable(
-                    enabled = enabled,
+                    enabled = enabled && !locked,
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.profile_pick_date),
                 ) { showPicker = true },

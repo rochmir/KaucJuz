@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaucJuż - Skaner</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><link rel="stylesheet" href="../ekran.css">
+<style>
+body{margin:0;padding:32px;background:#E9EEEB;font-family:"Lato",sans-serif;width:max-content}
+.uklad{display:flex;gap:32px;align-items:flex-start}
+.oprawa{display:flex;flex-direction:column;gap:12px;background:var(--tlo);border-radius:16px;padding:16px;width:392px;flex:none}
+.oprawa__nazwa{font-weight:700;font-size:12px;line-height:16px;color:var(--pom)}
+.hero__znak--logowanie{top:-20px}
+.karta--24{border-radius:24px;padding:16px 18px}
+.wyr-centrum{display:flex;flex-direction:column;align-items:center}
+.plec{display:flex;flex-direction:column;gap:8px}
+.plec__etykieta{font-weight:700;font-size:12px;line-height:16px;color:var(--pom);padding-left:4px}
+.plec__wiersz{display:flex;gap:8px}
+.plec__kafel{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 12px;border-radius:16px;background:var(--pow);border:1px solid var(--linia);font-weight:400;font-size:15px;line-height:20px;color:var(--tusz)}
+.narozniki{position:absolute;width:36px;height:36px;border-color:var(--zielen);border-style:solid;border-width:0}
+.latarka-miejsce{position:absolute;left:0;right:0;top:14px;display:flex;justify-content:center}
+</style></head><body><div class="uklad"><div class="oprawa kj" data-theme="light"><div class="oprawa__nazwa">Light</div><div class="telefon"><div class="telefon__stan"><span>12:00</span><div class="telefon__stan-ikony"><div class="telefon__stan-ikona"></div><div class="telefon__stan-bateria"></div></div></div><div class="telefon__tresc"><div class="pasek-gorny"><div class="przycisk-okragly"><svg class="ikona " viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div class="pasek-gorny__tytul">Dodaj bon</div><div class="pasek-gorny__pusty"></div></div><div style="display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;padding:8px 16px 24px;width:100%">
+ <div class="ramka-skanera cien-karta" style="height:auto;flex:1;min-height:200px;box-shadow:var(--cien-karta)">
+  <div class="linia-skanowania" style="left:20px;right:20px;top:238px;background:linear-gradient(90deg,rgba(22,214,122,0) 0%,var(--zielen) 25%,var(--turkus) 50%,var(--zielen) 75%,rgba(22,214,122,0) 100%)"></div>
+  <div class="narozniki" style="left:18px;top:18px;border-top-width:4px;border-left-width:4px;border-radius:10px 0 0 0"></div>
+  <div class="narozniki" style="right:18px;top:18px;border-top-width:4px;border-right-width:4px;border-radius:0 10px 0 0"></div>
+  <div class="narozniki" style="left:18px;bottom:18px;border-bottom-width:4px;border-left-width:4px;border-radius:0 0 0 10px"></div>
+  <div class="narozniki" style="right:18px;bottom:18px;border-bottom-width:4px;border-right-width:4px;border-radius:0 0 10px 0"></div>
+  <div class="latarka-miejsce"><div class="latarka"><svg class="ikona ikona--22" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z"/></svg></div></div>
+ </div>
+ <div style="height:12px"></div><div class="t-body-m c-pom" style="text-align:center">Skieruj aparat na bon kaucyjny</div>
+ <div style="height:14px"></div><div class="migawka"><svg style="width:34px;height:34px" class="ikona " viewBox="0 -960 960 960" xmlns="http://www.w3.org/2000/svg"><path d="M479.44-265.57q73.28 0 122.64-49.3 49.35-49.3 49.35-122.45 0-73.16-49.3-122.14-49.3-48.97-122.45-48.97-73.16 0-122.14 48.9-48.97 48.9-48.97 121.97 0 73.28 48.9 122.64 48.9 49.35 121.97 49.35Zm.06-64.78q-46.07 0-76.11-30.54t-30.04-76.61q0-46.07 30.04-76.23 30.04-30.16 76.11-30.16t76.73 30.16q30.66 30.16 30.66 76.23 0 46.07-30.66 76.61t-76.73 30.54ZM142.15-114.02q-27.6 0-47.86-20.27-20.27-20.26-20.27-47.86v-508.7q0-26.7 20.27-47.53 20.26-20.84 47.86-20.84h141.74l55.24-64.56q9.2-11.72 22.39-17.08 13.2-5.36 28.39-5.36h180.42q14.92 0 28.13 5.36 13.21 5.36 22.41 17.08l55.48 64.56h141.5q26.7 0 47.53 20.84 20.84 20.83 20.84 47.53v508.7q0 27.6-20.84 47.86-20.83 20.27-47.53 20.27h-675.7Zm0-68.13h675.7v-508.7H645.48l-74.91-87H389.91l-75.87 87H142.15v508.7ZM480-437Z"/></svg></div>
+ <div style="height:6px"></div><div class="t-label-l c-tusz">Zrób zdjęcie bonu</div>
+ <div style="height:6px"></div><div class="t-title-s c-pom" style="padding:8px 16px">Wpisz ręcznie</div>
+ </div></div><div class="telefon__gest"><div class="telefon__gest-kreska"></div></div></div></div><div class="oprawa kj" data-theme="dark"><div class="oprawa__nazwa">Dark</div><div class="telefon"><div class="telefon__stan"><span>12:00</span><div class="telefon__stan-ikony"><div class="telefon__stan-ikona"></div><div class="telefon__stan-bateria"></div></div></div><div class="telefon__tresc"><div class="pasek-gorny"><div class="przycisk-okragly"><svg class="ikona " viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div class="pasek-gorny__tytul">Dodaj bon</div><div class="pasek-gorny__pusty"></div></div><div style="display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;padding:8px 16px 24px;width:100%">
+ <div class="ramka-skanera cien-karta" style="height:auto;flex:1;min-height:200px;box-shadow:var(--cien-karta)">
+  <div class="linia-skanowania" style="left:20px;right:20px;top:238px;background:linear-gradient(90deg,rgba(22,214,122,0) 0%,var(--zielen) 25%,var(--turkus) 50%,var(--zielen) 75%,rgba(22,214,122,0) 100%)"></div>
+  <div class="narozniki" style="left:18px;top:18px;border-top-width:4px;border-left-width:4px;border-radius:10px 0 0 0"></div>
+  <div class="narozniki" style="right:18px;top:18px;border-top-width:4px;border-right-width:4px;border-radius:0 10px 0 0"></div>
+  <div class="narozniki" style="left:18px;bottom:18px;border-bottom-width:4px;border-left-width:4px;border-radius:0 0 0 10px"></div>
+  <div class="narozniki" style="right:18px;bottom:18px;border-bottom-width:4px;border-right-width:4px;border-radius:0 0 10px 0"></div>
+  <div class="latarka-miejsce"><div class="latarka"><svg class="ikona ikona--22" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z"/></svg></div></div>
+ </div>
+ <div style="height:12px"></div><div class="t-body-m c-pom" style="text-align:center">Skieruj aparat na bon kaucyjny</div>
+ <div style="height:14px"></div><div class="migawka"><svg style="width:34px;height:34px" class="ikona " viewBox="0 -960 960 960" xmlns="http://www.w3.org/2000/svg"><path d="M479.44-265.57q73.28 0 122.64-49.3 49.35-49.3 49.35-122.45 0-73.16-49.3-122.14-49.3-48.97-122.45-48.97-73.16 0-122.14 48.9-48.97 48.9-48.97 121.97 0 73.28 48.9 122.64 48.9 49.35 121.97 49.35Zm.06-64.78q-46.07 0-76.11-30.54t-30.04-76.61q0-46.07 30.04-76.23 30.04-30.16 76.11-30.16t76.73 30.16q30.66 30.16 30.66 76.23 0 46.07-30.66 76.61t-76.73 30.54ZM142.15-114.02q-27.6 0-47.86-20.27-20.27-20.26-20.27-47.86v-508.7q0-26.7 20.27-47.53 20.26-20.84 47.86-20.84h141.74l55.24-64.56q9.2-11.72 22.39-17.08 13.2-5.36 28.39-5.36h180.42q14.92 0 28.13 5.36 13.21 5.36 22.41 17.08l55.48 64.56h141.5q26.7 0 47.53 20.84 20.84 20.83 20.84 47.53v508.7q0 27.6-20.84 47.86-20.83 20.27-47.53 20.27h-675.7Zm0-68.13h675.7v-508.7H645.48l-74.91-87H389.91l-75.87 87H142.15v508.7ZM480-437Z"/></svg></div>
+ <div style="height:6px"></div><div class="t-label-l c-tusz">Zrób zdjęcie bonu</div>
+ <div style="height:6px"></div><div class="t-title-s c-pom" style="padding:8px 16px">Wpisz ręcznie</div>
+ </div></div><div class="telefon__gest"><div class="telefon__gest-kreska"></div></div></div></div></div></body></html>

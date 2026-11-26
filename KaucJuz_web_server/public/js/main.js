@@ -260,10 +260,20 @@ $('form-testy').addEventListener('submit', async (e) => {
     });
     const dane = await odp.json().catch(() => ({}));
     if (odp.ok && dane.ok) {
-      komunikat(msg, 'ok', dane.juz ? 'Ten adres już jest na liście. Dziękujemy!' : 'Zapisano! Damy znać mailem, gdy ruszą testy.');
+      komunikat(msg, 'ok', dane.juz ? 'Ten adres już jest na liście. Możesz już pobrać aplikację.' : 'Zapisano! Możesz już pobrać aplikację.');
       if (!dane.juz) $('form-testy').reset();
       zapamietajZapis();
-      pokazApk(dane.apk || null);
+      if (dane.apk && dane.apk.url) {
+        pokazApk(dane.apk);
+      } else {
+        fetch('/api/v1/wersja', { headers: { Accept: 'application/json' } })
+          .then((o) => o.json())
+          .then((w) => {
+            const n = w && w.ok ? w.najnowsza : null;
+            pokazApk(n ? { nazwa: n.nazwa, rozmiar: n.rozmiar, url: '/api/v1/wersja/apk' } : null);
+          })
+          .catch(() => pokazApk(null));
+      }
     } else {
       komunikat(msg, 'err', dane.blad || 'Coś poszło nie tak. Spróbuj ponownie później.');
     }

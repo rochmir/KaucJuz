@@ -281,6 +281,26 @@ function utworzKonta({ db, krypto }) {
     if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
     const profil = daneProfilu(res, await czytajJson(req));
     if (!profil) return;
+
+    const obecny = q.opis.get(u.id);
+    if (obecny) {
+      const obecneImie = krypto.odszyfruj(obecny.imie_szyfr);
+      const obecnaDataUrodzenia = krypto.odszyfruj(obecny.data_urodzenia_szyfr);
+      const obecnaPlec = obecny.plec;
+
+      const maImie = typeof obecneImie === 'string' && obecneImie.trim() !== '';
+      const maDate = typeof obecnaDataUrodzenia === 'string' && obecnaDataUrodzenia.trim() !== '';
+      const maPlec = typeof obecnaPlec === 'string' && obecnaPlec.trim() !== '';
+
+      const zmienionoImie = maImie && profil.imie !== obecneImie.trim();
+      const zmienionoDate = maDate && profil.dataUrodzenia !== obecnaDataUrodzenia.trim();
+      const zmienionoPlec = maPlec && profil.plec !== obecnaPlec.trim();
+
+      if (zmienionoImie || zmienionoDate || zmienionoPlec) {
+        return bladApi(res, 409, 'PROFIL_ZABLOKOWANY', 'Imienia, daty urodzenia i płci nie można zmienić.');
+      }
+    }
+
     q.ustawProfil.run(
       krypto.szyfruj(profil.imie),
       krypto.szyfruj(profil.nazwisko),

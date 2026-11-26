@@ -76,9 +76,9 @@ class VoucherRepository @Inject constructor(
         voucherDao.observeActiveCountByNetwork(networkId, LocalDate.now().toString())
 
     suspend fun add(
-        networkId: String,
-        amountGr: Int,
-        expiry: String,
+        networkId: String? = null,
+        amountGr: Int? = null,
+        expiry: String? = null,
         issueDate: String? = null,
         code: String? = null,
         codeType: String? = null,
@@ -123,6 +123,41 @@ class VoucherRepository @Inject constructor(
         }
         syncScheduler.syncNow()
         return ApiResult.Success(id)
+    }
+
+    suspend fun update(
+        id: String,
+        networkId: String? = null,
+        amountGr: Int? = null,
+        expiry: String? = null,
+        issueDate: String? = null,
+        code: String? = null,
+        codeType: String? = null,
+        address: String? = null,
+        family: Boolean = false
+    ): ApiResult<Unit> {
+        val me = myUserId()
+        val existing = voucherDao.getById(id) ?: return ApiResult.Error(message = "Nie znaleziono bonu")
+        if (!existing.isOwnedBy(me)) {
+            return ApiResult.Error(code = "BRAK_UPRAWNIEN", message = "Możesz edytować tylko własne bony")
+        }
+        val now = System.currentTimeMillis()
+        val updated = existing.copy(
+            networkId = networkId,
+            amountGr = amountGr,
+            expiry = expiry,
+            issueDate = issueDate,
+            code = code,
+            codeType = codeType?.let { CodeKind.fromApi(it).apiValue },
+            address = address,
+            family = family,
+            dirty = true,
+            modifiedAt = now,
+            syncError = null
+        )
+        voucherDao.upsert(updated)
+        syncScheduler.syncNow()
+        return ApiResult.Success(Unit)
     }
 
     /** Oznaczenie „wykorzystany” jest dozwolone także dla bonów rodzinnych innych członków grupy. */

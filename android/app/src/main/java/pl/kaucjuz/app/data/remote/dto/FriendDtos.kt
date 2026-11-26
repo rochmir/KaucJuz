@@ -42,9 +42,9 @@ data class AddFriendResponseDto(
 @Serializable
 data class ReceivedVoucherDto(
     val id: String,
-    val siec: String = "",
-    val kwotaGr: Int = 0,
-    val termin: String = "",
+    val siec: String? = null,
+    val kwotaGr: Int? = null,
+    val termin: String? = null,
     val uzyty: Boolean = false
 )
 

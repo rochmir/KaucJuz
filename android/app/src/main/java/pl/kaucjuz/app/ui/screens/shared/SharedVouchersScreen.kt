@@ -209,13 +209,16 @@ private fun ShareCard(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
-                    v.expiryIso?.let {
-                        Text(
-                            text = stringResource(R.string.voucher_valid_until_format, Dates.formatDisplayDate(it)),
-                            color = c.pom,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                    val expiryDisplay = if (!v.expiryIso.isNullOrBlank()) {
+                        stringResource(R.string.voucher_valid_until_format, Dates.formatDisplayDate(v.expiryIso))
+                    } else {
+                        "bez terminu"
                     }
+                    Text(
+                        text = expiryDisplay,
+                        color = c.pom,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
                 Text(
                     text = v.amount,

@@ -39,16 +39,18 @@ object Dates {
     /**
      * Oblicza status bonu:
      * - used -> USED
+     * - brak terminu (null/pusty) -> ACTIVE
      * - dni do terminu < 0 -> EXPIRED
      * - dni do terminu <= 7 -> EXPIRING
      * - w pozostałych przypadkach -> ACTIVE
      */
     fun calculateStatus(
         used: Boolean,
-        expiryIso: String,
+        expiryIso: String?,
         today: LocalDate = LocalDate.now()
     ): VoucherStatus {
         if (used) return VoucherStatus.USED
+        if (expiryIso.isNullOrBlank()) return VoucherStatus.ACTIVE
         val days = daysUntil(expiryIso, today) ?: return VoucherStatus.EXPIRED
         return when {
             days < 0 -> VoucherStatus.EXPIRED
@@ -67,6 +69,6 @@ fun daysUntil(expiryIso: String, today: LocalDate = LocalDate.now()): Long? = Da
 /** Oblicza status bonu według reguł (USED, EXPIRED, EXPIRING, ACTIVE). */
 fun calculateVoucherStatus(
     used: Boolean,
-    expiryIso: String,
+    expiryIso: String?,
     today: LocalDate = LocalDate.now()
 ): VoucherStatus = Dates.calculateStatus(used, expiryIso, today)

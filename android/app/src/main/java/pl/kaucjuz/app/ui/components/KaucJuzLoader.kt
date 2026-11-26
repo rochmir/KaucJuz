@@ -60,10 +60,14 @@ import kotlin.math.sqrt
 fun KaucJuzLoader(
     modifier: Modifier = Modifier,
     message: String = "Odczytuję bon…",
+    containerColor: Color = KaucTheme.colors.tlo,
+    textColor: Color? = null,
 ) {
     val c = KaucTheme.colors
     val kolorRamki = c.zielen
-    val kolorNapisu = c.tusz
+    val isDark = containerColor == Color.Transparent || containerColor.alpha < 0.9f
+    val kolorNapisu = textColor ?: if (isDark) Color.White else c.tusz
+    val kolorKomunikatu = textColor ?: if (isDark) Color.White.copy(alpha = 0.9f) else c.pom
 
     val geometria = remember { GeometriaLogo() }
 
@@ -81,7 +85,7 @@ fun KaucJuzLoader(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(c.tlo)
+            .background(containerColor)
             .semantics {
                 contentDescription = message
                 liveRegion = LiveRegionMode.Polite
@@ -138,7 +142,7 @@ fun KaucJuzLoader(
 
             Text(
                 text = message,
-                color = c.pom,
+                color = kolorKomunikatu,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             )
         }

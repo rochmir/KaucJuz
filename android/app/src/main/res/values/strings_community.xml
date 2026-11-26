@@ -87,7 +87,7 @@
     <string name="community_training_title">Pomagam uczyć KaucJuż</string>
     <string name="community_training_desc">Zdjęcia zeskanowanych bonów trafiają anonimowo do nauki modelu rozpoznawania bonów.</string>
     <string name="community_training_dialog_title">Pomóż uczyć KaucJuż</string>
-    <string name="community_training_dialog_text">Zdjęcia skanowanych bonów będą wysyłane anonimowo, tylko przez Wi-Fi, w celu uczenia modelu rozpoznawania bonów. Zgodę możesz cofnąć w każdej chwili.</string>
+    <string name="community_training_dialog_text">Zdjęcia skanowanych bonów będą wysyłane anonimowo (przez Wi-Fi lub dane komórkowe), w celu uczenia modelu rozpoznawania bonów. Zgodę możesz cofnąć w każdej chwili.</string>
     <string name="community_privacy_policy">Polityka prywatności</string>
     <string name="community_training_agree">Zgadzam się</string>
     <string name="community_privacy_url" translatable="false">https://kaucjuz.pl/prywatnosc.html</string>

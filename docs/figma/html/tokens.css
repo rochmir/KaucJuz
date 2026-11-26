@@ -1,0 +1,166 @@
+/* KaucJuż – tokeny (spec-apka.md, sekcja 1). 1 dp = 1 px. */
+@font-face { font-family: "Lato"; font-weight: 400; src: url("fonts/Lato-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Lato"; font-weight: 700; src: url("fonts/Lato-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Lato"; font-weight: 900; src: url("fonts/Lato-Black.ttf") format("truetype"); }
+
+:root {
+  /* Kolory – jasny motyw */
+  --tlo: #F3F9F6;
+  --pow: #FFFFFF;
+  --tusz: #0C2419;
+  --pom: #587066;
+  --linia: #E2ECE7;
+  --zielen: #16D67A;
+  --turkus: #0FC7A0;
+  --zielen-tekst: #007A47;
+  --mieta: #DDF9EB;
+  --slonce: #FFC22E;
+  --slonce-tlo: #FFF3CF;
+  --slonce-tekst: #8A5A00;
+  --koral: #FF5C5C;
+  --koral-tlo: #FFE6E4;
+  --koral-tekst: #C4202B;
+  --blekit: #2E7BFF;
+  --blekit-tlo: #E3EEFF;
+  --blekit-tekst: #1B5FD0;
+  --ink: #0C2419;
+  --cien: #0C2419;
+  --cien-rgb: 12, 36, 25;
+  --turkus-rgb: 15, 199, 160;
+  --zielen-rgb: 22, 214, 122;
+
+  /* Kolory na sztywno */
+  --bialy: #FFFFFF;
+  --kod-napis: #3D4F47;
+  --awatar-domyslny: #587066;
+  --blad-kod: #C4202B;
+  --spinner-bon: #16D67A;
+  --skaner-a: #1C3328;
+  --skaner-b: #0F1F17;
+  --latarka: rgba(12, 36, 25, 0.6);
+  --kafel-hero: rgba(255, 255, 255, 0.62);
+
+  /* Gradient */
+  --grad: linear-gradient(135deg, #16D67A 0%, #0FC7A0 100%);
+
+  /* Cienie (elevation -> box-shadow) */
+  --cien-karta: 0 3px 8px rgba(var(--cien-rgb), 0.12);
+  --cien-przycisk-okragly: 0 3px 8px rgba(var(--cien-rgb), 0.12);
+  --cien-hero: 0 4px 12px rgba(var(--turkus-rgb), 0.35);
+  --cien-primary: 0 4px 12px rgba(var(--turkus-rgb), 0.35);
+  --cien-fab: 0 5px 14px rgba(var(--turkus-rgb), 0.4);
+  --cien-migawka: 0 4px 12px rgba(var(--turkus-rgb), 0.35);
+  --cien-linia-skan: 0 4px 12px rgba(var(--zielen-rgb), 0.5);
+
+  /* Promienie */
+  --r-card: 20px;
+  --r-button: 16px;
+  --r-field: 18px;
+  --r-pill: 999px;
+  --r-circle: 50%;
+  --r-bottombar: 26px;
+  --r-sheet: 24px;
+  --r-hero: 24px;
+  --r-kafel: 14px;
+  --r-baner: 16px;
+  --r-wiersz-sieci: 12px;
+  --r-tor-stat: 10px;
+  --r-linia-skan: 3px;
+  --r-xs: 8px; --r-s: 12px; --r-m: 16px; --r-l: 20px; --r-xl: 26px;
+
+  /* Odstępy */
+  --sp-4: 4px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px; --sp-14: 14px;
+  --sp-16: 16px; --sp-18: 18px; --sp-20: 20px; --sp-24: 24px; --sp-32: 32px;
+  --margines-strony: 18px;
+  --margines-formularza: 20px;
+  --padding-karty: 16px;
+
+  /* Wymiary typowe */
+  --h-topbar: 64px;
+  --h-topbar-portfel: 54px;
+  --h-bottombar: 64px;
+  --fab-wysuniecie: 14px;
+  --h-blok-dolny: 78px;
+  --btn-okragly: 42px;
+  --ikona: 24px;
+  --h-pasek-stanu: 24px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --tlo: #0B1712;
+  --pow: #14241C;
+  --tusz: #EFFAF4;
+  --pom: #9DB5A9;
+  --linia: #21362B;
+  --zielen-tekst: #2BE58C;
+  --mieta: #123B29;
+  --slonce-tlo: rgba(255, 207, 92, 0.16);
+  --slonce-tekst: #FFCF5C;
+  --koral-tlo: rgba(255, 138, 128, 0.16);
+  --koral-tekst: #FF8A80;
+  --blekit-tlo: rgba(122, 176, 255, 0.16);
+  --blekit-tekst: #7AB0FF;
+  --cien: #000000;
+  --cien-rgb: 0, 0, 0;
+  --cien-karta: 0 3px 8px rgba(0, 0, 0, 0.45);
+  --cien-przycisk-okragly: 0 3px 8px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Typografia – tylko Lato 400 / 700 / 900 */
+.t-display-l { font-family: "Lato", sans-serif; font-weight: 900; font-size: 44px; line-height: 50px; }
+.t-display-m { font-family: "Lato", sans-serif; font-weight: 900; font-size: 36px; line-height: 42px; }
+.t-display-s { font-family: "Lato", sans-serif; font-weight: 900; font-size: 30px; line-height: 36px; }
+.t-headline-l { font-family: "Lato", sans-serif; font-weight: 700; font-size: 28px; line-height: 34px; }
+.t-headline-m { font-family: "Lato", sans-serif; font-weight: 700; font-size: 24px; line-height: 30px; }
+.t-headline-s { font-family: "Lato", sans-serif; font-weight: 700; font-size: 20px; line-height: 26px; }
+.t-title-l { font-family: "Lato", sans-serif; font-weight: 700; font-size: 18px; line-height: 24px; }
+.t-title-m { font-family: "Lato", sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; }
+.t-title-s { font-family: "Lato", sans-serif; font-weight: 700; font-size: 14px; line-height: 20px; }
+.t-body-l { font-family: "Lato", sans-serif; font-weight: 400; font-size: 16px; line-height: 24px; }
+.t-body-m { font-family: "Lato", sans-serif; font-weight: 400; font-size: 14px; line-height: 20px; }
+.t-body-s { font-family: "Lato", sans-serif; font-weight: 400; font-size: 12px; line-height: 16px; }
+.t-label-l { font-family: "Lato", sans-serif; font-weight: 700; font-size: 15px; line-height: 20px; }
+.t-label-m { font-family: "Lato", sans-serif; font-weight: 700; font-size: 12px; line-height: 16px; }
+.t-label-s { font-family: "Lato", sans-serif; font-weight: 700; font-size: 11px; line-height: 14px; }
+
+/* Typografia specjalna */
+.t-kwota { font-family: "Lato", sans-serif; font-weight: 900; font-size: 20px; line-height: 24px; }
+.t-kwota-pole { font-family: "Lato", sans-serif; font-weight: 700; font-size: 20px; line-height: 26px; }
+.t-kwota-hero { font-family: "Lato", sans-serif; font-weight: 900; font-size: 42px; line-height: 46px; }
+.t-kwota-hero-zl { font-family: "Lato", sans-serif; font-weight: 900; font-size: 22px; line-height: 26px; }
+.t-kwota-bon { font-family: "Lato", sans-serif; font-weight: 900; font-size: 27px; line-height: 32px; }
+.t-kwota-kafel { font-family: "Lato", sans-serif; font-weight: 900; font-size: 14px; line-height: 18px; }
+.t-kod-zaproszenia { font-family: "Lato", sans-serif; font-weight: 900; font-size: 36px; line-height: 42px; letter-spacing: 6px; text-align: center; }
+.t-kod-bonu { font-family: "Courier New", monospace; font-weight: 400; font-size: 14px; line-height: 20px; letter-spacing: 3px; color: #000000; }
+.t-13-bold { font-family: "Lato", sans-serif; font-weight: 700; font-size: 13px; line-height: 18px; }
+
+/* Kolory tekstu */
+.c-tusz { color: var(--tusz); }
+.c-pom { color: var(--pom); }
+.c-zielen { color: var(--zielen); }
+.c-zielen-tekst { color: var(--zielen-tekst); }
+.c-slonce-tekst { color: var(--slonce-tekst); }
+.c-koral-tekst { color: var(--koral-tekst); }
+.c-blekit-tekst { color: var(--blekit-tekst); }
+.c-ink { color: var(--ink); }
+
+/* Promienie jako klasy */
+.r-card { border-radius: var(--r-card); }
+.r-button { border-radius: var(--r-button); }
+.r-field { border-radius: var(--r-field); }
+.r-pill { border-radius: var(--r-pill); }
+.r-circle { border-radius: var(--r-circle); }
+.r-sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
+.r-bottombar { border-radius: var(--r-bottombar) var(--r-bottombar) 0 0; }
+
+/* Cienie jako klasy */
+.cien-karta { box-shadow: var(--cien-karta); }
+.cien-hero { box-shadow: var(--cien-hero); }
+.cien-primary { box-shadow: var(--cien-primary); }
+.cien-fab { box-shadow: var(--cien-fab); }
+
+/* Odstępy jako klasy */
+.gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-10 { gap: 10px; } .gap-12 { gap: 12px; } .gap-16 { gap: 16px; }

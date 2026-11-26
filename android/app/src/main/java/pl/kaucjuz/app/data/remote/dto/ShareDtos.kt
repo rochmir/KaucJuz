@@ -57,9 +57,9 @@ data class PublicNetworkDto(
 @Serializable
 data class PublicVoucherDto(
     val id: String,
-    val siec: PublicNetworkDto,
-    val kwotaGr: Int,
-    val termin: String,
+    val siec: PublicNetworkDto? = null,
+    val kwotaGr: Int? = null,
+    val termin: String? = null,
     val kod: String? = null,
     val typKodu: String? = null,
     val adres: String? = null,

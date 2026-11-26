@@ -9,6 +9,7 @@ import com.google.zxing.MultiFormatWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pl.kaucjuz.app.domain.model.CodeKind
+import pl.kaucjuz.app.domain.model.stripSymbologyPrefix
 
 sealed interface BarcodeResult {
     data object Loading : BarcodeResult
@@ -30,7 +31,8 @@ object BarcodeGenerator {
         width: Int,
         height: Int,
     ): BarcodeResult = withContext(Dispatchers.Default) {
-        if (code.isBlank()) return@withContext BarcodeResult.Empty
+        val clean = stripSymbologyPrefix(code)
+        if (clean.isBlank()) return@withContext BarcodeResult.Empty
 
         val hints = mapOf(
             EncodeHintType.MARGIN to if (format == BarcodeFormat.QR_CODE) 1 else 0,
@@ -39,12 +41,12 @@ object BarcodeGenerator {
         val writer = MultiFormatWriter()
 
         val bitMatrix = try {
-            writer.encode(code, format, width, height, hints)
+            writer.encode(clean, format, width, height, hints)
         } catch (e: Exception) {
             // Spróbuj CODE_128 w przypadku błędu formatu
             if (format != BarcodeFormat.CODE_128) {
                 try {
-                    writer.encode(code, BarcodeFormat.CODE_128, width, height, hints)
+                    writer.encode(clean, BarcodeFormat.CODE_128, width, height, hints)
                 } catch (fallbackError: Exception) {
                     return@withContext BarcodeResult.Error(fallbackError.message ?: "Błąd generowania kodu")
                 }

@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.CodeKind
+import pl.kaucjuz.app.domain.model.SharedLinkVoucher
 import pl.kaucjuz.app.ui.components.ButtonVariant
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucTopBar
@@ -40,11 +41,12 @@ import pl.kaucjuz.app.ui.theme.parseNetworkColor
 import pl.kaucjuz.app.util.Dates
 import pl.kaucjuz.app.util.formatGrosze
 
-/** Ekran dodania bonu z linku udostepnienia (https://kaucjuz.pl/dodaj/TOKEN/BON). */
+/** Ekran dodania bonu z linku udostepnienia (https://kaucjuz.pl/dodaj/TOKEN/BON lub /dodaj/TOKEN). */
 @Composable
 fun AddSharedScreen(
     onBack: () -> Unit,
     onAdded: (newVoucherId: String) -> Unit,
+    onMultiAdded: (count: Int) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AddSharedViewModel = hiltViewModel(),
 ) {
@@ -52,6 +54,7 @@ fun AddSharedScreen(
     val c = KaucTheme.colors
 
     LaunchedEffect(Unit) { viewModel.added.collect { onAdded(it) } }
+    LaunchedEffect(Unit) { viewModel.multiAdded.collect { onMultiAdded(it) } }
 
     val msgInactive = stringResource(R.string.add_shared_error_inactive)
     val msgAlready = stringResource(R.string.add_shared_error_already)
@@ -105,64 +108,52 @@ fun AddSharedScreen(
                     }
                 }
 
-                voucher != null -> {
+                state.isMultiple -> {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .kaucShadow(KaucShapes.Card)
-                            .clip(KaucShapes.Card)
-                            .background(c.pow)
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            NetworkAvatar(
-                                letter = voucher.networkLetter,
-                                color = parseNetworkColor(voucher.networkColor),
-                                size = 48.dp,
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = voucher.networkName,
-                                    color = c.tusz,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.add_shared_valid_until,
-                                        Dates.formatDisplayDate(voucher.expiry),
-                                    ),
-                                    color = c.pom,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Text(
-                                text = formatGrosze(voucher.amountGr),
-                                color = c.tusz,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
+                        state.vouchers.forEach { v ->
+                            SharedVoucherCard(voucher = v)
+                        }
+                    }
+
+                    val availableCount = state.vouchers.count { !it.used }
+                    if (availableCount == 0) {
+                        Text(
+                            text = stringResource(R.string.add_shared_used_info),
+                            color = c.pom,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    } else {
+                        if (state.inGroup) {
+                            TwoOptionToggle(
+                                firstLabel = stringResource(R.string.add_shared_personal),
+                                secondLabel = stringResource(R.string.add_shared_family),
+                                secondSelected = state.family,
+                                onSelect = viewModel::setFamily,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        Text(
-                            text = stringResource(
-                                if (voucher.codeKind == CodeKind.QR) R.string.add_shared_code_qr
-                                else R.string.add_shared_code_barcode
-                            ),
-                            color = c.pom,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        val address = voucher.address
-                        if (!address.isNullOrBlank()) {
+                        state.addError?.let {
                             Text(
-                                text = address,
-                                color = c.pom,
+                                text = errorText(it, state.addErrorMessage),
+                                color = c.koralTekst,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
+                        GradientButton(
+                            text = "Dodaj wszystkie ($availableCount)",
+                            onClick = viewModel::addAll,
+                            modifier = Modifier.fillMaxWidth(),
+                            loading = state.adding,
+                            enabled = !state.adding,
+                        )
                     }
+                }
+
+                voucher != null -> {
+                    SharedVoucherCard(voucher = voucher)
 
                     if (voucher.used) {
                         Text(
@@ -197,6 +188,76 @@ fun AddSharedScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SharedVoucherCard(
+    voucher: SharedLinkVoucher,
+    modifier: Modifier = Modifier,
+) {
+    val c = KaucTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .kaucShadow(KaucShapes.Card)
+            .clip(KaucShapes.Card)
+            .background(c.pow)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NetworkAvatar(
+                letter = voucher.networkLetter,
+                color = parseNetworkColor(voucher.networkColor),
+                size = 48.dp,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = voucher.networkName,
+                    color = c.tusz,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                val expiryDisplay = if (!voucher.expiry.isNullOrBlank()) {
+                    stringResource(
+                        R.string.add_shared_valid_until,
+                        Dates.formatDisplayDate(voucher.expiry),
+                    )
+                } else {
+                    "bez terminu"
+                }
+                Text(
+                    text = expiryDisplay,
+                    color = c.pom,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(
+                text = formatGrosze(voucher.amountGr),
+                color = c.tusz,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            text = stringResource(
+                if (voucher.codeKind == CodeKind.QR) R.string.add_shared_code_qr
+                else R.string.add_shared_code_barcode
+            ),
+            color = c.pom,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val address = voucher.address
+        if (!address.isNullOrBlank()) {
+            Text(
+                text = address,
+                color = c.pom,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

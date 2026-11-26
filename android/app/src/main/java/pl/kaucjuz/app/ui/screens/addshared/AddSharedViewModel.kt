@@ -26,6 +26,8 @@ enum class AddSharedError { INACTIVE, ALREADY_ADDED, NOT_FOUND, OFFLINE, OTHER }
 data class AddSharedUiState(
     val loading: Boolean = true,
     val voucher: SharedLinkVoucher? = null,
+    val vouchers: List<SharedLinkVoucher> = emptyList(),
+    val isMultiple: Boolean = false,
     /** Błąd ładowania podglądu (ekran bez możliwości dodania). */
     val loadError: AddSharedError? = null,
     val loadErrorMessage: String? = null,
@@ -55,6 +57,10 @@ class AddSharedViewModel @Inject constructor(
     /** Id nowo utworzonego bonu. */
     val added: Flow<String> = _added.receiveAsFlow()
 
+    private val _multiAdded = Channel<Int>(Channel.BUFFERED)
+    /** Liczba pomyślnie dodanych bonów (dla wielu bonów). */
+    val multiAdded: Flow<Int> = _multiAdded.receiveAsFlow()
+
     init {
         viewModelScope.launch {
             groupRepository.group.collect { g -> _uiState.update { it.copy(inGroup = g != null) } }
@@ -79,10 +85,23 @@ class AddSharedViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = shareRepository.preview(token)) {
                 is ApiResult.Success -> {
-                    val bon = result.data.vouchers.firstOrNull { it.id == bonId }
-                    _uiState.update {
-                        if (bon == null) it.copy(loading = false, loadError = AddSharedError.NOT_FOUND)
-                        else it.copy(loading = false, voucher = bon)
+                    val all = result.data.vouchers
+                    val showMultiple = all.size > 1 || (bonId.isBlank() && all.isNotEmpty())
+                    if (showMultiple) {
+                        _uiState.update {
+                            it.copy(
+                                loading = false,
+                                vouchers = all,
+                                voucher = null,
+                                isMultiple = true,
+                            )
+                        }
+                    } else {
+                        val single = if (bonId.isNotBlank()) all.firstOrNull { it.id == bonId } else all.firstOrNull()
+                        _uiState.update {
+                            if (single == null) it.copy(loading = false, loadError = AddSharedError.NOT_FOUND)
+                            else it.copy(loading = false, voucher = single, vouchers = listOf(single), isMultiple = false)
+                        }
                     }
                 }
                 else -> {
@@ -97,11 +116,12 @@ class AddSharedViewModel @Inject constructor(
 
     fun add() {
         val state = _uiState.value
-        if (state.adding || state.voucher == null || state.voucher.used) return
+        val v = state.voucher ?: return
+        if (state.adding || v.used) return
         _uiState.update { it.copy(adding = true, addError = null, addErrorMessage = null) }
         viewModelScope.launch {
             val family = state.inGroup && state.family
-            when (val result = voucherRepository.addFromShareLink(token, bonId, family)) {
+            when (val result = voucherRepository.addFromShareLink(token, v.id, family)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(adding = false) }
                     _added.send(result.data)
@@ -111,6 +131,27 @@ class AddSharedViewModel @Inject constructor(
                     _uiState.update { it.copy(adding = false, addError = err, addErrorMessage = msg) }
                 }
             }
+        }
+    }
+
+    fun addAll() {
+        val state = _uiState.value
+        if (state.adding || state.vouchers.isEmpty()) return
+        val toAdd = state.vouchers.filter { !it.used }
+        if (toAdd.isEmpty()) return
+
+        _uiState.update { it.copy(adding = true, addError = null, addErrorMessage = null) }
+        viewModelScope.launch {
+            val family = state.inGroup && state.family
+            var addedCount = 0
+            for (v in toAdd) {
+                when (voucherRepository.addFromShareLink(token, v.id, family)) {
+                    is ApiResult.Success -> addedCount++
+                    else -> Unit
+                }
+            }
+            _uiState.update { it.copy(adding = false) }
+            _multiAdded.send(addedCount)
         }
     }
 }

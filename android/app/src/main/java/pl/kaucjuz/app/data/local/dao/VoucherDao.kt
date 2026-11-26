@@ -10,7 +10,7 @@ import pl.kaucjuz.app.data.local.entity.VoucherEntity
 @Dao
 interface VoucherDao {
 
-    @Query("SELECT * FROM vouchers WHERE deleted = 0 ORDER BY expiry ASC")
+    @Query("SELECT * FROM vouchers WHERE deleted = 0 ORDER BY CASE WHEN expiry IS NULL THEN 1 ELSE 0 END, expiry ASC")
     fun observeNonDeleted(): Flow<List<VoucherEntity>>
 
     @Query("SELECT * FROM vouchers WHERE id = :id")
@@ -46,10 +46,10 @@ interface VoucherDao {
     @Query("UPDATE vouchers SET family = :family, modifiedAt = :modifiedAt, dirty = 1, syncError = NULL WHERE id = :id")
     suspend fun setFamily(id: String, family: Boolean, modifiedAt: Long)
 
-    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND expiry >= :today")
+    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND (expiry IS NULL OR expiry >= :today)")
     fun observeActiveCountByNetwork(networkId: String, today: String): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND expiry >= :today")
+    @Query("SELECT COUNT(*) FROM vouchers WHERE deleted = 0 AND used = 0 AND networkId = :networkId AND (expiry IS NULL OR expiry >= :today)")
     suspend fun countActiveByNetwork(networkId: String, today: String): Int
 
     /** Usuwa bony innych użytkowników (grupa) – przy zmianie grupy. */

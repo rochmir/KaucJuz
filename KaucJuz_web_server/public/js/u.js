@@ -87,14 +87,16 @@
   // --- Pomocnicze funkcje formatujące ---
 
   function formatujKwote(kwotaGr) {
-    const gr = typeof kwotaGr === 'number' && !isNaN(kwotaGr) ? Math.round(kwotaGr) : 0;
+    if (kwotaGr === null || kwotaGr === undefined) return '—';
+    const gr = typeof kwotaGr === 'number' && !isNaN(kwotaGr) ? Math.round(kwotaGr) : null;
+    if (gr === null) return '—';
     const zl = Math.floor(gr / 100);
     const reszta = Math.abs(gr % 100);
     return zl + ',' + String(reszta).padStart(2, '0') + ' zł';
   }
 
   function formatujTermin(terminStr) {
-    if (!terminStr) return '';
+    if (!terminStr) return 'bez terminu';
     const czesci = String(terminStr).split('-');
     if (czesci.length === 3) {
       return 'do ' + czesci[2].padStart(2, '0') + '.' + czesci[1].padStart(2, '0') + '.' + czesci[0];
@@ -396,11 +398,11 @@
     wybranyBonId = bon.id;
 
     // Karta kodu - nagłówek
-    const nazwaSieci = bon.siec && bon.siec.nazwa ? bon.siec.nazwa : 'Bon';
+    const nazwaSieci = bon.siec && bon.siec.nazwa ? bon.siec.nazwa : 'Brak';
     const literaSieci = bon.siec && bon.siec.litera
       ? bon.siec.litera
       : (bon.siec && bon.siec.nazwa ? bon.siec.nazwa.charAt(0).toUpperCase() : '?');
-    const kolorSieci = bon.siec && bon.siec.kolor ? bon.siec.kolor : '#007A47';
+    const kolorSieci = bon.siec && bon.siec.kolor ? bon.siec.kolor : '#587066';
 
     if (nazwaSieciEl) nazwaSieciEl.textContent = nazwaSieci;
     if (numerEl) numerEl.textContent = 'Bon ' + (wybranyIndeks + 1) + ' z ' + aktualneBony.length;
@@ -515,7 +517,7 @@
 
     // Suma do wykorzystania
     const sumaGr = aktualneBony.reduce(function (suma, b) {
-      return b.uzyty ? suma : suma + (b.kwotaGr || 0);
+      return b.uzyty || b.kwotaGr === null || b.kwotaGr === undefined ? suma : suma + b.kwotaGr;
     }, 0);
     if (pozostaloEl) {
       pozostaloEl.textContent = 'do wykorzystania: ' + formatujKwote(sumaGr);
@@ -540,7 +542,7 @@
       btn.type = 'button';
       btn.className = 'wiersz' + (i === aktywnyIdx ? ' akt' : '') + (bon.uzyty ? ' uz' : '');
 
-      const nazwaSieci = bon.siec && bon.siec.nazwa ? bon.siec.nazwa : 'Bon';
+      const nazwaSieci = bon.siec && bon.siec.nazwa ? bon.siec.nazwa : 'Brak';
       const kwotaTekst = formatujKwote(bon.kwotaGr);
 
       // Awatar
@@ -565,7 +567,7 @@
       info.appendChild(tytul);
 
       const termin = document.createElement('small');
-      termin.textContent = bon.termin ? formatujTermin(bon.termin) : 'bezterminowy';
+      termin.textContent = bon.termin ? formatujTermin(bon.termin) : 'bez terminu';
       info.appendChild(termin);
 
       btn.appendChild(info);
@@ -615,6 +617,13 @@
   function zastosujDane(dane) {
     czyMamyDane = true;
     aktualneBony = Array.isArray(dane.bony) ? dane.bony : [];
+    // Sortowanie: termin ASC, brak terminu na końcu
+    aktualneBony.sort(function (a, b) {
+      if (!a.termin && b.termin) return 1;
+      if (a.termin && !b.termin) return -1;
+      if (a.termin && b.termin && a.termin !== b.termin) return a.termin.localeCompare(b.termin);
+      return 0;
+    });
 
     // Nagłówek nadawcy
     if (nadawcaWaznoscEl && dane.wygasa) {

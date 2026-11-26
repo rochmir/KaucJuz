@@ -21,6 +21,7 @@ enum class ApiErrorType(val defaultMessage: String) {
     EMAIL_TAKEN("Podany adres e-mail jest już zajęty"),
     BAD_CREDENTIALS("Nieprawidłowy e-mail lub hasło"),
     TOO_MANY_ATTEMPTS("Za dużo prób. Spróbuj ponownie później"),
+    PROFILE_LOCKED("Imienia, daty urodzenia i płci nie można zmienić"),
     SERVER("Błąd serwera"),
     UNKNOWN("Wystąpił błąd serwera");
 
@@ -39,6 +40,7 @@ enum class ApiErrorType(val defaultMessage: String) {
             "EMAIL_ZAJETY" -> EMAIL_TAKEN
             "ZLE_DANE_LOGOWANIA" -> BAD_CREDENTIALS
             "ZA_DUZO_PROB" -> TOO_MANY_ATTEMPTS
+            "PROFIL_ZABLOKOWANY" -> PROFILE_LOCKED
             "BLAD_SERWERA" -> SERVER
             else -> when (httpCode) {
                 null -> UNKNOWN
@@ -46,6 +48,7 @@ enum class ApiErrorType(val defaultMessage: String) {
                 401 -> UNAUTHORIZED
                 403 -> ACCOUNT_BLOCKED
                 404 -> NOT_FOUND
+                409 -> PROFILE_LOCKED
                 410 -> LINK_INACTIVE
                 429 -> TOO_MANY_ATTEMPTS
                 in 500..599 -> SERVER

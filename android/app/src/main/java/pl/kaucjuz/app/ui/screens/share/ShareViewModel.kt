@@ -38,7 +38,9 @@ fun shareActionFor(selectedFriendId: String?): ShareAction =
 
 data class ShareUiState(
     val loading: Boolean = true,
-    val voucher: Voucher? = null,
+    val vouchers: List<Voucher> = emptyList(),
+    val voucher: Voucher? = vouchers.firstOrNull(),
+    val networks: List<Network> = emptyList(),
     val network: Network? = null,
     val days: Int = 7,
     val creating: Boolean = false,
@@ -50,6 +52,8 @@ data class ShareUiState(
     val selectedFriendId: String? = null,
 ) {
     val selectedFriend: Friend? get() = friends.firstOrNull { it.id == selectedFriendId }
+    val isMultiple: Boolean get() = vouchers.size > 1
+    val totalAmountGr: Int get() = vouchers.mapNotNull { it.amountGr }.sum()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,7 +66,7 @@ class ShareViewModel @Inject constructor(
 ) : ViewModel() {
 
     private data class Local(
-        val voucherId: String? = null,
+        val voucherIds: List<String> = emptyList(),
         val days: Int = 7,
         val creating: Boolean = false,
         val url: String? = null,
@@ -71,24 +75,27 @@ class ShareViewModel @Inject constructor(
         val selectedFriendId: String? = null,
     )
 
-    private data class Loaded(val id: String?, val voucher: Voucher?)
-
     private val local = MutableStateFlow(Local())
 
     val uiState: StateFlow<ShareUiState> = combine(
         local,
-        local.map { it.voucherId }.distinctUntilChanged().flatMapLatest { id ->
-            if (id == null) flowOf(Loaded(null, null))
-            else voucherRepository.observeVoucher(id).map { Loaded(id, it) }
+        local.map { it.voucherIds }.distinctUntilChanged().flatMapLatest { ids ->
+            if (ids.isEmpty()) flowOf(emptyList())
+            else voucherRepository.observeVouchers().map { all ->
+                val map = all.associateBy { it.id }
+                ids.mapNotNull { map[it] }
+            }
         },
         networkRepository.observe(),
         friendRepository.friends,
-    ) { l, loaded, networks, friends ->
-        val voucher = loaded.voucher
+    ) { l, vouchers, networks, friends ->
+        val voucher = vouchers.firstOrNull()
         ShareUiState(
-            loading = l.voucherId == null || loaded.id != l.voucherId,
+            loading = l.voucherIds.isEmpty() || (vouchers.isEmpty() && l.voucherIds.isNotEmpty()),
+            vouchers = vouchers,
             voucher = voucher,
-            network = voucher?.let { v -> networks.find { it.id == v.networkId } },
+            networks = networks,
+            network = voucher?.networkId?.let { netId -> networks.find { it.id == netId } },
             days = l.days,
             creating = l.creating,
             url = l.url,
@@ -113,8 +120,10 @@ class ShareViewModel @Inject constructor(
         local.update { it.copy(selectedFriendId = toggleFriendSelection(it.selectedFriendId, id)) }
     }
 
-    fun load(voucherId: String) {
-        local.update { if (it.voucherId == voucherId) it else Local(voucherId = voucherId) }
+    fun load(voucherId: String) = load(listOf(voucherId))
+
+    fun load(voucherIds: List<String>) {
+        local.update { if (it.voucherIds == voucherIds) it else Local(voucherIds = voucherIds) }
     }
 
     fun setDays(days: Int) {
@@ -123,13 +132,13 @@ class ShareViewModel @Inject constructor(
 
     fun create() {
         val s = local.value
-        val id = s.voucherId ?: return
-        if (s.creating) return
+        val ids = s.voucherIds
+        if (ids.isEmpty() || s.creating) return
         val friend = friendRepository.friends.value.firstOrNull { it.id == s.selectedFriendId }
         val action = shareActionFor(friend?.id)
         viewModelScope.launch {
             local.update { it.copy(creating = true, error = null, networkError = false) }
-            val r = shareRepository.create(listOf(id), s.days, friendId = friend?.id)
+            val r = shareRepository.create(ids, s.days, friendId = friend?.id)
             if (r is ApiResult.Success && action == ShareAction.FRIEND && friend != null) {
                 friendRepository.markSent(friend.id)
                 sentChannel.trySend(friend.name)

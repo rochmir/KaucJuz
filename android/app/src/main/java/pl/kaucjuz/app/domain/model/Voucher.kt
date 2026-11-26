@@ -5,9 +5,9 @@ import java.time.temporal.ChronoUnit
 
 data class Voucher(
     val id: String,
-    val networkId: String,
-    val amountGr: Int,
-    val expiry: String, // RRRR-MM-DD
+    val networkId: String? = null,
+    val amountGr: Int? = null,
+    val expiry: String? = null, // RRRR-MM-DD
     val issueDate: String? = null,
     val code: String? = null,
     val codeType: String? = null,
@@ -36,12 +36,13 @@ data class Voucher(
     companion object {
         fun calculateStatus(
             used: Boolean,
-            expiry: String,
+            expiry: String?,
             today: LocalDate = LocalDate.now()
         ): VoucherStatus {
             if (used) return VoucherStatus.USED
+            if (expiry.isNullOrBlank()) return VoucherStatus.ACTIVE
             val expiryDate = try {
-                LocalDate.parse(expiry)
+                LocalDate.parse(expiry.trim())
             } catch (_: Exception) {
                 return VoucherStatus.EXPIRED
             }

@@ -12,9 +12,9 @@ data class OwnerDto(
 data class VoucherDto(
     val id: String,
     // stuby usunięcia ({id, usuniety, wersja}) nie mają pozostałych pól
-    val siec: String = "",
-    val kwotaGr: Int = 0,
-    val termin: String = "",
+    val siec: String? = null,
+    val kwotaGr: Int? = null,
+    val termin: String? = null,
     val dataWydania: String? = null,
     val kod: String? = null,
     val typKodu: String? = null,
@@ -32,9 +32,9 @@ data class VoucherDto(
 @Serializable
 data class SyncVoucherItemDto(
     val id: String,
-    val siec: String,
-    val kwotaGr: Int,
-    val termin: String,
+    val siec: String? = null,
+    val kwotaGr: Int? = null,
+    val termin: String? = null,
     val dataWydania: String? = null,
     val kod: String? = null,
     val typKodu: String? = null,

@@ -2,7 +2,6 @@ package pl.kaucjuz.app.ui.screens.voucherform
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,13 +64,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.R
+import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.ui.components.CircleIconButton
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucTextField
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.components.LocalToastHostState
 import pl.kaucjuz.app.ui.components.NetworkAvatar
-import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.ui.rememberAppHaptics
 import pl.kaucjuz.app.ui.screens.voucher.TwoOptionToggle
 import pl.kaucjuz.app.ui.theme.KaucShapes
@@ -103,11 +102,13 @@ fun VoucherFormScreen(
     var showIssueDatePicker by remember { mutableStateOf(false) }
 
     val toastSaved = stringResource(R.string.voucher_form_toast_saved)
+    val pageTitle = if (state.isEditMode) "Edytuj bon" else stringResource(R.string.voucher_form_title)
+    val saveButtonText = if (state.isEditMode) "Zapisz zmiany" else stringResource(R.string.voucher_form_save)
 
     Scaffold(
         topBar = {
             KaucTopBar(
-                title = stringResource(R.string.voucher_form_title),
+                title = pageTitle,
                 onBack = onBack,
             )
         },
@@ -123,8 +124,8 @@ fun VoucherFormScreen(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Baner .d-skanowano: gdy skanowano bon
-            if (state.isScanAttempted) {
+            // Baner skanu - tylko dla nowego bonu (nie w trybie edycji)
+            if (!state.isEditMode && state.isScanAttempted) {
                 if (state.isScanSuccess) {
                     Row(
                         modifier = Modifier
@@ -191,15 +192,12 @@ fun VoucherFormScreen(
                 }
             }
 
-            // 1. Pole: Sieć sklepów (.d-pole / .d-pole.uwaga)
-            val isNetworkEmpty = state.selectedNetwork == null
-            val networkBg = if (isNetworkEmpty) c.sloncTlo else c.pow
-            val networkLabelColor = if (isNetworkEmpty) c.sloncTekst else c.pom
-            var networkCardModifier = Modifier.fillMaxWidth()
-            if (!isNetworkEmpty) networkCardModifier = networkCardModifier.kaucShadow(KaucShapes.Field)
-            networkCardModifier = networkCardModifier
+            // 1. Pole: Sieć (opcjonalnie)
+            val networkCardModifier = Modifier
+                .fillMaxWidth()
+                .kaucShadow(KaucShapes.Field)
                 .clip(KaucShapes.Field)
-                .background(networkBg)
+                .background(c.pow)
                 .clickable(role = Role.Button) { showNetworkSheet = true }
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
 
@@ -211,13 +209,10 @@ fun VoucherFormScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = stringResource(R.string.voucher_form_field_network),
-                            color = networkLabelColor,
+                            text = "Sieć (opcjonalnie)",
+                            color = c.pom,
                             style = MaterialTheme.typography.labelMedium,
                         )
-                        if (isNetworkEmpty) {
-                            SprawdzBadge()
-                        }
                     }
                     Row(
                         modifier = Modifier
@@ -242,6 +237,14 @@ fun VoucherFormScreen(
                                 ),
                                 modifier = Modifier.weight(1f),
                             )
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.action_cancel),
+                                tint = c.pom,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable { viewModel.selectNetwork(null) },
+                            )
                         } else {
                             Text(
                                 text = stringResource(R.string.voucher_form_select_network),
@@ -257,106 +260,129 @@ fun VoucherFormScreen(
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = if (isNetworkEmpty) c.sloncTekst else c.pom,
+                            tint = c.pom,
                         )
                     }
                 }
             }
 
-            // 2. Pole: Kwota (zł)
-            val isAmountEmpty = state.amountText.trim().isEmpty()
+            // 2. Pole: Kwota (opcjonalnie)
             KaucTextField(
-                label = stringResource(R.string.voucher_form_field_amount),
+                label = "Kwota (opcjonalnie)",
                 value = state.amountText,
                 onValueChange = viewModel::updateAmount,
-                warning = isAmountEmpty,
                 error = state.amountError,
                 placeholder = stringResource(R.string.voucher_form_field_amount_placeholder),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                trailing = {
-                    if (isAmountEmpty) {
-                        SprawdzBadge()
-                    }
-                },
             )
 
-            // 3. Pole: Termin ważności
-            val isExpiryEmpty = state.expiryIso.isBlank()
-            val expiryBg = if (isExpiryEmpty) c.sloncTlo else c.pow
-            val expiryLabelColor = if (isExpiryEmpty) c.sloncTekst else c.pom
-            var expiryCardModifier = Modifier.fillMaxWidth()
-            if (!isExpiryEmpty) expiryCardModifier = expiryCardModifier.kaucShadow(KaucShapes.Field)
-            expiryCardModifier = expiryCardModifier
-                .clip(KaucShapes.Field)
-                .background(expiryBg)
-                .clickable(role = Role.Button) { showExpiryPicker = true }
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
+            // 3. Pole: Termin ważności (opcjonalnie)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Termin ważności (opcjonalnie)",
+                    color = c.pom,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                TwoOptionToggle(
+                    firstLabel = "Data",
+                    secondLabel = "Liczba dni",
+                    secondSelected = state.isDaysMode,
+                    onSelect = viewModel::setDaysMode,
+                )
 
-            Box(modifier = expiryCardModifier) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.voucher_form_field_expiry),
-                            color = expiryLabelColor,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        if (isExpiryEmpty) {
-                            SprawdzBadge()
+                if (!state.isDaysMode) {
+                    val isExpiryEmpty = state.expiryIso.isBlank()
+                    val expiryCardModifier = Modifier
+                        .fillMaxWidth()
+                        .kaucShadow(KaucShapes.Field)
+                        .clip(KaucShapes.Field)
+                        .background(c.pow)
+                        .clickable(role = Role.Button) { showExpiryPicker = true }
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
+
+                    Box(modifier = expiryCardModifier) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                if (!isExpiryEmpty) {
+                                    Text(
+                                        text = Dates.formatDisplayDate(state.expiryIso),
+                                        color = c.tusz,
+                                        style = TextStyle(
+                                            fontFamily = Lato,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 20.sp,
+                                        ),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_cancel),
+                                        tint = c.pom,
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clickable { viewModel.updateExpiry("") },
+                                    )
+                                } else {
+                                    Text(
+                                        text = stringResource(R.string.voucher_form_field_expiry_placeholder),
+                                        color = c.pom.copy(alpha = 0.65f),
+                                        style = TextStyle(
+                                            fontFamily = Lato,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 20.sp,
+                                        ),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Event,
+                                        contentDescription = null,
+                                        tint = c.pom,
+                                    )
+                                }
+                            }
+                            if (state.isExpiryPast) {
+                                Text(
+                                    text = stringResource(R.string.voucher_form_expiry_past_warning),
+                                    color = c.sloncTekst,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        if (!isExpiryEmpty) {
+                } else {
+                    // Tryb Liczba dni: pole liczbowe N (1–3650)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        KaucTextField(
+                            label = "Liczba dni (1–3650)",
+                            value = state.daysText,
+                            onValueChange = viewModel::updateDaysCount,
+                            error = state.daysError,
+                            placeholder = "np. 30",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                        if (state.expiryIso.isNotBlank()) {
                             Text(
-                                text = Dates.formatDisplayDate(state.expiryIso),
-                                color = c.tusz,
-                                style = TextStyle(
-                                    fontFamily = Lato,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                ),
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.voucher_form_field_expiry_placeholder),
-                                color = c.pom.copy(alpha = 0.65f),
-                                style = TextStyle(
-                                    fontFamily = Lato,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                ),
+                                text = "Ważny do: ${Dates.formatDisplayDate(state.expiryIso)} (od daty wydania lub dzisiaj)",
+                                color = c.pom,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(start = 4.dp),
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.Event,
-                            contentDescription = null,
-                            tint = if (isExpiryEmpty) c.sloncTekst else c.pom,
-                        )
-                    }
-                    if (state.isExpiryPast) {
-                        Text(
-                            text = stringResource(R.string.voucher_form_expiry_past_warning),
-                            color = c.sloncTekst,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
                     }
                 }
             }
 
             // 4. Pole: Data wydania (opcjonalnie)
             val isIssueDateEmpty = state.issueDateIso.isBlank()
-            var issueDateCardModifier = Modifier.fillMaxWidth().kaucShadow(KaucShapes.Field)
-            issueDateCardModifier = issueDateCardModifier
+            val issueDateCardModifier = Modifier
+                .fillMaxWidth()
+                .kaucShadow(KaucShapes.Field)
                 .clip(KaucShapes.Field)
                 .background(c.pow)
                 .clickable(role = Role.Button) { showIssueDatePicker = true }
@@ -414,17 +440,18 @@ fun VoucherFormScreen(
                 }
             }
 
-            // 5. Pole: Kod bonu + wybór typu kodu
+            // 5. Pole: Kod bonu (WYMAGANY) + wybór typu kodu
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 KaucTextField(
                     label = stringResource(R.string.voucher_form_field_code),
                     value = state.code,
                     onValueChange = viewModel::updateCode,
+                    error = state.codeError,
                     placeholder = stringResource(R.string.voucher_form_field_code_placeholder),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 )
 
-                // Przełącznik Kreskowy / QR - tylko przy ręcznym wpisie (kod ze skanera zachowuje swój rodzaj)
+                // Przełącznik Kreskowy / QR - tylko przy ręcznym wpisie
                 if (!state.isCodeFromScan) {
                     TwoOptionToggle(
                         firstLabel = stringResource(R.string.voucher_form_code_kind_barcode),
@@ -454,7 +481,7 @@ fun VoucherFormScreen(
                 }
             }
 
-            // 6. Pole: Adres placówki (tylko gdy sieć ma onlyIssuingStore == true)
+            // 6. Pole: Adres placówki (tylko gdy sieć jest wybrana i ma onlyIssuingStore == true)
             if (state.selectedNetwork?.onlyIssuingStore == true) {
                 val isAddressEmpty = state.address.isBlank()
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -464,11 +491,6 @@ fun VoucherFormScreen(
                         onValueChange = viewModel::updateAddress,
                         warning = isAddressEmpty,
                         placeholder = stringResource(R.string.voucher_form_field_address_placeholder),
-                        trailing = {
-                            if (isAddressEmpty) {
-                                SprawdzBadge()
-                            }
-                        },
                     )
                     Text(
                         text = stringResource(R.string.voucher_form_address_desc),
@@ -481,9 +503,9 @@ fun VoucherFormScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Przycisk „Zapisz bon”
+            // Przycisk „Zapisz bon” / „Zapisz zmiany”
             GradientButton(
-                text = stringResource(R.string.voucher_form_save),
+                text = saveButtonText,
                 loading = state.isSaving,
                 onClick = {
                     viewModel.saveVoucher(
@@ -621,27 +643,6 @@ fun VoucherFormScreen(
             initialDateIso = state.issueDateIso,
             onDateSelected = { viewModel.updateIssueDate(it) },
             onDismiss = { showIssueDatePicker = false },
-        )
-    }
-}
-
-@Composable
-private fun SprawdzBadge(modifier: Modifier = Modifier) {
-    val c = KaucTheme.colors
-    Box(
-        modifier = modifier
-            .clip(KaucShapes.Pill)
-            .background(c.pow)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.voucher_form_badge_check),
-            color = c.sloncTekst,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-            ),
         )
     }
 }

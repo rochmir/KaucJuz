@@ -1,8 +1,12 @@
 package pl.kaucjuz.app.ui.screens.wallet
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
@@ -70,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.VoucherStatus
 import pl.kaucjuz.app.ui.components.CircleIconButton
+import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.bottomBarContentPadding
 import pl.kaucjuz.app.ui.components.NetworkAvatar
 import pl.kaucjuz.app.ui.components.StatusBadge
@@ -86,6 +93,7 @@ import pl.kaucjuz.app.util.Money
 fun WalletScreen(
     onOpenVoucher: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
+    onShareMultiple: (List<String>) -> Unit = {},
     initialFilter: String? = null,
     onFilterConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -117,33 +125,85 @@ fun WalletScreen(
         }
     }
 
+    BackHandler(enabled = state.isSelectionMode) {
+        viewModel.exitSelectionMode()
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = c.tlo,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .height(54.dp)
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.logo_kaucjuz),
-                    contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier.height(36.dp),
-                )
-                CircleIconButton(
-                    icon = Icons.Rounded.Person,
-                    contentDescription = stringResource(R.string.screen_settings),
-                    onClick = onOpenSettings,
-                )
+            if (state.isSelectionMode) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .height(54.dp)
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircleIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Wyjdź z trybu zaznaczania",
+                        onClick = viewModel::exitSelectionMode,
+                    )
+                    val count = state.selectedVoucherIds.size
+                    val sumText = Money.format(state.selectedSumGr)
+                    Text(
+                        text = "$count zaznaczone · $sumText",
+                        color = c.tusz,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .height(54.dp)
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_kaucjuz),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier.height(36.dp),
+                    )
+                    CircleIconButton(
+                        icon = Icons.Rounded.Person,
+                        contentDescription = stringResource(R.string.screen_settings),
+                        onClick = onOpenSettings,
+                    )
+                }
             }
         },
-        bottomBar = { Spacer(Modifier.height(bottomBarContentPadding())) },
+        bottomBar = {
+            if (state.isSelectionMode) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                        .padding(bottom = bottomBarContentPadding()),
+                ) {
+                    val count = state.selectedVoucherIds.size
+                    GradientButton(
+                        text = "Udostępnij ($count)",
+                        onClick = {
+                            val ids = state.selectedVoucherIds.toList()
+                            viewModel.exitSelectionMode()
+                            onShareMultiple(ids)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = count > 0,
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(bottomBarContentPadding()))
+            }
+        },
     ) { paddingValues ->
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -226,9 +286,29 @@ fun WalletScreen(
                         items = state.vouchers,
                         key = { it.voucher.id },
                     ) { item ->
+                        val isSelected = item.voucher.id in state.selectedVoucherIds
                         VoucherRow(
                             item = item,
-                            onClick = { onOpenVoucher(item.voucher.id) },
+                            isSelected = isSelected,
+                            isSelectionMode = state.isSelectionMode,
+                            onClick = {
+                                if (state.isSelectionMode) {
+                                    if (item.voucher.isOwn && !item.voucher.used) {
+                                        viewModel.toggleSelection(item.voucher.id)
+                                    }
+                                } else {
+                                    onOpenVoucher(item.voucher.id)
+                                }
+                            },
+                            onLongClick = {
+                                if (item.voucher.isOwn && !item.voucher.used) {
+                                    if (state.isSelectionMode) {
+                                        viewModel.toggleSelection(item.voucher.id)
+                                    } else {
+                                        viewModel.enterSelectionMode(item.voucher.id)
+                                    }
+                                }
+                            },
                         )
                     }
                 }
@@ -414,18 +494,24 @@ private fun FilterPill(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun VoucherRow(
     item: VoucherItemUi,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = KaucTheme.colors
-    val networkName = item.network?.name ?: item.voucher.networkId.replaceFirstChar { it.uppercase() }
-    val networkLetter = item.network?.letter ?: item.voucher.networkId.take(1).uppercase()
+    val networkName = item.network?.name ?: item.voucher.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
+    val networkLetter = item.network?.letter ?: item.voucher.networkId?.take(1)?.uppercase() ?: "?"
     val networkColor = parseNetworkColor(item.network?.color)
 
-    val expiryText = if (item.voucher.status == VoucherStatus.EXPIRING && item.daysUntilExpiry != null) {
+    val expiryText = if (item.voucher.expiry.isNullOrBlank()) {
+        "bez terminu"
+    } else if (item.voucher.status == VoucherStatus.EXPIRING && item.daysUntilExpiry != null) {
         stringResource(R.string.wallet_expiring_days_format, item.formattedExpiry, item.daysUntilExpiry)
     } else {
         stringResource(R.string.wallet_expiry_format, item.formattedExpiry)
@@ -441,27 +527,59 @@ private fun VoucherRow(
     )
     val accessibilityDesc = "$networkName, ${item.formattedAmount}, $expiryText, $statusText"
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .kaucShadow(KaucShapes.Card)
-            .clip(KaucShapes.Card)
-            .background(c.pow)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = accessibilityDesc }
-            .then(if (item.isFaded) Modifier.alpha(0.62f) else Modifier)
-            .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-    ) {
+    val shape = KaucShapes.Card
+    var boxModifier = modifier
+        .fillMaxWidth()
+        .kaucShadow(shape)
+        .clip(shape)
+        .background(c.pow)
+
+    if (isSelected) {
+        boxModifier = boxModifier.border(2.dp, c.zielen, shape)
+    }
+
+    boxModifier = boxModifier
+        .combinedClickable(
+            role = Role.Button,
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+        .semantics { contentDescription = accessibilityDesc }
+        .then(if (item.isFaded) Modifier.alpha(0.62f) else Modifier)
+        .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
+
+    Box(modifier = boxModifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NetworkAvatar(
-                letter = networkLetter,
-                color = networkColor,
-                size = 44.dp,
-            )
+            Box(
+                modifier = Modifier.size(44.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                NetworkAvatar(
+                    letter = networkLetter,
+                    color = networkColor,
+                    size = 44.dp,
+                )
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(c.zielen.copy(alpha = 0.88f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
 
             Column(
                 modifier = Modifier.weight(1f),

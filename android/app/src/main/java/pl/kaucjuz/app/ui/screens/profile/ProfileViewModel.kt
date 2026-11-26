@@ -23,6 +23,7 @@ import javax.inject.Inject
 data class ProfileUiState(
     val form: ProfileFormState = ProfileFormState(),
     val saving: Boolean = false,
+    val initialProfile: pl.kaucjuz.app.domain.model.UserProfile? = null,
 )
 
 sealed interface ProfileEvent {
@@ -39,7 +40,10 @@ class ProfileViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        ProfileUiState(form = ProfileFormState.fromProfile(authRepository.user.value?.profile))
+        ProfileUiState(
+            form = ProfileFormState.fromProfile(authRepository.user.value?.profile),
+            initialProfile = authRepository.user.value?.profile,
+        )
     )
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
@@ -54,7 +58,14 @@ class ProfileViewModel @Inject constructor(
             viewModelScope.launch {
                 val user = authRepository.user.filterNotNull().first()
                 if (!touched) {
-                    _uiState.update { it.copy(form = ProfileFormState.fromProfile(user.profile)) }
+                    _uiState.update {
+                        it.copy(
+                            form = ProfileFormState.fromProfile(user.profile),
+                            initialProfile = user.profile,
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(initialProfile = user.profile) }
                 }
             }
         }
@@ -102,6 +113,8 @@ class ProfileViewModel @Inject constructor(
                             it.copy(form = it.form.copy(birthDateError = pl.kaucjuz.app.R.string.profile_error_too_young))
                         }
                         _events.emit(ProfileEvent.TooYoung)
+                    } else if (result.type == ApiErrorType.PROFILE_LOCKED || result.code == "PROFIL_ZABLOKOWANY" || result.httpCode == 409) {
+                        _events.emit(ProfileEvent.ServerError(result.message.ifBlank { "Imienia, daty urodzenia i płci nie można zmienić" }))
                     } else {
                         _events.emit(ProfileEvent.ServerError(result.message))
                     }

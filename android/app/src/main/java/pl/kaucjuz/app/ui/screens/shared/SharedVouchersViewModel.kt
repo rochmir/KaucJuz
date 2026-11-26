@@ -82,11 +82,11 @@ class SharedVouchersViewModel @Inject constructor(
                     recipientName = recipients[share.id]?.name,
                     vouchers = share.voucherIds.mapNotNull { id ->
                         val v = byId[id] ?: return@mapNotNull null
-                        val n = netById[v.networkId]
+                        val n = v.networkId?.let { netById[it] }
                         SharedVoucherRow(
                             id = v.id,
-                            networkName = n?.name ?: v.networkId.replaceFirstChar { it.uppercase() },
-                            letter = n?.letter ?: v.networkId.take(1),
+                            networkName = n?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak",
+                            letter = n?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?",
                             colorHex = n?.color,
                             amount = Money.format(v.amountGr),
                             expiryIso = v.expiry,

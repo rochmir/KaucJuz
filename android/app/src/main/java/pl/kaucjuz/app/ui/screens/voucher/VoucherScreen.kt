@@ -80,8 +80,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.VoucherStatus
+import pl.kaucjuz.app.domain.model.stripSymbologyPrefix
 import pl.kaucjuz.app.ui.components.ButtonVariant
 import pl.kaucjuz.app.ui.components.CircleIconButton
+import pl.kaucjuz.app.ui.components.DissolvingContent
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.components.LocalToastHostState
@@ -105,6 +107,7 @@ fun VoucherScreen(
     onBack: () -> Unit,
     onShare: (String) -> Unit,
     onUsedNavigate: (networkFilter: String?) -> Unit,
+    onEdit: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: VoucherViewModel = hiltViewModel(),
 ) {
@@ -216,9 +219,14 @@ fun VoucherScreen(
             return@Scaffold
         }
 
-        val networkName = state.network?.name ?: voucher.networkId.replaceFirstChar { it.uppercase() }
-        val networkLetter = state.network?.letter ?: voucher.networkId.take(1).uppercase()
+        val networkName = state.network?.name ?: voucher.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
+        val networkLetter = state.network?.letter ?: voucher.networkId?.take(1)?.uppercase() ?: "?"
         val networkColor = parseNetworkColor(state.network?.color)
+        val expiryText = if (!voucher.expiry.isNullOrBlank()) {
+            stringResource(R.string.voucher_valid_until_format, Dates.formatDisplayDate(voucher.expiry))
+        } else {
+            "bez terminu"
+        }
 
         Column(
             modifier = Modifier
@@ -286,7 +294,7 @@ fun VoucherScreen(
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
-                                text = stringResource(R.string.voucher_valid_until_format, Dates.formatDisplayDate(voucher.expiry)),
+                                text = expiryText,
                                 color = c.pom,
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             )
@@ -324,104 +332,105 @@ fun VoucherScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         val format = BarcodeGenerator.formatFor(voucher.codeKind)
+                        val cleanCode = voucher.code?.let { stripSymbologyPrefix(it) }
                         val barcodeState by produceState<BarcodeResult>(
                             initialValue = BarcodeResult.Loading,
-                            key1 = voucher.code,
+                            key1 = cleanCode,
                             key2 = format,
                         ) {
-                            val code = voucher.code
-                            if (code.isNullOrBlank()) {
+                            if (cleanCode.isNullOrBlank()) {
                                 value = BarcodeResult.Empty
                             } else {
                                 val width = if (format == BarcodeFormat.QR_CODE) 512 else 640
                                 val height = if (format == BarcodeFormat.QR_CODE) 512 else 180
-                                value = BarcodeGenerator.generate(code, format, width, height)
+                                value = BarcodeGenerator.generate(cleanCode, format, width, height)
                             }
                         }
 
-                        // Zawartość kodu (z przyciemnieniem, jeśli voucher został wykorzystany)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (voucher.used) Modifier.alpha(0.12f) else Modifier),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        // Po wykorzystaniu kod płynnie blednie, a na nim pojawia się napis „WYKORZYSTANY”
+                        DissolvingContent(
+                            dissolved = voucher.used,
+                            modifier = Modifier.fillMaxWidth(),
+                            overlay = {
+                                Text(
+                                    text = stringResource(R.string.voucher_used_overlay),
+                                    color = Color(0xFF3D4F47),
+                                    style = TextStyle(
+                                        fontFamily = Lato,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 18.sp,
+                                    ),
+                                )
+                            },
                         ) {
-                            when (val res = barcodeState) {
-                                is BarcodeResult.Loading -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(if (state.isQrMode) 180.dp else 92.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = Color(0xFF16D67A),
-                                            strokeWidth = 2.5.dp,
-                                            modifier = Modifier.size(28.dp),
-                                        )
-                                    }
-                                }
-                                is BarcodeResult.Empty -> {
-                                    Text(
-                                        text = stringResource(R.string.voucher_no_code),
-                                        color = Color(0xFF587066),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 24.dp),
-                                    )
-                                }
-                                is BarcodeResult.Error -> {
-                                    Text(
-                                        text = res.message,
-                                        color = Color(0xFFC4202B),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 24.dp),
-                                    )
-                                }
-                                is BarcodeResult.Success -> {
-                                    Image(
-                                        bitmap = res.bitmap,
-                                        contentDescription = null,
-                                        filterQuality = FilterQuality.None,
-                                        modifier = if (state.isQrMode) {
-                                            Modifier.size(180.dp)
-                                        } else {
-                                            Modifier
-                                                .fillMaxWidth(0.92f)
-                                                .height(92.dp)
-                                        },
-                                    )
-                                    if (!voucher.code.isNullOrBlank()) {
-                                        Text(
-                                            text = voucher.code,
-                                            color = Color.Black,
-                                            style = TextStyle(
-                                                fontFamily = FontFamily.Monospace,
-                                                letterSpacing = 3.sp,
-                                                fontSize = 14.sp,
-                                                textAlign = TextAlign.Center,
-                                            ),
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                when (val res = barcodeState) {
+                                    is BarcodeResult.Loading -> {
+                                        Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(top = 6.dp),
+                                                .height(if (state.isQrMode) 180.dp else 92.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            CircularProgressIndicator(
+                                                color = Color(0xFF16D67A),
+                                                strokeWidth = 2.5.dp,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                        }
+                                    }
+                                    is BarcodeResult.Empty -> {
+                                        Text(
+                                            text = stringResource(R.string.voucher_no_code),
+                                            color = Color(0xFF587066),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 24.dp),
                                         )
+                                    }
+                                    is BarcodeResult.Error -> {
+                                        Text(
+                                            text = res.message,
+                                            color = Color(0xFFC4202B),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 24.dp),
+                                        )
+                                    }
+                                    is BarcodeResult.Success -> {
+                                        Image(
+                                            bitmap = res.bitmap,
+                                            contentDescription = null,
+                                            filterQuality = FilterQuality.None,
+                                            modifier = if (state.isQrMode) {
+                                                Modifier.size(180.dp)
+                                            } else {
+                                                Modifier
+                                                    .fillMaxWidth(0.92f)
+                                                    .height(92.dp)
+                                            },
+                                        )
+                                        if (!cleanCode.isNullOrBlank()) {
+                                            Text(
+                                                text = cleanCode,
+                                                color = Color.Black,
+                                                style = TextStyle(
+                                                    fontFamily = FontFamily.Monospace,
+                                                    letterSpacing = 3.sp,
+                                                    fontSize = 14.sp,
+                                                    textAlign = TextAlign.Center,
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(top = 6.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
-
-                        // Nakładka „WYKORZYSTANY” .nakladka
-                        if (voucher.used) {
-                            Text(
-                                text = stringResource(R.string.voucher_used_overlay),
-                                color = Color(0xFF3D4F47),
-                                style = TextStyle(
-                                    fontFamily = Lato,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 18.sp,
-                                ),
-                            )
                         }
                     }
 
@@ -584,6 +593,18 @@ fun VoucherScreen(
                         onClick = { showSettingsSheet = false },
                     )
                 }
+
+                // Opcja: Edytuj szczegóły (tylko dla własnych bonów, isOwn)
+                HorizontalDivider(color = c.linia, thickness = 1.dp)
+                SheetActionRow(
+                    title = "Edytuj szczegóły",
+                    subtitle = "Sieć, kwota, termin ważności i kod",
+                    icon = Icons.Rounded.Edit,
+                    onClick = {
+                        showSettingsSheet = false
+                        onEdit(voucherId)
+                    },
+                )
 
                 // Opcja: Przywróć jako niewykorzystany (aktywna tylko gdy voucher.used)
                 HorizontalDivider(color = c.linia, thickness = 1.dp)

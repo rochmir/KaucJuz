@@ -49,7 +49,7 @@ data class TrainingMetadata(
     }
 }
 
-/** Kolejka zdjęć do nauki: zapis w filesDir/training oraz wysyłka w tle tylko na Wi-Fi. */
+/** Kolejka zdjęć do nauki: zapis w filesDir/training oraz wysyłka w tle (Wi-Fi lub dane komórkowe). */
 @Singleton
 class TrainingPhotoQueue @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -163,7 +163,7 @@ class TrainingPhotoQueue @Inject constructor(
     /** Ponawia wysyłkę zaległych plików (np. po starcie aplikacji). */
     fun schedule() {
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.UNMETERED)
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
         val request = OneTimeWorkRequestBuilder<TrainingPhotoWorker>()
             .setConstraints(constraints)

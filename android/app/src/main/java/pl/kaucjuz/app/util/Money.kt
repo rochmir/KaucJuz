@@ -14,6 +14,14 @@ object Money {
     }
 
     /**
+     * Formatuje kwotę w groszach na tekst ("6,00 zł") lub "— zł" w przypadku braku kwoty (null).
+     */
+    fun format(grosze: Int?): String {
+        if (grosze == null) return "— zł"
+        return format(grosze.toInt())
+    }
+
+    /**
      * Parsuje wpisany przez użytkownika ciąg znaków na kwotę w groszach.
      * Akceptuje m.in.: "6,5", "6.50", "6", "0,5", "0.05".
      * Zwraca null przy błędzie formatu lub gdy kwota wykracza poza zakres 1–50000 gr (0,01 zł – 500,00 zł).
@@ -62,8 +70,8 @@ object Money {
     }
 }
 
-/** Formatuje grosze na czytelny tekst, np. 600 -> "6,00 zł". */
-fun formatGrosze(grosze: Int): String = Money.format(grosze)
+/** Formatuje grosze na czytelny tekst, np. 600 -> "6,00 zł" lub "— zł" gdy null. */
+fun formatGrosze(grosze: Int?): String = Money.format(grosze)
 
 /** Parsuje wprowadzony tekst kwoty (np. "6,5", "6.50") na grosze lub null przy błędzie (zakres 1–50000). */
 fun parseKwotaDoGroszy(text: String): Int? = Money.parseToGrosze(text)

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaucJuż - Bon od znajomego</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css"><link rel="stylesheet" href="../ekran.css">
+<style>
+body { margin: 0; padding: 32px; background: #E9EEEB; font-family: "Lato", sans-serif; width: max-content; }
+.para { display: flex; gap: 24px; align-items: flex-start; }
+.panel { flex: none; width: 392px; background: var(--tlo); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel__nazwa { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--pom); }
+.panel__tresc { display: flex; flex-direction: column; }
+/* --- style lokalne ekranow (brak odpowiednich klas we wspolnych CSS) --- */
+.rzad { display: flex; gap: 12px; align-items: flex-start; width: 100%; }
+.rzad > * { flex: 1; min-width: 0; }
+.rzad .przycisk { width: auto; }
+.przewijany-poziomo { display: flex; overflow: hidden; width: 100%; }
+.chip { display: flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linia);
+  font-weight: 700; font-size: 15px; line-height: 20px; color: var(--pom); white-space: nowrap; flex: none; }
+.chip--zazn { background: var(--mieta); color: var(--zielen-tekst); border-color: transparent; }
+.chip--wyl { opacity: 0.5; }
+.znajomy { display: flex; flex-direction: column; align-items: center; width: 64px; flex: none; border-radius: 16px; }
+.znajomy__obwodka { display: flex; padding: 3px; border-radius: 50%; border: 3px solid transparent; }
+.znajomy__obwodka--zazn { border-color: var(--tusz); }
+.znajomy__imie { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--pom); text-align: center; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.znajomy__imie--zazn { font-weight: 700; color: var(--tusz); }
+.kafel-ikona { width: 44px; height: 44px; border-radius: 50%; background: var(--mieta); color: var(--zielen-tekst); display: flex; align-items: center; justify-content: center; flex: none; }
+.kafel-gora { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; margin-bottom: 12px; }
+.wiersz-lista { display: flex; align-items: center; gap: 12px; padding: 6px 0; width: 100%; }
+.wiersz-lista__tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sem { font-weight: 700; }
+.badge-wiersz { display: flex; gap: 6px; }
+.menu-trzy { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--pom); flex: none; margin: -4px 0; }
+.przycisk-tekstowy-bar { display: flex; align-items: center; padding: 10px 12px; font-weight: 700; font-size: 14px; line-height: 20px; flex: none; }
+.link-adres { overflow-wrap: anywhere; }
+.kontener-ekranu { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 0; }
+</style></head>
+<body><div class="para"><div class="panel" data-theme="light"><div class="panel__nazwa">Light</div><div class="panel__tresc kj"><div class="telefon"><div class="telefon__stan"><span>12:00</span><div class="telefon__stan-ikony"><div class="telefon__stan-ikona"></div><div class="telefon__stan-bateria"></div></div></div><div class="telefon__tresc"><div class="pasek-gorny"><div class="przycisk-okragly"><svg class="ikona" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div class="pasek-gorny__tytul">Bon od znajomego</div><div class="pasek-gorny__akcje"></div></div><div class="telefon__przewijana"><div class="strona strona--20" style="padding-top:12px"><div class="karta" style="gap:10px"><div style="display:flex;align-items:center;gap:12px"><div class="awatar awatar--48 awatar--biedronka">B</div><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div class="t-title-m c-tusz">Biedronka</div><div class="t-body-m c-pom">ważny do 12.03.2027</div></div><div class="t-headline-s c-tusz">12,34 zł</div></div><div class="t-body-m c-pom">Kod kreskowy</div><div class="t-body-m c-pom">ul. Marszałkowska 10, Warszawa</div></div><div class="toggle2"><div class="toggle2__segment toggle2__segment--zaznaczony">Osobisty</div><div class="toggle2__segment">Rodzinny</div></div><div class="przycisk przycisk--primary">Dodaj do portfela</div></div></div><div class="telefon__gest"><div class="telefon__gest-kreska"></div></div></div></div></div></div><div class="panel" data-theme="dark"><div class="panel__nazwa">Dark</div><div class="panel__tresc kj"><div class="telefon"><div class="telefon__stan"><span>12:00</span><div class="telefon__stan-ikony"><div class="telefon__stan-ikona"></div><div class="telefon__stan-bateria"></div></div></div><div class="telefon__tresc"><div class="pasek-gorny"><div class="przycisk-okragly"><svg class="ikona" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div class="pasek-gorny__tytul">Bon od znajomego</div><div class="pasek-gorny__akcje"></div></div><div class="telefon__przewijana"><div class="strona strona--20" style="padding-top:12px"><div class="karta" style="gap:10px"><div style="display:flex;align-items:center;gap:12px"><div class="awatar awatar--48 awatar--biedronka">B</div><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div class="t-title-m c-tusz">Biedronka</div><div class="t-body-m c-pom">ważny do 12.03.2027</div></div><div class="t-headline-s c-tusz">12,34 zł</div></div><div class="t-body-m c-pom">Kod kreskowy</div><div class="t-body-m c-pom">ul. Marszałkowska 10, Warszawa</div></div><div class="toggle2"><div class="toggle2__segment toggle2__segment--zaznaczony">Osobisty</div><div class="toggle2__segment">Rodzinny</div></div><div class="przycisk przycisk--primary">Dodaj do portfela</div></div></div><div class="telefon__gest"><div class="telefon__gest-kreska"></div></div></div></div></div></div></div></body></html>

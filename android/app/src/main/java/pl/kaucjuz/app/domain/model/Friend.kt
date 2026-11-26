@@ -16,9 +16,9 @@ data class FriendInvite(
 
 data class ReceivedVoucher(
     val id: String,
-    val networkId: String,
-    val amountGr: Int,
-    val expiry: String,
+    val networkId: String? = null,
+    val amountGr: Int? = null,
+    val expiry: String? = null,
     val used: Boolean
 )
 

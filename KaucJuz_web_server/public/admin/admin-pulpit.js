@@ -176,12 +176,12 @@
     [...wgSieci].sort((a, b) => (Number(b.liczba) || 0) - (Number(a.liczba) || 0)).forEach((s) => {
       const liczba = Number(s.liczba) || 0;
       const proc = (liczba / razem) * 100;
-      const kolor = /^#[0-9a-fA-F]{6}$/.test(s.kolor || '') ? s.kolor : '#007A47';
-      const litera = String(s.litera || (s.nazwa ? s.nazwa[0] : 'S')).toUpperCase();
+      const kolor = /^#[0-9a-fA-F]{6}$/.test(s.kolor || '') ? s.kolor : '#587066';
+      const litera = String(s.litera || (s.nazwa ? s.nazwa[0] : '?')).toUpperCase();
       tbodySieci.appendChild(el('tr', {},
         el('td', {}, el('div', { className: 'komorka-sieci' },
           el('span', { className: 'awatar-sieci', style: { backgroundColor: kolor } }, litera),
-          el('span', { className: 'nazwa-sieci-tekst' }, s.nazwa || s.id))),
+          el('span', { className: 'nazwa-sieci-tekst' }, s.nazwa || 'Brak'))),
         el('td', { className: 'kol-liczba' }, KJ.liczba(liczba)),
         el('td', { className: 'kol-kwota' }, KJ.zl(Number(s.sumaGr) || 0)),
         el('td', {}, el('div', { className: 'udzial-pasek-kontener' },

@@ -109,9 +109,9 @@ function utworzOpisBonu(db, krypto) {
     }
     return {
       id: w.id,
-      siec: w.siec,
-      kwotaGr: w.kwota_gr,
-      termin: w.termin,
+      siec: w.siec ?? null,
+      kwotaGr: w.kwota_gr ?? null,
+      termin: w.termin ?? null,
       dataWydania: w.data_wydania ?? null,
       kod: usuniety ? null : krypto.odszyfruj(w.kod_szyfr),
       typKodu: usuniety ? null : krypto.odszyfruj(w.typ_kodu_szyfr),

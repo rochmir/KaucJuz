@@ -15,7 +15,7 @@ import pl.kaucjuz.app.data.local.entity.VoucherEntity
         NetworkEntity::class,
         ShareEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class KaucDatabase : RoomDatabase() {

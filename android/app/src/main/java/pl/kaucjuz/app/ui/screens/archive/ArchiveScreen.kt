@@ -175,7 +175,7 @@ fun ArchiveScreen(
                     HorizontalDivider(color = c.linia)
                     DetailRow(
                         stringResource(R.string.archive_row_valid_until),
-                        Dates.formatDisplayDate(v.expiry),
+                        if (!v.expiry.isNullOrBlank()) Dates.formatDisplayDate(v.expiry) else "bez terminu",
                     )
                     HorizontalDivider(color = c.linia)
                     DetailRow(stringResource(R.string.archive_row_used), formatUsedAt(v.usedAt))

@@ -38,9 +38,9 @@ CREATE TABLE IF NOT EXISTS ustawienia (
 CREATE TABLE IF NOT EXISTS bony (
   id TEXT PRIMARY KEY,
   uzytkownik_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
-  siec TEXT NOT NULL,
-  kwota_gr INTEGER NOT NULL,
-  termin TEXT NOT NULL,
+  siec TEXT,
+  kwota_gr INTEGER,
+  termin TEXT,
   data_wydania TEXT,
   kod_szyfr BLOB,
   typ_kodu_szyfr BLOB,
@@ -227,6 +227,57 @@ function migruj(db) {
       `);
       db.exec('PRAGMA user_version = 3');
     });
+  }
+  if (v < 4) {
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      transakcja(db, () => {
+        // Przebudowa tabeli bony: usunięcie ograniczeń NOT NULL z kolumn siec, kwota_gr, termin.
+        // Zachowujemy wszystkie dane, klucze obce oraz indeksy.
+        db.exec(`
+          CREATE TABLE bony_nowa (
+            id TEXT PRIMARY KEY,
+            uzytkownik_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+            siec TEXT,
+            kwota_gr INTEGER,
+            termin TEXT,
+            data_wydania TEXT,
+            kod_szyfr BLOB,
+            typ_kodu_szyfr BLOB,
+            adres_szyfr BLOB,
+            uzyty INTEGER NOT NULL DEFAULT 0,
+            uzyty_kiedy INTEGER,
+            uzyty_przez_link INTEGER NOT NULL DEFAULT 0,
+            usuniety INTEGER NOT NULL DEFAULT 0,
+            zmieniono INTEGER NOT NULL,
+            utworzono INTEGER NOT NULL,
+            wersja INTEGER NOT NULL,
+            rodzinny INTEGER NOT NULL DEFAULT 0,
+            zrodlo_id TEXT
+          );
+          INSERT INTO bony_nowa (
+            id, uzytkownik_id, siec, kwota_gr, termin, data_wydania,
+            kod_szyfr, typ_kodu_szyfr, adres_szyfr, uzyty, uzyty_kiedy,
+            uzyty_przez_link, usuniety, zmieniono, utworzono, wersja,
+            rodzinny, zrodlo_id
+          )
+          SELECT
+            id, uzytkownik_id, siec, kwota_gr, termin, data_wydania,
+            kod_szyfr, typ_kodu_szyfr, adres_szyfr, uzyty, uzyty_kiedy,
+            uzyty_przez_link, usuniety, zmieniono, utworzono, wersja,
+            COALESCE(rodzinny, 0), zrodlo_id
+          FROM bony;
+          DROP TABLE bony;
+          ALTER TABLE bony_nowa RENAME TO bony;
+          CREATE INDEX IF NOT EXISTS idx_bony_uzytkownik_wersja ON bony(uzytkownik_id, wersja);
+          CREATE INDEX IF NOT EXISTS idx_bony_zrodlo ON bony(zrodlo_id);
+          CREATE INDEX IF NOT EXISTS idx_bony_wersja ON bony(wersja);
+          PRAGMA user_version = 4;
+        `);
+      });
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
   }
 }
 

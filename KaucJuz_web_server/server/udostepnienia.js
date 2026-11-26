@@ -38,7 +38,7 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     SELECT b.id, b.siec, b.kwota_gr, b.termin, b.uzyty
     FROM udostepnienia_bony ub JOIN bony b ON b.id = ub.bon_id
     WHERE ub.udostepnienie_id = ? AND b.usuniety = 0
-    ORDER BY b.termin ASC, b.utworzono ASC
+    ORDER BY b.termin IS NULL, b.termin ASC, b.utworzono ASC
   `);
 
   // { id, imie } albo null, gdy konta już nie ma
@@ -75,7 +75,7 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     JOIN bony b ON b.id = ub.bon_id
     LEFT JOIN sieci s ON s.id = b.siec
     WHERE ub.udostepnienie_id = ? AND b.usuniety = 0
-    ORDER BY b.termin ASC, b.utworzono ASC
+    ORDER BY b.termin IS NULL, b.termin ASC, b.utworzono ASC
   `);
   const qPubBonWUdostepnieniu = db.prepare(`
     SELECT b.id, b.uzytkownik_id, b.uzyty, b.uzyty_kiedy, b.usuniety, b.zrodlo_id
@@ -222,9 +222,9 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
       qWstawKopie.run(
         d.id,
         u.id,
-        orig.siec,
-        orig.kwota_gr,
-        orig.termin,
+        orig.siec ?? null,
+        orig.kwota_gr ?? null,
+        orig.termin ?? null,
         orig.data_wydania ?? null,
         orig.kod_szyfr,
         orig.typ_kodu_szyfr,
@@ -288,9 +288,9 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         od,
         bony: qBonyOdebrane.all(w.id).map((b) => ({
           id: b.id,
-          siec: b.siec,
-          kwotaGr: b.kwota_gr,
-          termin: b.termin,
+          siec: b.siec ?? null,
+          kwotaGr: b.kwota_gr ?? null,
+          termin: b.termin ?? null,
           uzyty: b.uzyty === 1,
         })),
         utworzono: w.utworzono,
@@ -329,14 +329,16 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     const wiersze = qPubBony.all(ud.id);
     const bony = wiersze.map((b) => ({
       id: b.id,
-      siec: {
-        id: b.siec,
-        nazwa: b.siec_nazwa || b.siec,
-        litera: b.siec_litera || b.siec.slice(0, 1).toUpperCase(),
-        kolor: b.siec_kolor || '#587066',
-      },
-      kwotaGr: b.kwota_gr,
-      termin: b.termin,
+      siec: b.siec
+        ? {
+            id: b.siec,
+            nazwa: b.siec_nazwa || b.siec,
+            litera: b.siec_litera || b.siec.slice(0, 1).toUpperCase(),
+            kolor: b.siec_kolor || '#587066',
+          }
+        : null,
+      kwotaGr: b.kwota_gr ?? null,
+      termin: b.termin ?? null,
       kod: krypto.odszyfruj(b.kod_szyfr),
       typKodu: krypto.odszyfruj(b.typ_kodu_szyfr),
       adres: krypto.odszyfruj(b.adres_szyfr),

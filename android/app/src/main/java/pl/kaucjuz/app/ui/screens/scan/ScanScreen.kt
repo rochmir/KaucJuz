@@ -6,13 +6,19 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -25,6 +31,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,6 +53,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.NoPhotography
@@ -71,7 +79,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -83,6 +93,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -95,6 +107,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.domain.model.CodeKind
+import pl.kaucjuz.app.domain.model.stripSymbologyPrefix
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucJuzLoader
 import pl.kaucjuz.app.ui.components.KaucTopBar
@@ -103,7 +116,14 @@ import pl.kaucjuz.app.ui.theme.KaucGradient
 import pl.kaucjuz.app.ui.theme.KaucShapes
 import pl.kaucjuz.app.ui.theme.KaucTheme
 import pl.kaucjuz.app.ui.theme.kaucShadow
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
+
+// shortcut: próg dobrany na oko, skalibrować na kilku telefonach
+private const val SHARPNESS_THRESHOLD = 180.0
+private const val MIN_CONTRAST_VARIANCE = 80.0
+private const val CONSECUTIVE_FRAMES_REQUIRED = 3
 
 @Composable
 fun ScanScreen(
@@ -151,14 +171,29 @@ fun ScanScreen(
     var isTorchOn by remember { mutableStateOf(false) }
     var hasFlashUnit by remember { mutableStateOf(false) }
     var isAnalyzing by remember { mutableStateOf(false) }
+    var frozenBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var autoCaptureTriggered by remember { mutableStateOf(false) }
+    val consecutiveSharpFrames = remember { AtomicInteger(0) }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
 
     var cameraInstance by remember { mutableStateOf<Camera?>(null) }
     var cameraProviderInstance by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var imageCaptureInstance by remember { mutableStateOf<ImageCapture?>(null) }
     var previewViewInstance by remember { mutableStateOf<PreviewView?>(null) }
 
+    // Po jednym auto-zdjęciu nie powtarzamy, dopóki użytkownik nie wróci do skanowania (ON_RESUME)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        autoCaptureTriggered = false
+        isAnalyzing = false
+        frozenBitmap = null
+        consecutiveSharpFrames.set(0)
+    }
+
     DisposableEffect(Unit) {
         onDispose {
+            try {
+                analysisExecutor.shutdown()
+            } catch (_: Exception) {}
             try {
                 if (isTorchOn) {
                     cameraInstance?.cameraControl?.enableTorch(false)
@@ -170,25 +205,140 @@ fun ScanScreen(
         }
     }
 
-    if (isAnalyzing) {
-        Scaffold(
-            topBar = {
-                KaucTopBar(
-                    title = stringResource(R.string.scan_title),
-                    onBack = onBack,
-                )
-            },
-            containerColor = c.tlo,
-            modifier = modifier.fillMaxSize(),
-        ) { paddingValues ->
-            KaucJuzLoader(
-                message = stringResource(R.string.scan_reading_voucher),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
+    // Wykonywanie zdjęcia (ręczna migawka oraz auto-capture po stop-klatce 200 ms tą samą ścieżką)
+    fun triggerCapture(isAuto: Boolean = false) {
+        val imageCapture = imageCaptureInstance ?: return
+        if (isAnalyzing) return
+
+        if (!isAuto) {
+            appHaptics.confirm()
+        }
+
+        isAnalyzing = true
+        // Stop-klatka: zamroź podgląd – pokaż bitmapę z PreviewView.bitmap nad podglądem
+        frozenBitmap = previewViewInstance?.bitmap
+
+        coroutineScope.launch {
+            if (isAuto) {
+                delay(200) // 200 ms stop-klatki przed wyzwoleniem migawki
+            }
+
+            val startMs = System.currentTimeMillis()
+            val executor = ContextCompat.getMainExecutor(context)
+
+            imageCapture.takePicture(
+                executor,
+                object : ImageCapture.OnImageCapturedCallback() {
+                    override fun onCaptureSuccess(imageProxy: ImageProxy) {
+                        var bitmap: Bitmap? = null
+                        var rotation = 0
+                        try {
+                            bitmap = imageProxy.toBitmap()
+                            rotation = imageProxy.imageInfo.rotationDegrees
+                        } catch (_: Throwable) {
+                            bitmap = null
+                        } finally {
+                            imageProxy.close()
+                        }
+                        val frame = bitmap
+                        coroutineScope.launch(Dispatchers.Default) {
+                            var scanResult: Pair<String, String>? = null
+                            try {
+                                if (frame != null) {
+                                    val inputImage = InputImage.fromBitmap(frame, rotation)
+                                    scanResult = scanBarcodes(inputImage)
+                                    if (scanResult != null) {
+                                        viewModel.onScanSuccess(frame, rotation)
+                                    }
+                                }
+                            } catch (_: Exception) {
+                                scanResult = null
+                            }
+
+                            val elapsed = System.currentTimeMillis() - startMs
+                            val remaining = 900L - elapsed
+                            if (remaining > 0) {
+                                delay(remaining)
+                            }
+
+                            withContext(Dispatchers.Main) {
+                                isAnalyzing = false
+                                if (scanResult != null) {
+                                    onScanned(scanResult.first, scanResult.second, true)
+                                } else {
+                                    onScanned(null, null, false)
+                                }
+                            }
+                        }
+                    }
+
+                    override fun onError(exception: ImageCaptureException) {
+                        coroutineScope.launch {
+                            val elapsed = System.currentTimeMillis() - startMs
+                            val remaining = 900L - elapsed
+                            if (remaining > 0) delay(remaining)
+                            withContext(Dispatchers.Main) {
+                                isAnalyzing = false
+                                onScanned(null, null, false)
+                            }
+                        }
+                    }
+                },
             )
         }
-        return
+    }
+
+    // Wybór zdjęcia bonu z galerii
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri: Uri? ->
+        if (uri != null && !isAnalyzing) {
+            isAnalyzing = true
+            appHaptics.confirm()
+
+            coroutineScope.launch {
+                val startMs = System.currentTimeMillis()
+                var scanResult: Pair<String, String>? = null
+                var galleryBitmap: Bitmap? = null
+
+                try {
+                    galleryBitmap = withContext(Dispatchers.IO) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            val source = ImageDecoder.createSource(context.contentResolver, uri)
+                            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                                decoder.isMutableRequired = true
+                            }
+                        } else {
+                            @Suppress("DEPRECATION")
+                            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+                        }
+                    }
+                    frozenBitmap = galleryBitmap
+
+                    val inputImage = InputImage.fromFilePath(context, uri)
+                    scanResult = scanBarcodes(inputImage)
+                    if (scanResult != null && galleryBitmap != null) {
+                        viewModel.onScanSuccess(galleryBitmap, 0)
+                    }
+                } catch (_: Exception) {
+                    scanResult = null
+                }
+
+                val elapsed = System.currentTimeMillis() - startMs
+                val remaining = 900L - elapsed
+                if (remaining > 0) delay(remaining)
+
+                withContext(Dispatchers.Main) {
+                    isAnalyzing = false
+                    if (scanResult != null) {
+                        onScanned(scanResult.first, scanResult.second, true)
+                    } else {
+                        onScanned(null, null, false)
+                    }
+                }
+            }
+        }
     }
 
     Scaffold(
@@ -370,6 +520,100 @@ fun ScanScreen(
                                     .build()
                                 imageCaptureInstance = imageCapture
 
+                                val imageAnalysis = ImageAnalysis.Builder()
+                                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                                    .setTargetResolution(android.util.Size(640, 480))
+                                    .build()
+
+                                imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
+                                    try {
+                                        if (isAnalyzing || autoCaptureTriggered) {
+                                            return@setAnalyzer
+                                        }
+
+                                        val planes = imageProxy.planes
+                                        if (planes.isEmpty()) return@setAnalyzer
+
+                                        val yPlane = planes[0]
+                                        val buffer = yPlane.buffer
+                                        val rowStride = yPlane.rowStride
+                                        val pixelStride = yPlane.pixelStride
+                                        val width = imageProxy.width
+                                        val height = imageProxy.height
+
+                                        // Centralny obszar kadru (środkowe 50% kadru)
+                                        val startX = width / 4
+                                        val endX = (width * 3) / 4
+                                        val startY = height / 4
+                                        val endY = (height * 3) / 4
+                                        val step = 3 // próbkowanie co 3 piksele (z zakresu 2–4)
+
+                                        var sumL = 0.0
+                                        var sumLSq = 0.0
+                                        var sumY = 0.0
+                                        var sumYSq = 0.0
+                                        var count = 0
+                                        val limit = buffer.limit()
+
+                                        for (y in (startY + step) until (endY - step) step step) {
+                                            val rowOffset = y * rowStride
+                                            val prevRowOffset = (y - step) * rowStride
+                                            val nextRowOffset = (y + step) * rowStride
+                                            for (x in (startX + step) until (endX - step) step step) {
+                                                val centerIdx = rowOffset + x * pixelStride
+                                                val leftIdx = rowOffset + (x - step) * pixelStride
+                                                val rightIdx = rowOffset + (x + step) * pixelStride
+                                                val topIdx = prevRowOffset + x * pixelStride
+                                                val bottomIdx = nextRowOffset + x * pixelStride
+
+                                                if (centerIdx < limit && leftIdx < limit && rightIdx < limit && topIdx < limit && bottomIdx < limit) {
+                                                    val center = buffer.get(centerIdx).toInt() and 0xFF
+                                                    val left = buffer.get(leftIdx).toInt() and 0xFF
+                                                    val right = buffer.get(rightIdx).toInt() and 0xFF
+                                                    val top = buffer.get(topIdx).toInt() and 0xFF
+                                                    val bottom = buffer.get(bottomIdx).toInt() and 0xFF
+
+                                                    val laplacian = (left + right + top + bottom - 4 * center).toDouble()
+                                                    sumL += laplacian
+                                                    sumLSq += laplacian * laplacian
+
+                                                    sumY += center
+                                                    sumYSq += (center * center).toDouble()
+                                                    count++
+                                                }
+                                            }
+                                        }
+
+                                        if (count > 0) {
+                                            val meanL = sumL / count
+                                            val varL = (sumLSq / count) - (meanL * meanL)
+
+                                            val meanY = sumY / count
+                                            val varY = (sumYSq / count) - (meanY * meanY)
+
+                                            val isSharp = varL >= SHARPNESS_THRESHOLD
+                                            val hasContrast = varY >= MIN_CONTRAST_VARIANCE
+
+                                            if (isSharp && hasContrast) {
+                                                val consecutive = consecutiveSharpFrames.incrementAndGet()
+                                                if (consecutive >= CONSECUTIVE_FRAMES_REQUIRED) {
+                                                    autoCaptureTriggered = true
+                                                    coroutineScope.launch(Dispatchers.Main) {
+                                                        if (!isAnalyzing) {
+                                                            triggerCapture(isAuto = true)
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                consecutiveSharpFrames.set(0)
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                    } finally {
+                                        imageProxy.close()
+                                    }
+                                }
+
                                 val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
                                 try {
@@ -379,6 +623,7 @@ fun ScanScreen(
                                         cameraSelector,
                                         preview,
                                         imageCapture,
+                                        imageAnalysis,
                                     )
                                     cameraInstance = camera
                                     hasFlashUnit = camera.cameraInfo.hasFlashUnit()
@@ -401,35 +646,94 @@ fun ScanScreen(
                         },
                 )
 
-                // Animowana linia skanowania .d-linia
+                // Zamrożona klatka nad podglądem (stop-klatka 200 ms lub klatka analizowana)
+                if (frozenBitmap != null) {
+                    Image(
+                        bitmap = frozenBitmap!!.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+
+                // Animowana linia skanowania / poświata (glow) w obrębie ramki
                 val density = LocalDensity.current
                 val lineOffsetY = with(density) { (frameHeight * lineFraction) }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .offset(y = lineOffsetY)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    c.zielen,
-                                    c.turkus,
-                                    c.zielen,
-                                    Color.Transparent,
+                if (isAnalyzing) {
+                    // Poświata (glow) podczas analizy w obrębie ramki
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp)
+                            .offset(y = lineOffsetY - 20.dp)
+                            .height(44.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        c.zielen.copy(alpha = 0.35f),
+                                        c.turkus.copy(alpha = 0.5f),
+                                        c.zielen.copy(alpha = 0.35f),
+                                        Color.Transparent,
+                                    ),
                                 ),
                             ),
-                        )
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = RoundedCornerShape(3.dp),
-                            ambientColor = c.zielen,
-                            spotColor = c.zielen,
-                        ),
-                )
+                    )
+                    // Wyraźna linia skanu podczas analizy
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .offset(y = lineOffsetY)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        c.zielen,
+                                        Color.White,
+                                        c.turkus,
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            )
+                            .shadow(
+                                elevation = 12.dp,
+                                shape = RoundedCornerShape(3.dp),
+                                ambientColor = c.zielen,
+                                spotColor = c.turkus,
+                            ),
+                    )
+                } else {
+                    // Standardowa linia podglądu .d-linia
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .offset(y = lineOffsetY)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        c.zielen,
+                                        c.turkus,
+                                        c.zielen,
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            )
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = RoundedCornerShape(3.dp),
+                                ambientColor = c.zielen,
+                                spotColor = c.zielen,
+                            ),
+                    )
+                }
 
                 // Rogi ramki celownika
                 val cornerColor = c.zielen
@@ -448,8 +752,29 @@ fun ScanScreen(
                     corner(w, h, -1f, -1f)
                 }
 
-                // Przycisk latarki (jeśli urządzenie ma diodę) - górny środek
-                if (hasFlashUnit) {
+                // Animacja „odczytuje bon” nałożona na zamrożoną klatkę bonu: cień tylko pod loaderem
+                // (jasny tekst musi być czytelny), reszta zdjęcia bonu zostaje widoczna.
+                if (isAnalyzing) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.08f)),
+                                ),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        KaucJuzLoader(
+                            modifier = Modifier.fillMaxSize(),
+                            message = stringResource(R.string.scan_reading_voucher),
+                            containerColor = Color.Transparent,
+                        )
+                    }
+                }
+
+                // Przycisk latarki (jeśli urządzenie ma diodę i nie trwa analiza) - górny środek
+                if (hasFlashUnit && !isAnalyzing) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -491,95 +816,67 @@ fun ScanScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Duży okrągły przycisk migawki z gradientem KaucGradient
-            val shutterSize = 72.dp
+            // Rząd migawki: migawka na środku, galeria po prawej
             Box(
                 modifier = Modifier
-                    .size(shutterSize)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        ambientColor = c.turkus,
-                        spotColor = c.turkus,
-                    )
-                    .clip(CircleShape)
-                    .background(KaucGradient)
-                    .clickable(role = Role.Button) {
-                        val imageCapture = imageCaptureInstance ?: return@clickable
-                        if (isAnalyzing) return@clickable
-                        isAnalyzing = true
-                        appHaptics.confirm()
-
-                        val startMs = System.currentTimeMillis()
-                        val executor = ContextCompat.getMainExecutor(context)
-
-                        imageCapture.takePicture(
-                            executor,
-                            object : ImageCapture.OnImageCapturedCallback() {
-                                override fun onCaptureSuccess(imageProxy: ImageProxy) {
-                                    var bitmap: android.graphics.Bitmap? = null
-                                    var rotation = 0
-                                    try {
-                                        bitmap = imageProxy.toBitmap()
-                                        rotation = imageProxy.imageInfo.rotationDegrees
-                                    } catch (_: Throwable) {
-                                        bitmap = null
-                                    } finally {
-                                        imageProxy.close()
-                                    }
-                                    val frame = bitmap
-                                    coroutineScope.launch(Dispatchers.Default) {
-                                        var scanResult: Pair<String, String>? = null
-                                        try {
-                                            if (frame != null) {
-                                                val inputImage = InputImage.fromBitmap(frame, rotation)
-                                                scanResult = scanBarcodes(inputImage)
-                                                if (scanResult != null) {
-                                                    viewModel.onScanSuccess(frame, rotation)
-                                                }
-                                            }
-                                        } catch (_: Exception) {
-                                            scanResult = null
-                                        }
-
-                                        val elapsed = System.currentTimeMillis() - startMs
-                                        val remaining = 900L - elapsed
-                                        if (remaining > 0) {
-                                            delay(remaining)
-                                        }
-
-                                        withContext(Dispatchers.Main) {
-                                            isAnalyzing = false
-                                            if (scanResult != null) {
-                                                onScanned(scanResult.first, scanResult.second, true)
-                                            } else {
-                                                onScanned(null, null, false)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                override fun onError(exception: ImageCaptureException) {
-                                    coroutineScope.launch {
-                                        val elapsed = System.currentTimeMillis() - startMs
-                                        val remaining = 900L - elapsed
-                                        if (remaining > 0) delay(remaining)
-                                        isAnalyzing = false
-                                        onScanned(null, null, false)
-                                    }
-                                }
-                            },
-                        )
-                    },
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PhotoCamera,
-                    contentDescription = stringResource(R.string.scan_shutter_label),
-                    tint = c.ink,
-                    modifier = Modifier.size(34.dp),
-                )
+                // Duży okrągły przycisk migawki z gradientem KaucGradient
+                val shutterSize = 72.dp
+                Box(
+                    modifier = Modifier
+                        .size(shutterSize)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = CircleShape,
+                            clip = false,
+                            ambientColor = c.turkus,
+                            spotColor = c.turkus,
+                        )
+                        .clip(CircleShape)
+                        .background(KaucGradient)
+                        .clickable(
+                            role = Role.Button,
+                            enabled = !isAnalyzing,
+                            onClick = { triggerCapture(isAuto = false) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoCamera,
+                        contentDescription = stringResource(R.string.scan_shutter_label),
+                        tint = c.ink,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+
+                // Bon ze zdjęcia z galerii (ikona w prawym rogu rzędu z migawką)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(c.pow)
+                        .clickable(
+                            role = Role.Button,
+                            enabled = !isAnalyzing,
+                            onClick = {
+                                galleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PhotoLibrary,
+                        contentDescription = "Wybierz bon z galerii",
+                        tint = c.pom,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(6.dp))
@@ -625,8 +922,9 @@ private suspend fun scanBarcodes(inputImage: InputImage): Pair<String, String>? 
             .addOnSuccessListener { barcodes ->
                 val match = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }
                 if (match != null && match.rawValue != null) {
+                    val rawCleaned = stripSymbologyPrefix(match.rawValue!!)
                     val formatContract = mapBarcodeFormat(match.format)
-                    continuation.resume(Pair(match.rawValue!!, formatContract))
+                    continuation.resume(Pair(rawCleaned, formatContract))
                 } else {
                     continuation.resume(null)
                 }

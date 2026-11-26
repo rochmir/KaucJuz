@@ -2,7 +2,9 @@ package pl.kaucjuz.app.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,15 +12,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -118,20 +123,53 @@ fun KaucBottomBar(
                     .clip(KaucShapes.BottomBar)
                     .background(c.pow),
             ) {
-                Row(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(BarHeight)
-                        .selectableGroup()
                         .padding(horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NavItem(BottomTab.WALLET, selected, onTabSelected)
-                    NavItem(BottomTab.STATS, selected, onTabSelected)
-                    Spacer(Modifier.size(width = FabSize + 4.dp, height = 1.dp))
-                    NavItem(BottomTab.SHARED, selected, onTabSelected)
-                    NavItem(BottomTab.SETTINGS, selected, onTabSelected)
+                    val fabSpacerWidth = FabSize + 4.dp
+                    val itemWidth = (maxWidth - fabSpacerWidth) / 4
+
+                    val targetPillX = when (selected) {
+                        BottomTab.WALLET -> itemWidth * 0.5f - 28.dp
+                        BottomTab.STATS -> itemWidth * 1.5f - 28.dp
+                        BottomTab.SHARED -> itemWidth * 2.5f + fabSpacerWidth - 28.dp
+                        BottomTab.SETTINGS -> itemWidth * 3.5f + fabSpacerWidth - 28.dp
+                    }
+
+                    val animatedPillX by animateDpAsState(
+                        targetValue = targetPillX,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        label = "bottomBarPillX",
+                    )
+
+                    // Jedna pigułka rysowana pod rzędem ikon, płynnie przesuwająca się ze spring
+                    Box(
+                        modifier = Modifier
+                            .offset(x = animatedPillX, y = 8.dp)
+                            .size(width = 56.dp, height = 30.dp)
+                            .clip(CircleShape)
+                            .background(c.mieta),
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .selectableGroup(),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NavItem(BottomTab.WALLET, selected, onTabSelected)
+                        NavItem(BottomTab.STATS, selected, onTabSelected)
+                        Spacer(Modifier.size(width = fabSpacerWidth, height = 1.dp))
+                        NavItem(BottomTab.SHARED, selected, onTabSelected)
+                        NavItem(BottomTab.SETTINGS, selected, onTabSelected)
+                    }
                 }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -173,9 +211,6 @@ private fun RowScope.NavItem(
     val c = KaucTheme.colors
     val on = tab == selected
     val color by animateColorAsState(if (on) c.zielenTekst else c.pom, tween(200), label = "navColor")
-    val pillColor by animateColorAsState(if (on) c.mieta else Color.Transparent, tween(200), label = "navPill")
-    val pillScale by animateFloatAsState(if (on) 1f else 0.4f, tween(220), label = "navPillScale")
-    val pillAlpha by animateFloatAsState(if (on) 1f else 0f, tween(200), label = "navPillAlpha")
     Column(
         modifier = Modifier
             .weight(1f)
@@ -194,17 +229,6 @@ private fun RowScope.NavItem(
             modifier = Modifier.size(width = 56.dp, height = 30.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        scaleX = pillScale
-                        scaleY = pillScale
-                        alpha = pillAlpha
-                    }
-                    .clip(CircleShape)
-                    .background(pillColor),
-            )
             Icon(
                 imageVector = if (on) tab.iconSelected else tab.icon,
                 contentDescription = null,

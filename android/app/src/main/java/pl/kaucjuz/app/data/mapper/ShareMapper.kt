@@ -36,3 +36,25 @@ fun ShareDto.toDomain(): Share? {
     revoked = uniewazniono
     )
 }
+
+fun pl.kaucjuz.app.data.remote.dto.PublicVoucherDto.toDomain(): pl.kaucjuz.app.domain.model.SharedLinkVoucher =
+    pl.kaucjuz.app.domain.model.SharedLinkVoucher(
+        id = id,
+        networkId = siec?.id,
+        networkName = siec?.nazwa?.ifBlank { "Brak" } ?: "Brak",
+        networkLetter = siec?.litera?.ifBlank { "?" } ?: "?",
+        networkColor = siec?.kolor.orEmpty(),
+        amountGr = kwotaGr,
+        expiry = termin,
+        code = kod,
+        codeKind = pl.kaucjuz.app.domain.model.CodeKind.fromApi(typKodu),
+        address = adres,
+        used = uzyty,
+        usedAt = uzytyKiedy
+    )
+
+fun pl.kaucjuz.app.data.remote.dto.PublicShareResponseDto.toDomain(): pl.kaucjuz.app.domain.model.SharePreview =
+    pl.kaucjuz.app.domain.model.SharePreview(
+        expiresAt = wygasa,
+        vouchers = bony.map { it.toDomain() }
+    )

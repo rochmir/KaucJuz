@@ -1,0 +1,255 @@
+/* KaucJuż – komponenty (spec-apka.md, sekcja 2). Wymiary dp -> px 1:1.
+   Tylko flex/grid i pozycje absolutne. Bez transform/filter/backdrop-filter. */
+*, *::before, *::after { box-sizing: border-box; }
+.kj { font-family: "Lato", sans-serif; color: var(--tusz); margin: 0; }
+.kj, .kj * { font-family: "Lato", sans-serif; }
+.ikona { display: block; flex: none; width: 24px; height: 24px; fill: currentColor; }
+.ikona--14 { width: 14px; height: 14px; }
+.ikona--16 { width: 16px; height: 16px; }
+.ikona--20 { width: 20px; height: 20px; }
+.ikona--22 { width: 22px; height: 22px; }
+.ikona--28 { width: 28px; height: 28px; }
+.ikona--11 { width: 11px; height: 11px; }
+.ikona--13 { width: 13px; height: 13px; }
+.tekst-jedna-linia { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2.1 CircleIconButton */
+.przycisk-okragly { width: 42px; height: 42px; border-radius: 50%; background: var(--pow); color: var(--tusz);
+  box-shadow: var(--cien-przycisk-okragly); display: flex; align-items: center; justify-content: center; flex: none; }
+.przycisk-okragly--36 { width: 36px; height: 36px; }
+.przycisk-okragly--32 { width: 32px; height: 32px; }
+
+/* 2.2 GradientButton */
+.przycisk { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px;
+  padding: 15px 16px; border-radius: 16px; font-weight: 700; font-size: 15px; line-height: 20px; }
+.przycisk--primary { background: var(--grad); color: var(--ink); box-shadow: var(--cien-primary); }
+.przycisk--soft { background: var(--mieta); color: var(--zielen-tekst); }
+.przycisk--ghost { background: var(--pow); color: var(--tusz); box-shadow: var(--cien-karta); }
+.przycisk--wylaczony { background: var(--linia); color: var(--pom); box-shadow: none; }
+.przycisk--auto { width: auto; }
+.spinner { display: block; flex: none; width: 20px; height: 20px; }
+.spinner--28 { width: 28px; height: 28px; }
+.spinner circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+
+/* 2.3 KaucCard */
+.karta { background: var(--pow); border-radius: 20px; box-shadow: var(--cien-karta); padding: 16px;
+  display: flex; flex-direction: column; }
+
+/* 2.4 KaucTextField */
+.pole { background: var(--pow); border-radius: 18px; box-shadow: var(--cien-karta); padding: 10px 16px 12px;
+  display: flex; flex-direction: column; width: 100%; border: 0 solid transparent; }
+.pole__wiersz { display: flex; align-items: center; gap: 8px; }
+.pole__etykieta { font-weight: 700; font-size: 12px; line-height: 16px; color: var(--pom); }
+.pole__wartosc { flex: 1; min-width: 0; font-weight: 700; font-size: 20px; line-height: 26px; color: var(--tusz); padding: 2px 0; }
+.pole__placeholder { color: var(--pom); opacity: 0.6; }
+.pole__koniec { display: flex; align-items: center; gap: 8px; flex: none; color: var(--pom); }
+.pole__kursor { width: 2px; height: 22px; background: var(--zielen); flex: none; }
+.pole__blad { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--koral-tekst); margin-top: 4px; }
+.pole__opis { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--pom); padding: 0 4px; }
+.pole--fokus { border: 3px solid var(--zielen); padding: 7px 13px 9px; }
+.pole--blad { border: 2px solid var(--koral); padding: 8px 14px 10px; }
+.pole--blad .pole__etykieta { color: var(--koral-tekst); }
+.pole--uwaga { background: var(--slonce-tlo); box-shadow: none; }
+.pole--uwaga .pole__etykieta { color: var(--slonce-tekst); }
+.pole--uwaga .pole__koniec { color: var(--slonce-tekst); }
+.pole--wylaczony { opacity: 1; }
+.pole__termin-minal { font-weight: 700; font-size: 12px; line-height: 16px; color: var(--slonce-tekst); margin-top: 4px; }
+
+/* 2.5 KaucTopBar */
+.pasek-gorny { position: relative; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; height: 64px; padding: 0 16px; background: transparent; }
+.pasek-gorny__tytul { position: absolute; left: 56px; right: 56px; top: 0; height: 64px; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 18px; line-height: 24px; color: var(--tusz); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pasek-gorny__akcje { display: flex; align-items: center; gap: 8px; }
+.pasek-gorny__pusty { width: 42px; height: 42px; }
+.pasek-portfel { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 54px; padding: 6px 20px; }
+.pasek-portfel__logo { height: 36px; width: auto; display: block; }
+
+/* 2.6 KaucBottomBar */
+.dolny { position: relative; width: 100%; height: 78px; padding-top: 14px; flex: none; }
+.dolny__cien { position: absolute; left: 0; right: 0; top: 2px; height: 12px; background: linear-gradient(180deg, rgba(var(--cien-rgb), 0) 0%, rgba(var(--cien-rgb), 0.06) 100%); }
+.dolny__pasek { position: relative; width: 100%; height: 64px; background: var(--pow); border-radius: 26px 26px 0 0;
+  display: flex; align-items: center; justify-content: space-around; padding: 0 6px; }
+.dolny__fab-miejsce { width: 60px; flex: none; }
+.dolny__fab { position: absolute; left: 152px; top: 0; width: 56px; height: 56px; border-radius: 50%; background: var(--grad);
+  border: 5px solid var(--tlo); box-shadow: var(--cien-fab); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.dolny__fab .ikona { width: 24px; height: 24px; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--pom); min-width: 56px; }
+.nav-item__pigulka { width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: transparent; }
+.nav-item__etykieta { font-weight: 400; font-size: 11px; line-height: 14px; white-space: nowrap; }
+.nav-item--aktywny { color: var(--zielen-tekst); }
+.nav-item--aktywny .nav-item__pigulka { background: var(--mieta); }
+.nav-item--aktywny .nav-item__etykieta { font-weight: 700; }
+
+/* 2.7 StatusBadge */
+.badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 7px; border-radius: 999px;
+  font-weight: 700; font-size: 12px; line-height: 16px; white-space: nowrap; flex: none; }
+.badge-status--aktywny { background: var(--mieta); color: var(--zielen-tekst); }
+.badge-status--konczy { background: var(--slonce-tlo); color: var(--slonce-tekst); }
+.badge-status--przeterminowany { background: var(--koral-tlo); color: var(--koral-tekst); }
+.badge-status--wykorzystany { background: var(--linia); color: var(--pom); }
+.badge-status--przyjete { background: var(--blekit-tlo); color: var(--blekit-tekst); }
+
+/* 2.8 NetworkAvatar */
+.awatar { width: 44px; height: 44px; border-radius: 50%; background: var(--awatar-domyslny); color: #FFFFFF; flex: none;
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; line-height: 1; }
+.awatar--28 { width: 28px; height: 28px; font-size: 11px; }
+.awatar--36 { width: 36px; height: 36px; font-size: 15px; }
+.awatar--40 { width: 40px; height: 40px; font-size: 16px; }
+.awatar--48 { width: 48px; height: 48px; font-size: 20px; }
+.awatar--biedronka { background: #E30613; }
+.awatar--lidl { background: #0050AA; }
+.awatar--kaufland { background: #E10915; }
+.awatar--zabka { background: #00843D; }
+.awatar--auchan { background: #D2232A; }
+.awatar--osoba { background: var(--zielen-tekst); }
+
+/* 2.9 KaucJuzLoader */
+.loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 0 24px;
+  width: 100%; height: 100%; background: var(--tlo); }
+.loader__logo { width: 198px; height: 93px; display: block; }
+.loader__komunikat { font-weight: 700; font-size: 14px; line-height: 20px; color: var(--pom); text-align: center; }
+
+/* 2.11 Toast */
+.toast { display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--tusz); color: var(--pow);
+  border-radius: 16px; padding: 12px 16px; font-weight: 700; font-size: 13px; line-height: 18px; text-align: center; }
+.toast--akcja { justify-content: space-between; text-align: left; }
+.toast__akcja { color: var(--zielen); font-weight: 700; font-size: 13px; line-height: 18px; flex: none; }
+
+/* 2.12 StatBar */
+.stat-bar { display: flex; flex-direction: column; gap: 8px; background: var(--pow); border-radius: 18px; box-shadow: var(--cien-karta); padding: 12px 16px; width: 100%; }
+.stat-bar__wiersz { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 16px; line-height: 24px; color: var(--tusz); }
+.progress-tor { position: relative; width: 100%; height: 10px; border-radius: 10px; background: var(--linia); overflow: hidden; display: flex; }
+.progress-wypelnienie { height: 100%; border-radius: 10px; background: var(--grad); }
+.progress-wypelnienie--blekit { background: var(--blekit); }
+.progress-wypelnienie--koral { background: var(--koral); }
+.progress-wypelnienie--slonce { background: var(--slonce); }
+.progress-wypelnienie--zielen { background: var(--zielen); }
+
+/* Pasek postępu aktualizacji */
+.progress-aktualizacja { width: 100%; height: 8px; border-radius: 999px; background: var(--linia); overflow: hidden; display: flex; }
+.progress-aktualizacja__wypelnienie { height: 100%; border-radius: 999px; background: var(--zielen); }
+
+/* 2.13 Pigułki, przełączniki, chipy, odznaki */
+.filtr-pigulka { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; background: var(--pow); color: var(--tusz);
+  box-shadow: var(--cien-karta); font-weight: 700; font-size: 13px; line-height: 18px; white-space: nowrap; }
+.filtr-pigulka--zaznaczona { background: var(--tusz); color: var(--pow); box-shadow: none; }
+.filtry { display: flex; gap: 8px; padding: 4px 0; }
+
+.toggle2 { display: flex; width: 100%; padding: 4px; border-radius: 999px; background: var(--tlo); }
+.toggle2__segment { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 0; border-radius: 999px;
+  font-weight: 700; font-size: 13px; line-height: 18px; color: var(--pom); background: transparent; }
+.toggle2__segment--zaznaczony { background: var(--pow); color: var(--tusz); box-shadow: var(--cien-karta); }
+
+/* Przełącznik Material 3 (Switch) */
+.switch { position: relative; width: 52px; height: 32px; border-radius: 999px; background: var(--linia); border: 2px solid var(--pom); flex: none; }
+.switch__galka { position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--pom); }
+.switch--on { background: var(--zielen); border-color: var(--zielen); }
+.switch--on .switch__galka { top: 2px; left: 22px; width: 24px; height: 24px; background: var(--ink); }
+
+.family-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--mieta);
+  color: var(--zielen-tekst); font-weight: 700; font-size: 10px; line-height: 14px; flex: none; }
+.badge-rola { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; line-height: 14px; flex: none; }
+.badge-rola--admin { background: var(--mieta); color: var(--zielen-tekst); }
+.badge-rola--ty { background: var(--linia); color: var(--pom); }
+.odznaka-sprawdz { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--pow); color: var(--slonce-tekst);
+  font-weight: 700; font-size: 11px; line-height: 14px; flex: none; }
+.odznaka-liczba { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--koral-tekst); color: #FFFFFF;
+  font-weight: 700; font-size: 12px; line-height: 16px; flex: none; }
+.separator { width: 100%; height: 1px; background: var(--linia); flex: none; }
+.wiersz-ikona { display: flex; align-items: center; gap: 12px; padding: 14px 16px; width: 100%; color: var(--tusz); font-weight: 700; font-size: 16px; line-height: 24px; }
+.wiersz-ikona--koral { color: var(--koral-tekst); }
+.wiersz-ikona__tekst { flex: 1; min-width: 0; }
+.wiersz-ikona__podtytul { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--pom); }
+
+/* Dialog */
+.dialog { display: flex; flex-direction: column; gap: 16px; width: 312px; padding: 24px; background: var(--pow); border-radius: 20px; }
+.dialog__tytul { font-weight: 700; font-size: 20px; line-height: 26px; color: var(--tusz); }
+.dialog__tytul--koral { color: var(--koral-tekst); }
+.dialog__tresc { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--pom); }
+.dialog__akcje { display: flex; justify-content: flex-end; gap: 8px; }
+.przycisk-tekstowy { display: flex; align-items: center; justify-content: center; padding: 10px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; line-height: 20px; color: var(--zielen-tekst); }
+.przycisk-tekstowy--koral { color: var(--koral-tekst); }
+.przycisk-tekstowy--anuluj { color: var(--pom); font-weight: 400; }
+
+/* Arkusz modalny */
+.arkusz { display: flex; flex-direction: column; width: 100%; padding: 16px 16px 24px; background: var(--pow); border-radius: 24px 24px 0 0; }
+.arkusz__uchwyt { align-self: center; width: 32px; height: 4px; border-radius: 999px; background: var(--linia); margin-bottom: 12px; }
+.arkusz__tytul-wiersz { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 12px; }
+.arkusz__tytul { font-weight: 900; font-size: 16px; line-height: 22px; color: var(--tusz); }
+.arkusz--siec { padding: 16px 18px 32px; }
+.wiersz-sieci { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; color: var(--tusz); font-weight: 400; font-size: 16px; line-height: 24px; }
+.wiersz-sieci--zaznaczony { background: var(--mieta); color: var(--zielen-tekst); font-weight: 700; }
+.wiersz-sieci__nazwa { flex: 1; }
+
+/* Banery formularza bonu */
+.baner { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; font-weight: 400; font-size: 13px; line-height: 18px; }
+.baner--sukces { background: var(--mieta); color: var(--tusz); }
+.baner--sukces b { color: var(--zielen-tekst); font-weight: 700; }
+.baner--uwaga { background: var(--slonce-tlo); color: var(--slonce-tekst); font-weight: 700; }
+.baner--blad { background: var(--koral-tlo); color: var(--koral-tekst); font-weight: 700; font-size: 14px; line-height: 20px; justify-content: center; padding: 12px 16px; text-align: center; }
+
+/* Wiersz bonu (VoucherRow) */
+.wiersz-bonu { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px 12px 12px; background: var(--pow); border-radius: 20px; box-shadow: var(--cien-karta); }
+.wiersz-bonu--wyblakly { opacity: 0.62; }
+.wiersz-bonu--wyblakly .wiersz-bonu__kwota { text-decoration: line-through; }
+.wiersz-bonu__srodek { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wiersz-bonu__nazwa-wiersz { display: flex; align-items: center; gap: 6px; }
+.wiersz-bonu__nazwa { font-weight: 700; font-size: 16px; line-height: 22px; color: var(--tusz); white-space: nowrap; }
+.wiersz-bonu__termin { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--pom); }
+.wiersz-bonu__od { font-weight: 700; font-size: 12px; line-height: 16px; color: var(--pom); }
+.wiersz-bonu__prawa { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
+.wiersz-bonu__kwota { font-weight: 900; font-size: 20px; line-height: 24px; color: var(--tusz); white-space: nowrap; }
+
+/* Suwak bonu (VoucherSlider) */
+.suwak { position: relative; width: 100%; height: 56px; border-radius: 16px; background: var(--pow); box-shadow: var(--cien-karta); overflow: hidden; }
+.suwak__wypelnienie { position: absolute; left: 0; top: 0; height: 56px; background: var(--grad); }
+.suwak__tekst { position: absolute; left: 60px; right: 16px; top: 0; height: 56px; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 13px; line-height: 18px; color: var(--pom); text-align: center; }
+.suwak__galka { position: absolute; left: 4px; top: 4px; width: 48px; height: 48px; border-radius: 14px; background: var(--pow); color: var(--tusz);
+  display: flex; align-items: center; justify-content: center; box-shadow: var(--cien-karta); }
+.suwak--wypelniony .suwak__galka { left: auto; right: 4px; }
+
+/* Kafelki hero portfela */
+.hero { position: relative; overflow: hidden; background: var(--grad); border-radius: 24px; box-shadow: var(--cien-hero);
+  padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 0; color: var(--ink); width: 100%; }
+.hero__znak { position: absolute; right: -26px; top: -18px; width: 170px; height: 170px; opacity: 0.13; }
+.hero__znak--logowanie { width: 130px; height: 130px; right: -24px; top: 20px; }
+.hero__etykieta { position: relative; font-weight: 700; font-size: 13px; line-height: 18px; color: var(--ink); }
+.hero__kwota-wiersz { position: relative; display: flex; align-items: flex-end; gap: 4px; margin-bottom: 12px; color: var(--ink); }
+.hero__kafle { position: relative; display: flex; gap: 8px; }
+.hero__kafel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; background: var(--kafel-hero); border-radius: 14px; padding: 7px 8px; color: var(--ink); }
+.hero__kafel-gora { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 11px; line-height: 14px; }
+.hero--logowanie { padding: 22px 20px; border-radius: 24px; gap: 6px; box-shadow: none; }
+.hero__tytul { position: relative; font-weight: 700; font-size: 18px; line-height: 24px; color: var(--ink); }
+.hero__podtytul { position: relative; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--ink); opacity: 0.85; }
+
+/* Kod bonu */
+.obszar-kodu { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #FFFFFF; border-radius: 14px; padding: 14px 8px; width: 100%; }
+.kod-kreskowy { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 92%; height: 92px; }
+.kod-kreskowy__pasek { background: #000000; height: 100%; flex: none; }
+.kod-qr { display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); width: 180px; height: 180px; background: #FFFFFF; }
+.kod-qr__kom { background: #000000; }
+.kod-qr__kom--b { background: #FFFFFF; }
+.wiersz-info { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; font-size: 14px; line-height: 20px; }
+.wiersz-info__etykieta { font-weight: 400; color: var(--pom); }
+.wiersz-info__wartosc { font-weight: 700; color: var(--tusz); }
+.karta--info { padding: 4px 18px; border-radius: 20px; gap: 0; }
+
+/* Plakietki informacyjne, linki */
+.link-tekst { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--pom); text-align: center; }
+.link-tekst b { font-weight: 700; color: var(--zielen-tekst); }
+.nota { font-weight: 400; font-size: 12px; line-height: 16px; color: var(--pom); text-align: center; padding: 0 12px; }
+.naglowek-sekcji { display: flex; align-items: flex-end; justify-content: space-between; padding: 2px 4px; }
+.pusty { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--pom); text-align: center; padding: 32px 16px; }
+.ramka-skanera { position: relative; width: 100%; height: 200px; border-radius: 24px; background: linear-gradient(180deg, var(--skaner-a) 0%, var(--skaner-b) 100%); overflow: hidden; }
+.linia-skanowania { position: absolute; left: 16px; right: 16px; top: 98px; height: 3px; border-radius: 3px; background: var(--zielen); box-shadow: var(--cien-linia-skan); }
+.migawka { width: 72px; height: 72px; border-radius: 50%; background: var(--grad); box-shadow: var(--cien-migawka); display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.latarka { width: 42px; height: 42px; border-radius: 50%; background: var(--latarka); display: flex; align-items: center; justify-content: center; color: #FFFFFF; }
+
+/* Logo w dwóch wariantach (jasny / ciemny motyw) */
+.logo-ciemne { display: none; }
+[data-theme="dark"] .logo-jasne { display: none; }
+[data-theme="dark"] .logo-ciemne { display: block; }
+.baner--sukces .ikona { color: var(--zielen-tekst); }
+.baner--uwaga .ikona { color: var(--slonce-tekst); }

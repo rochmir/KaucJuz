@@ -238,14 +238,14 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
 
     const qBony = db.prepare(`
       SELECT
-        COUNT(CASE WHEN uzyty = 0 AND termin > ? THEN 1 END) AS akt_liczba,
-        COALESCE(SUM(CASE WHEN uzyty = 0 AND termin > ? THEN kwota_gr END), 0) AS akt_suma,
-        COUNT(CASE WHEN uzyty = 0 AND termin >= ? AND termin <= ? THEN 1 END) AS kon_liczba,
-        COALESCE(SUM(CASE WHEN uzyty = 0 AND termin >= ? AND termin <= ? THEN kwota_gr END), 0) AS kon_suma,
+        COUNT(CASE WHEN uzyty = 0 AND (termin IS NULL OR termin > ?) THEN 1 END) AS akt_liczba,
+        COALESCE(SUM(CASE WHEN uzyty = 0 AND (termin IS NULL OR termin > ?) THEN kwota_gr END), 0) AS akt_suma,
+        COUNT(CASE WHEN uzyty = 0 AND termin IS NOT NULL AND termin >= ? AND termin <= ? THEN 1 END) AS kon_liczba,
+        COALESCE(SUM(CASE WHEN uzyty = 0 AND termin IS NOT NULL AND termin >= ? AND termin <= ? THEN kwota_gr END), 0) AS kon_suma,
         COUNT(CASE WHEN uzyty = 1 THEN 1 END) AS wyk_liczba,
         COALESCE(SUM(CASE WHEN uzyty = 1 THEN kwota_gr END), 0) AS wyk_suma,
-        COUNT(CASE WHEN uzyty = 0 AND termin < ? THEN 1 END) AS prz_liczba,
-        COALESCE(SUM(CASE WHEN uzyty = 0 AND termin < ? THEN kwota_gr END), 0) AS prz_suma
+        COUNT(CASE WHEN uzyty = 0 AND termin IS NOT NULL AND termin < ? THEN 1 END) AS prz_liczba,
+        COALESCE(SUM(CASE WHEN uzyty = 0 AND termin IS NOT NULL AND termin < ? THEN kwota_gr END), 0) AS prz_suma
       FROM bony
       WHERE usuniety = 0
     `).get(dzisPlus7, dzisPlus7, dzis, dzisPlus7, dzis, dzisPlus7, dzis, dzis);
@@ -259,17 +259,17 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
     const wgSieci = db.prepare(`
       SELECT
         b.siec AS id,
-        COALESCE(s.nazwa, b.siec) AS nazwa,
-        COALESCE(s.litera, UPPER(SUBSTR(b.siec, 1, 1))) AS litera,
-        COALESCE(s.kolor, '#007A47') AS kolor,
+        COALESCE(s.nazwa, b.siec, 'Brak') AS nazwa,
+        COALESCE(s.litera, UPPER(SUBSTR(b.siec, 1, 1)), '?') AS litera,
+        COALESCE(s.kolor, '#587066') AS kolor,
         COUNT(*) AS liczba,
         COALESCE(SUM(b.kwota_gr), 0) AS sumaGr
       FROM bony b
-      JOIN sieci s ON s.id = b.siec
+      LEFT JOIN sieci s ON s.id = b.siec
       WHERE b.usuniety = 0
       GROUP BY b.siec, s.nazwa, s.litera, s.kolor
       ORDER BY liczba DESC, sumaGr DESC
-    `).all().map((s) => ({ id: s.id, nazwa: s.nazwa, litera: s.litera, kolor: s.kolor, liczba: s.liczba, sumaGr: s.sumaGr }));
+    `).all().map((s) => ({ id: s.id ?? null, nazwa: s.nazwa, litera: s.litera, kolor: s.kolor, liczba: s.liczba, sumaGr: s.sumaGr }));
 
     const dni = [];
     const mapaDni = new Map();
@@ -392,7 +392,7 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
         u.zablokowany,
         u.ranga,
         (SELECT COUNT(*) FROM bony b WHERE b.uzytkownik_id = u.id AND b.usuniety = 0) AS bonow,
-        (SELECT COALESCE(SUM(b.kwota_gr), 0) FROM bony b WHERE b.uzytkownik_id = u.id AND b.usuniety = 0 AND b.uzyty = 0 AND b.termin >= ?) AS aktywnychGr,
+        (SELECT COALESCE(SUM(b.kwota_gr), 0) FROM bony b WHERE b.uzytkownik_id = u.id AND b.usuniety = 0 AND b.uzyty = 0 AND (b.termin IS NULL OR b.termin >= ?)) AS aktywnychGr,
         (SELECT COUNT(*) FROM udostepnienia ud WHERE ud.uzytkownik_id = u.id AND ud.uniewazniono = 0 AND ud.wygasa > ?) AS udostepnien
       FROM uzytkownicy u
       ${where}

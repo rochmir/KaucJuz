@@ -5,8 +5,8 @@ import pl.kaucjuz.app.BuildConfig
 
 /** Link otwarty spoza aplikacji, czekający na obsłużenie po zalogowaniu i uzupełnieniu profilu. */
 sealed interface PendingLink {
-    /** https://kaucjuz.pl/dodaj/<token>/<bonId> */
-    data class AddShared(val token: String, val bonId: String) : PendingLink
+    /** https://kaucjuz.pl/dodaj/<token>/<bonId> lub https://kaucjuz.pl/dodaj/<token> */
+    data class AddShared(val token: String, val bonId: String = "") : PendingLink
 
     /** https://kaucjuz.pl/g/<KOD> */
     data class JoinGroup(val code: String) : PendingLink
@@ -38,6 +38,8 @@ fun parseDeepLinkParts(scheme: String?, host: String?, segments: List<String>): 
     if (s != "https" && !(BuildConfig.DEBUG && s == "http")) return null
     if (!isAcceptedHost(host)) return null
     return when {
+        segments.size == 2 && segments[0] == "dodaj" && TOKEN_RE.matches(segments[1]) ->
+            PendingLink.AddShared(segments[1], "")
         segments.size == 3 && segments[0] == "dodaj" &&
             TOKEN_RE.matches(segments[1]) && BON_ID_RE.matches(segments[2]) ->
             PendingLink.AddShared(segments[1], segments[2])

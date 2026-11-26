@@ -63,3 +63,7 @@ __pycache__/
 
 # --- KaucJuż: strona WWW (lokalne dane serwera) ---
 KaucJuz_web_server/data/
+
+# --- graphify: w repo tylko graf i raport, bez cache i lokalnych plików pomocniczych ---
+graphify-out/cache/
+graphify-out/.graphify_*

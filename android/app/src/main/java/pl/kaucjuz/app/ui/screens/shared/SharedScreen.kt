@@ -107,7 +107,10 @@ fun SharedScreen(
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     CommunityTile(
                         icon = Icons.Rounded.Group,
                         title = stringResource(R.string.community_group_title),
@@ -127,7 +130,10 @@ fun SharedScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     CommunityTile(
                         icon = Icons.Rounded.People,
                         title = stringResource(R.string.friends_title),
@@ -148,6 +154,8 @@ fun SharedScreen(
     }
 }
 
+private val CommunityTileHeight = 156.dp
+
 @Composable
 private fun CommunityTile(
     icon: ImageVector,
@@ -158,7 +166,10 @@ private fun CommunityTile(
     badge: Int = 0,
 ) {
     val c = KaucTheme.colors
-    KaucCard(modifier = modifier, onClick = onClick) {
+    KaucCard(
+        modifier = modifier.height(CommunityTileHeight),
+        onClick = onClick,
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Box(
                 modifier = Modifier
@@ -188,6 +199,8 @@ private fun CommunityTile(
             color = c.tusz,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(2.dp))
         Text(

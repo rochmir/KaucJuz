@@ -348,7 +348,14 @@ private fun ReceivedShareBlock(
         style = MaterialTheme.typography.labelMedium,
     )
     share.vouchers.forEach { v ->
-        val n = networks[v.networkId]
+        val n = v.networkId?.let { networks[it] }
+        val netLetter = n?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?"
+        val netName = n?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
+        val expiryDisplay = if (!v.expiry.isNullOrBlank()) {
+            stringResource(R.string.voucher_valid_until_format, formatDisplayDate(v.expiry))
+        } else {
+            "bez terminu"
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -357,20 +364,20 @@ private fun ReceivedShareBlock(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NetworkAvatar(
-                letter = n?.letter ?: v.networkId.take(1),
+                letter = netLetter,
                 color = parseNetworkColor(n?.color),
                 size = 36.dp,
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = n?.name ?: v.networkId.replaceFirstChar { it.uppercase() },
+                    text = netName,
                     color = c.tusz,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(R.string.voucher_valid_until_format, formatDisplayDate(v.expiry)),
+                    text = expiryDisplay,
                     color = c.pom,
                     style = MaterialTheme.typography.labelMedium,
                 )

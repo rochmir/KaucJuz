@@ -52,11 +52,11 @@ class ArchiveViewModel @Inject constructor(
     ) { vouchers, networks, q ->
         val netById: Map<String, Network> = networks.associateBy { it.id }
         val all = vouchers.map { v ->
-            val n = netById[v.networkId]
+            val n = v.networkId?.let { netById[it] }
             ArchiveItemUi(
                 voucher = v,
-                networkName = n?.name ?: v.networkId.replaceFirstChar { it.uppercase() },
-                letter = n?.letter ?: v.networkId.take(1),
+                networkName = n?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak",
+                letter = n?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?",
                 colorHex = n?.color,
                 amount = Money.format(v.amountGr),
             )

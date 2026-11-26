@@ -1,0 +1,2126 @@
+{
+  ".github/workflows/kaucjuz-web.yml": {
+    "mtime": 1793737593.5669396,
+    "seen": 1795653658.178634,
+    "ast_hash": "5a793a176c8bb951cf910846f02a6a92",
+    "semantic_hash": ""
+  },
+  ".mcp.json": {
+    "mtime": 1795016231.004,
+    "seen": 1795653658.178634,
+    "ast_hash": "f1cfcfa28b9facfd3245425c047f14bf",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/docker-compose.local.yml": {
+    "mtime": 1794521451.2202075,
+    "seen": 1795653658.178634,
+    "ast_hash": "de70ac767d969bf565a3a5a2ab04c747",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/docker-compose.yml": {
+    "mtime": 1794521451.2056987,
+    "seen": 1795653658.178634,
+    "ast_hash": "45a2e0ea76a973c8a201ed8c0a9b5e10",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/lokalnie.ps1": {
+    "mtime": 1793925746.3562803,
+    "seen": 1795653658.178634,
+    "ast_hash": "4643af75413133d4af4849808bdd5528",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/lokalnie.sh": {
+    "mtime": 1793925746.3942778,
+    "seen": 1795653658.178634,
+    "ast_hash": "2dd85c7bc1c5da26c5b6f491d40a2aac",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-lista.js": {
+    "mtime": 1794521565.3212273,
+    "seen": 1795653658.178634,
+    "ast_hash": "cfb4cfb565dc3041d2b5110085e7d03e",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-proby.js": {
+    "mtime": 1794521760.834381,
+    "seen": 1795653658.178634,
+    "ast_hash": "0ba5da28da6a06801a4ce5bb154f876c",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-pulpit.js": {
+    "mtime": 1795651955.491599,
+    "seen": 1795653658.178634,
+    "ast_hash": "514387dbdce915963cfd775abd714897",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-rdzen.js": {
+    "mtime": 1795651955.4684982,
+    "seen": 1795653658.178634,
+    "ast_hash": "76628dc5087b0556db1930c2acd5ad35",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-regulamin.js": {
+    "mtime": 1794521905.337268,
+    "seen": 1795653658.178634,
+    "ast_hash": "e7c7f5ec353b3b793d070ad159450e84",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-sieci.js": {
+    "mtime": 1794521645.2333477,
+    "seen": 1795653658.178634,
+    "ast_hash": "f9a0a7f0cddc344f636952cb45bb68b0",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-testerzy.js": {
+    "mtime": 1794521874.2475522,
+    "seen": 1795653658.178634,
+    "ast_hash": "09527ecb8fecd82635e1ef8c4b59cd68",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-uzytkownicy.js": {
+    "mtime": 1794521639.0942652,
+    "seen": 1795653658.178634,
+    "ast_hash": "98f958f7361f1af31149fb9ca77570b3",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-wersje.js": {
+    "mtime": 1794522068.3741934,
+    "seen": 1795653658.178634,
+    "ast_hash": "4c807d7daeaf8c3286d74400d05b9a45",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin-zgloszenia.js": {
+    "mtime": 1794521796.6654217,
+    "seen": 1795653658.178634,
+    "ast_hash": "1697f6051aff4672c8405d6bc7b23319",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/admin.js": {
+    "mtime": 1794521911.0867589,
+    "seen": 1795653658.178634,
+    "ast_hash": "6d1ab4f52e463290d62a10ad7fcfaa00",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/demo.js": {
+    "mtime": 1793929420.0163524,
+    "seen": 1795653658.178634,
+    "ast_hash": "0fe7916a7b10eedd7348da1e84045b46",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/main.js": {
+    "mtime": 1795652056.3990078,
+    "seen": 1795653658.178634,
+    "ast_hash": "5c88bf9813aaed2506c560ccd8376ae0",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/md.js": {
+    "mtime": 1794522311.7729278,
+    "seen": 1795653658.178634,
+    "ast_hash": "ab6917e750f67205d1873320cf71abb1",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/otworz.js": {
+    "mtime": 1794521444.0485573,
+    "seen": 1795653658.178634,
+    "ast_hash": "91a09dd2a72ca70bdbfd8d72485e0e29",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/regulamin.js": {
+    "mtime": 1794521413.927158,
+    "seen": 1795653658.178634,
+    "ast_hash": "8c0def368971afa6afb2b4089865c111",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/start.js": {
+    "mtime": 1793925506.1438918,
+    "seen": 1795653658.178634,
+    "ast_hash": "ddb0a763a3cf94350ee20bd468487979",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/u.js": {
+    "mtime": 1795651946.8853042,
+    "seen": 1795653658.178634,
+    "ast_hash": "537e6958f347cb5f6acfd16040bb57d8",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/vendor/JsBarcode.all.min.js": {
+    "mtime": 1794345381.0447028,
+    "seen": 1795653658.178634,
+    "ast_hash": "31894bf2009ced75c4e59e709b01773b",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/js/vendor/qrcode.js": {
+    "mtime": 1794345380.5796254,
+    "seen": 1795653658.178634,
+    "ast_hash": "6e6189e2b177b3d014321edad68fd73c",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/admin.js": {
+    "mtime": 1795651927.7083466,
+    "seen": 1795653658.178634,
+    "ast_hash": "34b947b91fa0d59a4738da00a6ea7b47",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/admin_proby.js": {
+    "mtime": 1794521605.5554895,
+    "seen": 1795653658.178634,
+    "ast_hash": "073f2affb8563b4e4ecd43c717ad9af2",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/admin_wspolne.js": {
+    "mtime": 1794521411.223608,
+    "seen": 1795653658.178634,
+    "ast_hash": "f1db5282e6221a6b396365319944fc3e",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/admin_wydania.js": {
+    "mtime": 1794521483.6069992,
+    "seen": 1795653658.178634,
+    "ast_hash": "cc1e5c9c0290e1730279e10296a20390",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/admin_zip.js": {
+    "mtime": 1794521398.1670165,
+    "seen": 1795653658.178634,
+    "ast_hash": "5d3f57269acc2dc16f0cbe0e900f60f2",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/bony.js": {
+    "mtime": 1795651880.0837166,
+    "seen": 1795653658.178634,
+    "ast_hash": "b30676a510a32b45f3898eeb902e2bae",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/czlonkostwo.js": {
+    "mtime": 1795651911.4812443,
+    "seen": 1795653658.178634,
+    "ast_hash": "b871cdd97ff36982390daa97dbc7bdca",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/db.js": {
+    "mtime": 1795651845.042007,
+    "seen": 1795653658.178634,
+    "ast_hash": "a6dacad930c43595d37ee126e05b3806",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/grupy.js": {
+    "mtime": 1794400254.9657767,
+    "seen": 1795653658.178634,
+    "ast_hash": "de9e30c99746d748429a4fb2b52a25bd",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/konta.js": {
+    "mtime": 1795651980.881623,
+    "seen": 1795653658.178634,
+    "ast_hash": "eeefbf0afe108ea29a4868ffd4a8f419",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/krypto.js": {
+    "mtime": 1794345242.130597,
+    "seen": 1795653658.178634,
+    "ast_hash": "17a0581e558d0f73271c72198a9160a4",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/publiczne.js": {
+    "mtime": 1794522311.7729278,
+    "seen": 1795653658.178634,
+    "ast_hash": "db85e9f2414d9aa4ccf1f79e44f94cae",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/server.js": {
+    "mtime": 1794522315.1588604,
+    "seen": 1795653658.178634,
+    "ast_hash": "c441809822239cd856bbe58220a74175",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/sieci.js": {
+    "mtime": 1794345244.6662369,
+    "seen": 1795653658.178634,
+    "ast_hash": "0e42d3a631e2452a4c866852ddeefe79",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/udostepnienia.js": {
+    "mtime": 1795651911.6574879,
+    "seen": 1795653658.178634,
+    "ast_hash": "f3f9b8216593ceb02afd77c827c1c707",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/wspolne.js": {
+    "mtime": 1794400089.6791973,
+    "seen": 1795653658.178634,
+    "ast_hash": "d0bdf2ff3f99a2572ead62cb92747cb7",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/zgloszenia.js": {
+    "mtime": 1794521423.0066416,
+    "seen": 1795653658.178634,
+    "ast_hash": "5a29c9f792d002a3db1e2afc229ecf83",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/server/znajomi.js": {
+    "mtime": 1794521364.356915,
+    "seen": 1795653658.178634,
+    "ast_hash": "13122b03e9ca85cc6bcda11134a9b18d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/test/md.test.js": {
+    "mtime": 1794521390.5567503,
+    "seen": 1795653658.178634,
+    "ast_hash": "eaaef58b9e3491992aaf10c618271b33",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/test/smoke-0.3.js": {
+    "mtime": 1794521510.7208652,
+    "seen": 1795653658.178634,
+    "ast_hash": "b56d9bd90cf7bd650419f9e86f98bff7",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/test/smoke-0.4.js": {
+    "mtime": 1795652114.711808,
+    "seen": 1795653658.178634,
+    "ast_hash": "5a9d70d91ff2be04ad5f1c5c182521f5",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/test/smoke-admin.js": {
+    "mtime": 1794521710.75348,
+    "seen": 1795653658.178634,
+    "ast_hash": "c8099427e8c7698e92bd305618be2dc5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/animacja/KaucJuzLoader.kt": {
+    "mtime": 1793737708.5470052,
+    "seen": 1795653658.178634,
+    "ast_hash": "c0f68cd4b25b6a901ec811cba87e5f69",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/codes.js": {
+    "mtime": 1793454339.284713,
+    "seen": 1795653658.178634,
+    "ast_hash": "fb851c8dffe800c38455216f7d47dad0",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/render.sh": {
+    "mtime": 1793454339.3050408,
+    "seen": 1795653658.178634,
+    "ast_hash": "bda55306a16e0d4f910facbad5533205",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/codes.js": {
+    "mtime": 1793446586.1384783,
+    "seen": 1795653658.178634,
+    "ast_hash": "fb851c8dffe800c38455216f7d47dad0",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/render_ekrany.sh": {
+    "mtime": 1793446586.243213,
+    "seen": 1795653658.178634,
+    "ast_hash": "6919af47f22fb3d18eb5a1ffe84bad31",
+    "semantic_hash": ""
+  },
+  "android/app/build.gradle.kts": {
+    "mtime": 1795652515.3887458,
+    "seen": 1795653658.178634,
+    "ast_hash": "48f3675bd6ecc8145f6e152f2c36dfad",
+    "semantic_hash": ""
+  },
+  "android/app/schemas/pl.kaucjuz.app.data.local.KaucDatabase/1.json": {
+    "mtime": 1794347164.3450341,
+    "seen": 1795653658.178634,
+    "ast_hash": "2b14961b2e0e890663cbc4e019fd3653",
+    "semantic_hash": ""
+  },
+  "android/app/schemas/pl.kaucjuz.app.data.local.KaucDatabase/2.json": {
+    "mtime": 1794348247.0090199,
+    "seen": 1795653658.178634,
+    "ast_hash": "ee83437be66e97117181451c815da5a0",
+    "semantic_hash": ""
+  },
+  "android/app/schemas/pl.kaucjuz.app.data.local.KaucDatabase/3.json": {
+    "mtime": 1794400884.8657799,
+    "seen": 1795653658.178634,
+    "ast_hash": "eb27b2e32e6c4e8c19cb1b3107952785",
+    "semantic_hash": ""
+  },
+  "android/app/schemas/pl.kaucjuz.app.data.local.KaucDatabase/4.json": {
+    "mtime": 1795652721.6162138,
+    "seen": 1795653658.178634,
+    "ast_hash": "50b5b10451ce6846d3982c0f838783fb",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/KaucJuzApp.kt": {
+    "mtime": 1794401574.9221444,
+    "seen": 1795653658.178634,
+    "ast_hash": "a0703639c306e9ca1276edc13ecf51ab",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/MainActivity.kt": {
+    "mtime": 1794402045.6588485,
+    "seen": 1795653658.178634,
+    "ast_hash": "6e632f09610404d22715b0cf9464c868",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/KaucDatabase.kt": {
+    "mtime": 1795652115.664111,
+    "seen": 1795653658.178634,
+    "ast_hash": "10434e4a52d881b4bd0534afe0058f84",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/Migrations.kt": {
+    "mtime": 1795652115.677356,
+    "seen": 1795653658.178634,
+    "ast_hash": "b30e65cf93726783d3f5bc6248109ae0",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/SyncPreferences.kt": {
+    "mtime": 1794400709.789571,
+    "seen": 1795653658.178634,
+    "ast_hash": "6bbf9b2b7c117bd598dad3c3482d9971",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/dao/NetworkDao.kt": {
+    "mtime": 1794346396.1121447,
+    "seen": 1795653658.178634,
+    "ast_hash": "ff008cafad93406312aeef46ff6e1b69",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/dao/ShareDao.kt": {
+    "mtime": 1794347947.4841835,
+    "seen": 1795653658.178634,
+    "ast_hash": "5b45868b158da76e948e5eb95eac8641",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/dao/VoucherDao.kt": {
+    "mtime": 1795652123.643293,
+    "seen": 1795653658.178634,
+    "ast_hash": "05b7661652aa64c51ad15fdf44795097",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/entity/NetworkEntity.kt": {
+    "mtime": 1794346380.859476,
+    "seen": 1795653658.178634,
+    "ast_hash": "7b970832a6c7dc4082369058b9e2d3f1",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/entity/ShareEntity.kt": {
+    "mtime": 1794346384.0276403,
+    "seen": 1795653658.178634,
+    "ast_hash": "3b54f97f6544701d7c88af3c8eca4bb8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/local/entity/VoucherEntity.kt": {
+    "mtime": 1795652115.646842,
+    "seen": 1795653658.178634,
+    "ast_hash": "c4e45a20707fe48a3b531d5b24f826a5",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/FriendMapper.kt": {
+    "mtime": 1795652165.7781157,
+    "seen": 1795653658.178634,
+    "ast_hash": "03d905ed0665354b3ce0384873d10f6f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/GroupMapper.kt": {
+    "mtime": 1794400700.3038194,
+    "seen": 1795653658.178634,
+    "ast_hash": "2bf0ed08a96663d7b7af990fa9233aad",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/NetworkMapper.kt": {
+    "mtime": 1794346436.2177546,
+    "seen": 1795653658.178634,
+    "ast_hash": "43549f9bb8b2e34fa07c4935674d245a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/ShareMapper.kt": {
+    "mtime": 1795652165.765559,
+    "seen": 1795653658.178634,
+    "ast_hash": "29df0e01d9275f560dce2e298dc20e31",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/UserMapper.kt": {
+    "mtime": 1794521581.9045396,
+    "seen": 1795653658.178634,
+    "ast_hash": "2908df8ca8f36f2a2645d04d360da42c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/mapper/VoucherMapper.kt": {
+    "mtime": 1794400700.375592,
+    "seen": 1795653658.178634,
+    "ast_hash": "c940b6c98c5d777f17aaeb5d2c9e8475",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/ApiResult.kt": {
+    "mtime": 1795652474.1520765,
+    "seen": 1795653658.178634,
+    "ast_hash": "4b81198f677a9f2b33947a4469113f7a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/AuthInterceptor.kt": {
+    "mtime": 1794347964.0128412,
+    "seen": 1795653658.178634,
+    "ast_hash": "a7a311f64e50bc85ff68493c57462ad2",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/KaucApi.kt": {
+    "mtime": 1794522109.2174618,
+    "seen": 1795653658.178634,
+    "ast_hash": "d4bbb7d3f2c7198a6a5ec4eca119c8cd",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/AuthDtos.kt": {
+    "mtime": 1794521581.9038682,
+    "seen": 1795653658.178634,
+    "ast_hash": "245d6564079fc82ab8aff771964a48be",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/ErrorDto.kt": {
+    "mtime": 1794346315.3819017,
+    "seen": 1795653658.178634,
+    "ast_hash": "94f39c47ec3fc01283245d9a84bf675c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/FriendDtos.kt": {
+    "mtime": 1795652135.2797346,
+    "seen": 1795653658.178634,
+    "ast_hash": "ba2848742bd3e05404a3112a8e3781ad",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/GroupDtos.kt": {
+    "mtime": 1794400670.478698,
+    "seen": 1795653658.178634,
+    "ast_hash": "dd547d65a436b57ec97ac2830d91c79d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/MiscDtos.kt": {
+    "mtime": 1794521683.7053401,
+    "seen": 1795653658.178634,
+    "ast_hash": "fc439111f9f4cd4ccf0acf565ac9a0dd",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/NetworkDtos.kt": {
+    "mtime": 1794346328.5917828,
+    "seen": 1795653658.178634,
+    "ast_hash": "7e63f7e0fbceb5fb57ab188ce10d5dd6",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/ShareDtos.kt": {
+    "mtime": 1795652165.7506006,
+    "seen": 1795653658.178634,
+    "ast_hash": "cfd4e5e66b08da42119352c0ff3764e5",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/remote/dto/VoucherDtos.kt": {
+    "mtime": 1795652135.2666593,
+    "seen": 1795653658.178634,
+    "ast_hash": "d94c4016662e04e3cd084ae45f65f571",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/AuthRepository.kt": {
+    "mtime": 1794402045.6562142,
+    "seen": 1795653658.178634,
+    "ast_hash": "ef8c3d1cb48079393911389d0249bce8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/FriendRepository.kt": {
+    "mtime": 1794522161.1657004,
+    "seen": 1795653658.178634,
+    "ast_hash": "2d1add362833c0409e0f633d6aaaf99d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/GroupRepository.kt": {
+    "mtime": 1794401323.8476331,
+    "seen": 1795653658.178634,
+    "ast_hash": "962ef1593eb67924a97bbdb85db22c7b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/NetworkRepository.kt": {
+    "mtime": 1794346493.1904006,
+    "seen": 1795653658.178634,
+    "ast_hash": "778a1a07e32b0a7a6d18ab77f27e50d4",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/ReportRepository.kt": {
+    "mtime": 1794521781.458949,
+    "seen": 1795653658.178634,
+    "ast_hash": "e87d85a8a0324ff657bf33b4accf3af8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/ShareRepository.kt": {
+    "mtime": 1794522118.2329812,
+    "seen": 1795653658.178634,
+    "ast_hash": "3088d68288b3ba2c31617fe4f3f0817a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/repository/VoucherRepository.kt": {
+    "mtime": 1795652196.3947394,
+    "seen": 1795653658.178634,
+    "ast_hash": "74abaad81917b695a1c5ae9b94cdfc0d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/session/Session.kt": {
+    "mtime": 1794346357.2159202,
+    "seen": 1795653658.178634,
+    "ast_hash": "a28a24537b9ab7661525afa1178b6d94",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/session/SessionStore.kt": {
+    "mtime": 1794347188.566318,
+    "seen": 1795653658.178634,
+    "ast_hash": "148d627ace496437b18aa33e1e69cac0",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/sync/SyncLock.kt": {
+    "mtime": 1794347896.5738378,
+    "seen": 1795653658.178634,
+    "ast_hash": "06ce0b24aea4a24ec93ebdd247194d48",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/sync/SyncScheduler.kt": {
+    "mtime": 1794347973.1231363,
+    "seen": 1795653658.178634,
+    "ast_hash": "afa425885559ad981b842e3653ad047a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/sync/SyncWorker.kt": {
+    "mtime": 1794346458.602146,
+    "seen": 1795653658.178634,
+    "ast_hash": "1322ca3fc854ad7f24aa82dc727bc07b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/training/TrainingPhotoPreferences.kt": {
+    "mtime": 1794400855.135996,
+    "seen": 1795653658.178634,
+    "ast_hash": "9735c77d31569597a68116bd4282ea40",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/training/TrainingPhotoQueue.kt": {
+    "mtime": 1795651805.832023,
+    "seen": 1795653658.178634,
+    "ast_hash": "f70c67153e1145bcfa8aa02164941ca5",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/training/TrainingPhotoWorker.kt": {
+    "mtime": 1794521645.5390637,
+    "seen": 1795653658.178634,
+    "ast_hash": "d514c312a8764355b4aea6a9b0aa5c57",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/update/ApkInstaller.kt": {
+    "mtime": 1794521716.1606808,
+    "seen": 1795653658.178634,
+    "ast_hash": "24364abd809675d9c7bf790abd1d1110",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/update/UpdatePreferences.kt": {
+    "mtime": 1794521704.4789684,
+    "seen": 1795653658.178634,
+    "ast_hash": "a3564c32b8ea2bbe8755cd9e4f1d1c8f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/data/update/UpdateRepository.kt": {
+    "mtime": 1794521705.321917,
+    "seen": 1795653658.178634,
+    "ast_hash": "7faca97ad498f7515331b9e9ee8409a3",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/di/AppModule.kt": {
+    "mtime": 1794347019.0383584,
+    "seen": 1795653658.178634,
+    "ast_hash": "d9e849f8530ba7902c1312f3fdaeff1a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/di/DatabaseModule.kt": {
+    "mtime": 1795652123.6050735,
+    "seen": 1795653658.178634,
+    "ast_hash": "d54096f814d5c5321e3103bbc6caa48a",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/di/NetworkModule.kt": {
+    "mtime": 1794347979.931855,
+    "seen": 1795653658.178634,
+    "ast_hash": "7693c6256aa0b88661ddd556b3f022f0",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/CodeKind.kt": {
+    "mtime": 1794400651.6945558,
+    "seen": 1795653658.178634,
+    "ast_hash": "3c81a5ee37e62bbfd9d00fdba3f772e4",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/CodeText.kt": {
+    "mtime": 1795652085.8180234,
+    "seen": 1795653658.178634,
+    "ast_hash": "1f2204798cb2f8065c2eaa4bf1dc7e38",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/Friend.kt": {
+    "mtime": 1795652135.2914364,
+    "seen": 1795653658.178634,
+    "ast_hash": "0bb2bf6522c581131caa7b7d1bea4b83",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/Group.kt": {
+    "mtime": 1794400651.76824,
+    "seen": 1795653658.178634,
+    "ast_hash": "95d767c27035af0c35c2530a08abf511",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/Network.kt": {
+    "mtime": 1794346418.541772,
+    "seen": 1795653658.178634,
+    "ast_hash": "991c8eaeb86369a6486918de199ae879",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/Share.kt": {
+    "mtime": 1794346421.509998,
+    "seen": 1795653658.178634,
+    "ast_hash": "9892095738e43c1708d0820ddd4fc01f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/SharePreview.kt": {
+    "mtime": 1795652135.3047264,
+    "seen": 1795653658.178634,
+    "ast_hash": "8b4223b2e8265d7bce7d03ee04c6f937",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/User.kt": {
+    "mtime": 1794521581.9032636,
+    "seen": 1795653658.178634,
+    "ast_hash": "5bbcbeccf50bbb72a773527da1ad05aa",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/Voucher.kt": {
+    "mtime": 1795652115.6324995,
+    "seen": 1795653658.178634,
+    "ast_hash": "9d30f6b2adf799c7126feba246913cc9",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/domain/model/VoucherStatus.kt": {
+    "mtime": 1794521417.618116,
+    "seen": 1795653658.178634,
+    "ast_hash": "246875e7a7923005db73eb03cc47f6da",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/Haptics.kt": {
+    "mtime": 1794348626.70279,
+    "seen": 1795653658.178634,
+    "ast_hash": "52bd9f5a79aec0b02fb8eff5bbae017b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/MainViewModel.kt": {
+    "mtime": 1794522271.4240415,
+    "seen": 1795653658.178634,
+    "ast_hash": "3aa858210c0ab6ce1d5ec93692821f9f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/CircleIconButton.kt": {
+    "mtime": 1794345548.4821925,
+    "seen": 1795653658.178634,
+    "ast_hash": "a3298583a6d44cfebf11d804fc869099",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/DissolvingContent.kt": {
+    "mtime": 1795652227.981438,
+    "seen": 1795653658.178634,
+    "ast_hash": "7cb490f07dd503df4d7f9325f9756b03",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/GradientButton.kt": {
+    "mtime": 1794402652.863913,
+    "seen": 1795653658.178634,
+    "ast_hash": "f4667329bc6cefdc453fac67df689739",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucBottomBar.kt": {
+    "mtime": 1795651876.4701467,
+    "seen": 1795653658.179138,
+    "ast_hash": "126bd5787b84fdb1236376d076b1f2a2",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucCard.kt": {
+    "mtime": 1794345545.9776502,
+    "seen": 1795653658.179138,
+    "ast_hash": "15a82726a8674a3e11339effe9a0020f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucJuzLoader.kt": {
+    "mtime": 1795651916.6837306,
+    "seen": 1795653658.179138,
+    "ast_hash": "220be355d34946d28aa484b5ebe94fc2",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucTextField.kt": {
+    "mtime": 1794347628.1439514,
+    "seen": 1795653658.179138,
+    "ast_hash": "653730f44f70f3db3e689b4c81c6e1bd",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucToastHost.kt": {
+    "mtime": 1794521733.4700506,
+    "seen": 1795653658.179138,
+    "ast_hash": "25679e2f10a2c2f63d1144d76815e961",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/KaucTopBar.kt": {
+    "mtime": 1794345549.315278,
+    "seen": 1795653658.179138,
+    "ast_hash": "ba19e2411eeee971f4a01b7e7b64a97b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/NetworkAvatar.kt": {
+    "mtime": 1794345547.6537879,
+    "seen": 1795653658.179138,
+    "ast_hash": "c60d90dc589d83361f67c54c7633db6f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/PlaceholderScreen.kt": {
+    "mtime": 1794345601.6374812,
+    "seen": 1795653658.179138,
+    "ast_hash": "5bc550236b444cb13aada8fdba461616",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/StartupGate.kt": {
+    "mtime": 1794400812.3943255,
+    "seen": 1795653658.179138,
+    "ast_hash": "9e4f468625ed5f3f7688ad278fa2712c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/components/StatusBadge.kt": {
+    "mtime": 1794345546.8195584,
+    "seen": 1795653658.179138,
+    "ast_hash": "5d8d099b8258d5b638c197b86ff75faa",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/navigation/AppNavHost.kt": {
+    "mtime": 1795653365.089501,
+    "seen": 1795653658.179138,
+    "ast_hash": "49eb154ca0ae6c6329ff62e2b857c7e4",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/navigation/DeepLink.kt": {
+    "mtime": 1795653281.2530506,
+    "seen": 1795653658.179138,
+    "ast_hash": "0375d757c1a7bac1ea669246acf38662",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/navigation/Routes.kt": {
+    "mtime": 1795653193.0333867,
+    "seen": 1795653658.179138,
+    "ast_hash": "5b3f4d782df193bb889a6eba24d381ca",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/addshared/AddSharedScreen.kt": {
+    "mtime": 1795653451.2228966,
+    "seen": 1795653658.179138,
+    "ast_hash": "5ca8494e8c9191b2f923a101968266d1",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/addshared/AddSharedViewModel.kt": {
+    "mtime": 1795653306.4737647,
+    "seen": 1795653658.179138,
+    "ast_hash": "b21e810e004f346d0959cd3ed32520e7",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/archive/ArchiveScreen.kt": {
+    "mtime": 1795652254.2924807,
+    "seen": 1795653658.179138,
+    "ast_hash": "624c75b4fc61e84e73f0df459200d6d2",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/archive/ArchiveViewModel.kt": {
+    "mtime": 1795652243.7414305,
+    "seen": 1795653658.179138,
+    "ast_hash": "9ec66e662d266da96256e67b82709c2c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/auth/AuthViewModel.kt": {
+    "mtime": 1794401500.2884912,
+    "seen": 1795653658.179138,
+    "ast_hash": "53b25aff57d8d951fbe8f4c18831dbb4",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/login/LoginScreen.kt": {
+    "mtime": 1794347702.6216185,
+    "seen": 1795653658.179138,
+    "ast_hash": "10599305b15170eafc11b3a604e1df69",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/profile/ProfileFields.kt": {
+    "mtime": 1795652783.2355802,
+    "seen": 1795653658.179138,
+    "ast_hash": "b600f24f3ec83635917ce936c66ff562",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/profile/ProfileScreen.kt": {
+    "mtime": 1795652482.6059525,
+    "seen": 1795653658.179138,
+    "ast_hash": "4a93294b74385c031bd436d6550dbb7c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/profile/ProfileViewModel.kt": {
+    "mtime": 1795652474.2370443,
+    "seen": 1795653658.179138,
+    "ast_hash": "814c726fdccfd59a7af1fa6780b51135",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/register/RegisterScreen.kt": {
+    "mtime": 1794401362.2620826,
+    "seen": 1795653658.179138,
+    "ast_hash": "33daaf095b03e5286d1630ef2766be48",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/report/ReportScreen.kt": {
+    "mtime": 1794521803.5934196,
+    "seen": 1795653658.179138,
+    "ast_hash": "f1019fc0b4e1b4b61fa67c0f80603beb",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/report/ReportViewModel.kt": {
+    "mtime": 1794521781.5432844,
+    "seen": 1795653658.179138,
+    "ast_hash": "a306c1d7d4640ad709a2c6928bee7701",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/scan/ScanScreen.kt": {
+    "mtime": 1795652303.0589805,
+    "seen": 1795653658.179138,
+    "ast_hash": "5a86779c61e29e03a239db934091bbd0",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/scan/ScanViewModel.kt": {
+    "mtime": 1794521636.3219233,
+    "seen": 1795653658.179138,
+    "ast_hash": "db13581cf63faa6dab3cff9b1020ca26",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/settings/SettingsScreen.kt": {
+    "mtime": 1794521850.7315664,
+    "seen": 1795653658.179138,
+    "ast_hash": "f0ed1b7eb5d34f5ba2479b168591a7bc",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/settings/SettingsViewModel.kt": {
+    "mtime": 1794521811.775274,
+    "seen": 1795653658.179138,
+    "ast_hash": "7758194c1152420447cba37ff7fb05a0",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/share/ShareScreen.kt": {
+    "mtime": 1795653248.3504224,
+    "seen": 1795653658.179138,
+    "ast_hash": "614d7fc4751e02239c8fc969503afa44",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/share/ShareViewModel.kt": {
+    "mtime": 1795653208.73913,
+    "seen": 1795653658.179138,
+    "ast_hash": "b531f404cbf8ca3c287a3a2e550e9363",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/CommunityViewModel.kt": {
+    "mtime": 1794522281.9914846,
+    "seen": 1795653658.179138,
+    "ast_hash": "e462b95a6823c451f75863a7929ddd81",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/FriendsScreen.kt": {
+    "mtime": 1795652265.677841,
+    "seen": 1795653658.179138,
+    "ast_hash": "22ca03394cbc3581df343f63e7ee9ed7",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/FriendsViewModel.kt": {
+    "mtime": 1794522215.0666788,
+    "seen": 1795653658.179138,
+    "ast_hash": "5d7deb42b63f83e9d86696eb9ada8f34",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/GroupScreen.kt": {
+    "mtime": 1794521428.80352,
+    "seen": 1795653658.179138,
+    "ast_hash": "c4c61b65a7d611e29cd6edd1545afcdd",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/SharedScreen.kt": {
+    "mtime": 1795651897.2982075,
+    "seen": 1795653658.179138,
+    "ast_hash": "8ba80780e86e3f15433f479cba75b916",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/SharedVouchersScreen.kt": {
+    "mtime": 1795652265.637767,
+    "seen": 1795653658.179138,
+    "ast_hash": "8ffb2f7580b215ec29c168ffde83ac64",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/shared/SharedVouchersViewModel.kt": {
+    "mtime": 1795652254.3408012,
+    "seen": 1795653658.179138,
+    "ast_hash": "0850d16607960226a14d0639e489c541",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/stats/StatsScreen.kt": {
+    "mtime": 1794400009.2136092,
+    "seen": 1795653658.179138,
+    "ast_hash": "10bd4cc466577720e5b573a2242fbf84",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/stats/StatsViewModel.kt": {
+    "mtime": 1795652243.7165346,
+    "seen": 1795653658.179138,
+    "ast_hash": "eba47d705a38b345139697d9a08e1977",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/update/VersionScreen.kt": {
+    "mtime": 1794521764.887253,
+    "seen": 1795653658.179138,
+    "ast_hash": "499cce9480233179a8dc1f2f544a263f",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/update/VersionViewModel.kt": {
+    "mtime": 1794521742.7636542,
+    "seen": 1795653658.179138,
+    "ast_hash": "979228a1956560a4aaea7f1e1b66db11",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucher/BarcodeGenerator.kt": {
+    "mtime": 1795652527.0720403,
+    "seen": 1795653658.179138,
+    "ast_hash": "9a1f33b464e45909bce371e6febece78",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucher/VoucherScreen.kt": {
+    "mtime": 1795652644.4151607,
+    "seen": 1795653658.179138,
+    "ast_hash": "8f2298abb872e9dcaa7f2c275ccb89cd",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucher/VoucherSlider.kt": {
+    "mtime": 1794402818.729615,
+    "seen": 1795653658.179138,
+    "ast_hash": "41421f254a08d236e25401b852f99659",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucher/VoucherUiParts.kt": {
+    "mtime": 1794402628.5859993,
+    "seen": 1795653658.179138,
+    "ast_hash": "0499125f713990f63b1ed9137b328df8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucher/VoucherViewModel.kt": {
+    "mtime": 1794401153.1001396,
+    "seen": 1795653658.179138,
+    "ast_hash": "c1bb11ab7f103f0c3aa528b823402cfa",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucherform/VoucherFormScreen.kt": {
+    "mtime": 1795652423.565755,
+    "seen": 1795653658.179138,
+    "ast_hash": "0efab6a095f38e32b6d815ef6f39ae4b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/voucherform/VoucherFormViewModel.kt": {
+    "mtime": 1795653384.7373474,
+    "seen": 1795653658.179138,
+    "ast_hash": "5dafdfca189e58ed7f5ecdca39e8255b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/wallet/WalletScreen.kt": {
+    "mtime": 1795653159.4108675,
+    "seen": 1795653658.179138,
+    "ast_hash": "a96b1f8fac52944aa302fcb78308619c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/screens/wallet/WalletViewModel.kt": {
+    "mtime": 1795653092.9909823,
+    "seen": 1795653658.179138,
+    "ast_hash": "5b2a8a240eda9a25e07bfb1f02c33e39",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/theme/Color.kt": {
+    "mtime": 1794349613.5104964,
+    "seen": 1795653658.179138,
+    "ast_hash": "9d2b7784e73c40727ab61dbb70db1196",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/theme/ColorUtils.kt": {
+    "mtime": 1794348679.0402367,
+    "seen": 1795653658.179138,
+    "ast_hash": "46fb11bb593dcf8de89880b87c3450cb",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/theme/Shape.kt": {
+    "mtime": 1794345511.4726136,
+    "seen": 1795653658.179138,
+    "ast_hash": "05464420ec9b7ebdef47162b1a8f4fd2",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/theme/Theme.kt": {
+    "mtime": 1794347586.2352157,
+    "seen": 1795653658.179138,
+    "ast_hash": "66e3bec1f6160547c1b3732f28e2b6d4",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/ui/theme/Type.kt": {
+    "mtime": 1794345510.6389492,
+    "seen": 1795653658.179138,
+    "ast_hash": "3849684961fbd83ac5172d307d4cd66c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/util/Dates.kt": {
+    "mtime": 1795652180.2959702,
+    "seen": 1795653658.179138,
+    "ast_hash": "57c86a29569289db2fedabe83e4b0d90",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/util/Money.kt": {
+    "mtime": 1795652180.2817216,
+    "seen": 1795653658.179138,
+    "ast_hash": "a2a9aa7c538e7059d566c927594965b5",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/pl/kaucjuz/app/util/Ticker.kt": {
+    "mtime": 1794521417.6389012,
+    "seen": 1795653658.179138,
+    "ast_hash": "36b415371a6ea0f2c774753f5801ae97",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/ArchiveAndUpdateTest.kt": {
+    "mtime": 1794521879.7261944,
+    "seen": 1795653658.179138,
+    "ast_hash": "12986f5e93ecd2a2338150ee51b6405b",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/FriendsTest.kt": {
+    "mtime": 1794522361.4181027,
+    "seen": 1795653658.179138,
+    "ast_hash": "733141a4aafa6f4ca2b603357b8551e2",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/MoneyTest.kt": {
+    "mtime": 1794348005.3380663,
+    "seen": 1795653658.179138,
+    "ast_hash": "32c2ce3e4caf653a3261585ca2b46c4c",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/VoucherMapperTest.kt": {
+    "mtime": 1794400952.3572378,
+    "seen": 1795653658.179138,
+    "ast_hash": "ec5068dcb53c9259b19271626054dd2f",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/VoucherStatusTest.kt": {
+    "mtime": 1795653403.6423564,
+    "seen": 1795653658.179138,
+    "ast_hash": "f8e9b3033a043ddf29aed6c3b02ae798",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/domain/model/CodeTextTest.kt": {
+    "mtime": 1795652085.833025,
+    "seen": 1795653658.179138,
+    "ast_hash": "01c11f4621ebe4f76efe1a32f6bd6c20",
+    "semantic_hash": ""
+  },
+  "android/build.gradle.kts": {
+    "mtime": 1794345315.6084294,
+    "seen": 1795653658.179138,
+    "ast_hash": "8ca21079402cae7e4324c8da3f8f3297",
+    "semantic_hash": ""
+  },
+  "android/gradlew": {
+    "mtime": 1794345412.1278594,
+    "seen": 1795653658.179138,
+    "ast_hash": "f092910dfa8e47c5a37a452c3f6baf8a",
+    "semantic_hash": ""
+  },
+  "android/settings.gradle.kts": {
+    "mtime": 1794345314.773509,
+    "seen": 1795653658.179138,
+    "ast_hash": "8fce66f22b2a562152c08389ac655803",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/README.md": {
+    "mtime": 1794521455.1664977,
+    "seen": 1795653658.179138,
+    "ast_hash": "4ddcda10764712580bf86b718c708007",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/admin/index.html": {
+    "mtime": 1794521494.2265897,
+    "seen": 1795653658.179138,
+    "ast_hash": "7d1947aa86a9e940e2badfc96fa91be2",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/fonts/OFL.txt": {
+    "mtime": 1793728746.299006,
+    "seen": 1795653658.179138,
+    "ast_hash": "99aa8fee7ed71044ae773b92d79ab24c",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/index.html": {
+    "mtime": 1795652032.5002944,
+    "seen": 1795653658.179138,
+    "ast_hash": "1bd89418707197a6d1ed0d180e0ede70",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/otworz.html": {
+    "mtime": 1794521443.11713,
+    "seen": 1795653658.179138,
+    "ast_hash": "f04ad94a831e6da1a946e8418e8d90ff",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/prywatnosc.html": {
+    "mtime": 1795652032.555145,
+    "seen": 1795653658.179138,
+    "ast_hash": "3fa12c1e49a16136cc5478bd3bbf4e56",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/regulamin.html": {
+    "mtime": 1794521413.9034374,
+    "seen": 1795653658.179138,
+    "ast_hash": "d0d690c3df2eb5a93c5e787d35e633ec",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/u.html": {
+    "mtime": 1794400349.0985405,
+    "seen": 1795653658.179138,
+    "ast_hash": "f6ce06c64100d0fea6209a5cecece0d2",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/serverv1.md": {
+    "mtime": 1793738471.3821223,
+    "seen": 1795653658.179138,
+    "ast_hash": "884279342aef1c0c9ba35fc3d5cf85a5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/animacja/animacja_ladowania.html": {
+    "mtime": 1793737682.5386672,
+    "seen": 1795653658.179138,
+    "ast_hash": "de9595bab2392884d48da7ae2acda9a5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/01_portfel.html": {
+    "mtime": 1793737595.0501633,
+    "seen": 1795653658.179138,
+    "ast_hash": "f6d95ecde630e0cf949113571498a2ff",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/02_bon.html": {
+    "mtime": 1793737595.1212819,
+    "seen": 1795653658.179138,
+    "ast_hash": "5be8da5f8077d15572a0d9d7db1198e0",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/03_sprawdz_dane.html": {
+    "mtime": 1793737595.2071836,
+    "seen": 1795653658.179138,
+    "ast_hash": "8e362dfc6885dee365ea8b1a35643174",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/web_udostepniony.html": {
+    "mtime": 1793738466.1079652,
+    "seen": 1795653658.179138,
+    "ast_hash": "8425992e18afeba4ae04d20563c52e5f",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/fonts/OFL.txt": {
+    "mtime": 1793454339.3263755,
+    "seen": 1795653658.179138,
+    "ast_hash": "99aa8fee7ed71044ae773b92d79ab24c",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/milestones2_3.md": {
+    "mtime": 1793737595.562613,
+    "seen": 1795653658.179138,
+    "ast_hash": "2fe7be36dd572b5ce31ac6732bfa4c47",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/wyjasnienie_M2_M3.md": {
+    "mtime": 1793738466.3651092,
+    "seen": 1795653658.179138,
+    "ast_hash": "a6014750698eabdd44cf02b1d5e71dae",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/01_logowanie.html": {
+    "mtime": 1793737595.945414,
+    "seen": 1795653658.179138,
+    "ast_hash": "04aeb34ec1b843a51beee04718f538e6",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/02_portfel.html": {
+    "mtime": 1793737596.021909,
+    "seen": 1795653658.179138,
+    "ast_hash": "02c4ac0ac48404afa484f04b903f773e",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/03_skanowanie.html": {
+    "mtime": 1793737596.1027553,
+    "seen": 1795653658.179138,
+    "ast_hash": "694c920005ad9a6464ef33e2c2e6f69f",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/04_bon.html": {
+    "mtime": 1793737596.1835878,
+    "seen": 1795653658.179138,
+    "ast_hash": "8c9ea26333272d25ab175d78c3850cb5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/05_statystyki.html": {
+    "mtime": 1793737596.2591572,
+    "seen": 1795653658.179138,
+    "ast_hash": "a9800f8e111bd8c4d35caaf3b106aedb",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/06_udostepnianie.html": {
+    "mtime": 1793738466.227723,
+    "seen": 1795653658.179138,
+    "ast_hash": "77af4ba8ff9c45c8396144eaa55e9ad6",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/07_widok_udostepniony.html": {
+    "mtime": 1793738466.250777,
+    "seen": 1795653658.179138,
+    "ast_hash": "7ec1e1338612cfe10d45fe1c6a9c5ce5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/08_przypomnienia.html": {
+    "mtime": 1793737596.4958546,
+    "seen": 1795653658.179138,
+    "ast_hash": "44126c799a7264875ddfbdd991008a2d",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1793738466.2851236,
+    "seen": 1795653658.179138,
+    "ast_hash": "cb403c033fcaf026f670b2c95cdb9f77",
+    "semantic_hash": ""
+  },
+  "docs/api-0.3.md": {
+    "mtime": 1794521238.852522,
+    "seen": 1795653658.179138,
+    "ast_hash": "6dde98a181965c05d6ff81929870b314",
+    "semantic_hash": ""
+  },
+  "docs/api.md": {
+    "mtime": 1794521721.6624634,
+    "seen": 1795653658.179138,
+    "ast_hash": "e48505c1afa130e4872014724dc56dcb",
+    "semantic_hash": ""
+  },
+  "docs/figma/brief-agenta.md": {
+    "mtime": 1795030654.7452128,
+    "seen": 1795653658.179138,
+    "ast_hash": "5ddaab591cf9ce0da5408e1936b4905d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/01-login.html": {
+    "mtime": 1795019325.116512,
+    "seen": 1795653658.179138,
+    "ast_hash": "4c0e3d18200af717c15c180d9041b108",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/02-rejestracja.html": {
+    "mtime": 1795019325.1180146,
+    "seen": 1795653658.179138,
+    "ast_hash": "d999cbca341ed21359a208b7573ab6ca",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/03-portfel.html": {
+    "mtime": 1795019325.1215131,
+    "seen": 1795653658.179138,
+    "ast_hash": "eca2255cf60e1c08b4e260f6577bddcd",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/04-bon.html": {
+    "mtime": 1795019325.124012,
+    "seen": 1795653658.179138,
+    "ast_hash": "8459e492ee0ebc9197f9e9ac13262cc9",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/05-formularz-bonu.html": {
+    "mtime": 1795019325.125512,
+    "seen": 1795653658.179138,
+    "ast_hash": "8c3c94e3a42268a825d2d5edab489c54",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/06-skaner.html": {
+    "mtime": 1795019325.1260116,
+    "seen": 1795653658.179138,
+    "ast_hash": "6d527228ab2837156f103ecaeb318b54",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/07-udostepnianie.html": {
+    "mtime": 1795019719.3177998,
+    "seen": 1795653658.179138,
+    "ast_hash": "01546657aa890c29c6ab82056d95eb0c",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/08-spolecznosc.html": {
+    "mtime": 1795019234.9238696,
+    "seen": 1795653658.179138,
+    "ast_hash": "6e1cc5dd6e6af949546458d72d23cf38",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/09-bony-wspoldzielone.html": {
+    "mtime": 1795019234.9253707,
+    "seen": 1795653658.179138,
+    "ast_hash": "0c98421006f98e7eb41e2cff76857307",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/10-znajomi.html": {
+    "mtime": 1795019234.9268706,
+    "seen": 1795653658.179138,
+    "ast_hash": "8b33d46efa78c8a25edbba0810dada41",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/11-grupa.html": {
+    "mtime": 1795019234.927871,
+    "seen": 1795653658.179138,
+    "ast_hash": "513eb368ae14f5453d757b5cd82ff720",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/12-dodaj-wspoldzielony.html": {
+    "mtime": 1795019234.929369,
+    "seen": 1795653658.179138,
+    "ast_hash": "7a9c44de0a653b70d93019bb2ab3d32c",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/13-archiwum.html": {
+    "mtime": 1795019379.171305,
+    "seen": 1795653658.179138,
+    "ast_hash": "0caa2f60c090666b0ae8336e6b9b15c3",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/14-statystyki.html": {
+    "mtime": 1795019379.1728048,
+    "seen": 1795653658.179138,
+    "ast_hash": "fefc8f57bcd9dc653e5a1207e5b2345a",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/15-profil.html": {
+    "mtime": 1795019379.174306,
+    "seen": 1795653658.179138,
+    "ast_hash": "4c5e442c9e1124ab010b602ffa87d4bd",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/16-ustawienia.html": {
+    "mtime": 1795019379.1758013,
+    "seen": 1795653658.179138,
+    "ast_hash": "941577c7a74887359b001f3ee8904c7b",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/17-zgloszenie.html": {
+    "mtime": 1795019379.1773078,
+    "seen": 1795653658.179138,
+    "ast_hash": "6debcd855b11e7696dc18e0c57654112",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/ekrany/18-wersja.html": {
+    "mtime": 1795019379.1788096,
+    "seen": 1795653658.179138,
+    "ast_hash": "82eee6c2a2ec539c253dcd29e7afd28f",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/index.html": {
+    "mtime": 1795019418.507141,
+    "seen": 1795653658.179138,
+    "ast_hash": "e4f9dc7e4e457dbacb114b9ea55ac949",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/komponenty.html": {
+    "mtime": 1795019016.978714,
+    "seen": 1795653658.179138,
+    "ast_hash": "c79936624e579d026ec1b4e395effba5",
+    "semantic_hash": ""
+  },
+  "docs/figma/spec-apka.md": {
+    "mtime": 1795016542.5892992,
+    "seen": 1795653658.179138,
+    "ast_hash": "90afa278bbb2d513305143e1c65046cb",
+    "semantic_hash": ""
+  },
+  "docs/figma/spec-strona.md": {
+    "mtime": 1795016609.191891,
+    "seen": 1795653658.179138,
+    "ast_hash": "132230dbdb096113d3def9642cb0d1ce",
+    "semantic_hash": ""
+  },
+  "docs/figma/stan-figma.md": {
+    "mtime": 1795652260.767381,
+    "seen": 1795653658.179138,
+    "ast_hash": "5a203cfcefbc02ffc99fd21fee7d50c2",
+    "semantic_hash": ""
+  },
+  "koncept.md": {
+    "mtime": 1793737594.6197238,
+    "seen": 1795653658.179138,
+    "ast_hash": "d003edfb27cf7400e2e4d1c76bbd5a87",
+    "semantic_hash": ""
+  },
+  "plan_projektu.md": {
+    "mtime": 1793737594.6884193,
+    "seen": 1795653658.179138,
+    "ast_hash": "5396f9a99ca34849e6f0effc983db8cd",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja1/prezentacja.pdf": {
+    "mtime": 1793737619.2397008,
+    "seen": 1795653658.179138,
+    "ast_hash": "d868ca2295d727a5d932455c4dd05ead",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/prezentacja.pdf": {
+    "mtime": 1793737755.9027097,
+    "seen": 1795653658.179138,
+    "ast_hash": "1d06079968c98880feb633fd07ac24b3",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/prezentacja.pdf": {
+    "mtime": 1793446586.235118,
+    "seen": 1795653658.179138,
+    "ast_hash": "6ab9b65052bfb4ae57faa27818f854cd",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/typst/prezentacja.pdf": {
+    "mtime": 1793737618.8471339,
+    "seen": 1795653658.179138,
+    "ast_hash": "3347178c90e1eba4a4348b2fc179f381",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikona.svg": {
+    "mtime": 1793737754.2982259,
+    "seen": 1795653658.179138,
+    "ast_hash": "6333c8b7e182131b77b5b5118f400544",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/account_balance_wallet.svg": {
+    "mtime": 1793728746.5274477,
+    "seen": 1795653658.179138,
+    "ast_hash": "0335965117e2e0243aa4987be8b9758d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/add.svg": {
+    "mtime": 1793728747.8888178,
+    "seen": 1795653658.179138,
+    "ast_hash": "5b25f5353561712f3930ddbb1b23e115",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/arrow_forward.svg": {
+    "mtime": 1793728746.6024685,
+    "seen": 1795653658.179138,
+    "ast_hash": "f81e63703e7504a2002d9c04e7713840",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/bar_chart.svg": {
+    "mtime": 1793728746.677992,
+    "seen": 1795653658.179138,
+    "ast_hash": "2797ae9cfff5c4b75c00f12db55de43d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/check_circle.svg": {
+    "mtime": 1793728746.7388768,
+    "seen": 1795653658.179138,
+    "ast_hash": "8d595f995c7fe7c1773d3f7510369993",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/cloud_sync.svg": {
+    "mtime": 1793728747.9692438,
+    "seen": 1795653658.179138,
+    "ast_hash": "9bb7ef50ab424d5d46cdcd874e13dd78",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/document_scanner.svg": {
+    "mtime": 1793728746.794224,
+    "seen": 1795653658.179138,
+    "ast_hash": "3b0b64c896b101e60c006e73cf36f1dd",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/edit.svg": {
+    "mtime": 1793728747.703722,
+    "seen": 1795653658.179138,
+    "ast_hash": "84c5579f5654a64bcaf0fa13957b000f",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/event.svg": {
+    "mtime": 1793728746.8610725,
+    "seen": 1795653658.179138,
+    "ast_hash": "397ab9e8589d6bf433eeb82426e94e61",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/filter_list.svg": {
+    "mtime": 1793728746.9157515,
+    "seen": 1795653658.179138,
+    "ast_hash": "7e5c1a513bfebe8bdc2ff5cf66680e3d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/home.svg": {
+    "mtime": 1793728747.8211718,
+    "seen": 1795653658.179138,
+    "ast_hash": "4a0439b8e88d9dd71abd96945293c814",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/lock.svg": {
+    "mtime": 1793728746.9696708,
+    "seen": 1795653658.179138,
+    "ast_hash": "211283afcfb2290ddc2ea73687d83c1c",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/notifications.svg": {
+    "mtime": 1793728747.027483,
+    "seen": 1795653658.179138,
+    "ast_hash": "d5f69bdb80e4a04a372826c32ef5ee19",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/payments.svg": {
+    "mtime": 1793728747.5194938,
+    "seen": 1795653658.179138,
+    "ast_hash": "cdc30ea8d8feb08943c7dc838411abda",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/person.svg": {
+    "mtime": 1793728747.5807996,
+    "seen": 1795653658.179138,
+    "ast_hash": "e801880b3f53b009c5eaa6e52df87e23",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/photo_camera.svg": {
+    "mtime": 1793728747.0857592,
+    "seen": 1795653658.179138,
+    "ast_hash": "f92dbf97547c79b6bfd2f82d9f062437",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/qr_code_2.svg": {
+    "mtime": 1793728747.146227,
+    "seen": 1795653658.179138,
+    "ast_hash": "c329f89e9ccca71b356090eb5b6b1b55",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/schedule.svg": {
+    "mtime": 1793728747.2093408,
+    "seen": 1795653658.179138,
+    "ast_hash": "248a15cdd2de1a38e86669161597c498",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/sell.svg": {
+    "mtime": 1793728747.7736254,
+    "seen": 1795653658.179138,
+    "ast_hash": "12cf7352fad6158b0a6ad13517e74f75",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/settings.svg": {
+    "mtime": 1793728747.2739549,
+    "seen": 1795653658.179138,
+    "ast_hash": "3d71f10e9f3c47a2014bbad0f92539e2",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/share.svg": {
+    "mtime": 1793728747.323285,
+    "seen": 1795653658.179138,
+    "ast_hash": "dd589f192fdbda9aec2df3565b84835f",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/storefront.svg": {
+    "mtime": 1793728747.3790865,
+    "seen": 1795653658.179138,
+    "ast_hash": "50c18bd9e9c236dcd6c4fdfced5bfa61",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/visibility.svg": {
+    "mtime": 1793728747.6398098,
+    "seen": 1795653658.179138,
+    "ast_hash": "053d7ed6209c97d84cbf513c2978d9dc",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/ikony/warning.svg": {
+    "mtime": 1793728747.4430356,
+    "seen": 1795653658.179138,
+    "ast_hash": "08681c5c3ef37bd3fb010d0576e7555d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/logo.svg": {
+    "mtime": 1793737753.9429054,
+    "seen": 1795653658.179138,
+    "ast_hash": "9c9ecde5c072e19c9610d9462bc015b9",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/logo_ciemne.svg": {
+    "mtime": 1793737754.1186104,
+    "seen": 1795653658.179138,
+    "ast_hash": "c51b9e62c6feabe55e66af5b95849f94",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/petla.svg": {
+    "mtime": 1793737754.4788861,
+    "seen": 1795653658.179138,
+    "ast_hash": "06ae153fc5f219999673d1708999e318",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/public/img/rupary.svg": {
+    "mtime": 1793925421.1543632,
+    "seen": 1795653658.179138,
+    "ast_hash": "e3b38915de1295a69d519b163c7feb97",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikona.svg": {
+    "mtime": 1793737622.832969,
+    "seen": 1795653658.179138,
+    "ast_hash": "6333c8b7e182131b77b5b5118f400544",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/account_balance_wallet.svg": {
+    "mtime": 1793454339.2600985,
+    "seen": 1795653658.179138,
+    "ast_hash": "0335965117e2e0243aa4987be8b9758d",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/add.svg": {
+    "mtime": 1793454339.2600985,
+    "seen": 1795653658.179138,
+    "ast_hash": "5b25f5353561712f3930ddbb1b23e115",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/arrow_forward.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "f81e63703e7504a2002d9c04e7713840",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/bar_chart.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "2797ae9cfff5c4b75c00f12db55de43d",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/check_circle.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "8d595f995c7fe7c1773d3f7510369993",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/cloud_sync.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "9bb7ef50ab424d5d46cdcd874e13dd78",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/database.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "c40819fc1c3b0298bb48b46301470f7b",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/dns.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "b9ce7a2e424b2d92613b404e7e833b22",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/document_scanner.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "3b0b64c896b101e60c006e73cf36f1dd",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/edit.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "84c5579f5654a64bcaf0fa13957b000f",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/event.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "397ab9e8589d6bf433eeb82426e94e61",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/filter_list.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "7e5c1a513bfebe8bdc2ff5cf66680e3d",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/home.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "4a0439b8e88d9dd71abd96945293c814",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/lock.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "211283afcfb2290ddc2ea73687d83c1c",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/memory.svg": {
+    "mtime": 1793454339.2681086,
+    "seen": 1795653658.179138,
+    "ast_hash": "8e9c46097f1cc06db3b1e1c15c62bfb1",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/notifications.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "d5f69bdb80e4a04a372826c32ef5ee19",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/payments.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "cdc30ea8d8feb08943c7dc838411abda",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/person.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "e801880b3f53b009c5eaa6e52df87e23",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/photo_camera.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "f92dbf97547c79b6bfd2f82d9f062437",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/qr_code_2.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "c329f89e9ccca71b356090eb5b6b1b55",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/schedule.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "248a15cdd2de1a38e86669161597c498",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/sell.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "12cf7352fad6158b0a6ad13517e74f75",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/settings.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "3d71f10e9f3c47a2014bbad0f92539e2",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/share.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "dd589f192fdbda9aec2df3565b84835f",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/storefront.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "50c18bd9e9c236dcd6c4fdfced5bfa61",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/target.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "6af2d24a31bb94855a4488290b09a50c",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/visibility.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "053d7ed6209c97d84cbf513c2978d9dc",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/ikony/warning.svg": {
+    "mtime": 1793454339.2769809,
+    "seen": 1795653658.179138,
+    "ast_hash": "08681c5c3ef37bd3fb010d0576e7555d",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/logo.svg": {
+    "mtime": 1793737601.3487825,
+    "seen": 1795653658.179138,
+    "ast_hash": "9c9ecde5c072e19c9610d9462bc015b9",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/logo_ciemne.svg": {
+    "mtime": 1793737601.7658224,
+    "seen": 1795653658.179138,
+    "ast_hash": "c51b9e62c6feabe55e66af5b95849f94",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/napis.svg": {
+    "mtime": 1793737602.8173797,
+    "seen": 1795653658.179138,
+    "ast_hash": "898a2b7ed036d757afd352ff595dc38c",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/petla.svg": {
+    "mtime": 1793737602.5070262,
+    "seen": 1795653658.179138,
+    "ast_hash": "06ae153fc5f219999673d1708999e318",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/assets/znak_kaucja_referencja.png": {
+    "mtime": 1793454339.284713,
+    "seen": 1795653658.179138,
+    "ast_hash": "a8d880fd2d88fd25ed349907c42d993d",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/01_portfel.png": {
+    "mtime": 1793454339.284713,
+    "seen": 1795653658.179138,
+    "ast_hash": "467132941cf9b4cd6aeb620ee09cf701",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/02_bon.png": {
+    "mtime": 1793454339.29314,
+    "seen": 1795653658.179138,
+    "ast_hash": "867596cf073daced12b0a76bfa87d979",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/03_sprawdz_dane.png": {
+    "mtime": 1793454339.29314,
+    "seen": 1795653658.179138,
+    "ast_hash": "fa2301cf118bd4b6a84ec9251a9f31ac",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/04_web_telefon.png": {
+    "mtime": 1793454339.29314,
+    "seen": 1795653658.179138,
+    "ast_hash": "baac204072110ab6ee8002175130d0a5",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/05_web_komputer.png": {
+    "mtime": 1793454339.3020773,
+    "seen": 1795653658.179138,
+    "ast_hash": "ec13f1e116d8c5d1784650e7e04e5cfb",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja2/ekrany/png/06_web_telefon_wygasl.png": {
+    "mtime": 1793454339.3050408,
+    "seen": 1795653658.179138,
+    "ast_hash": "19be562a95d1f49b816383ee496b3237",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/01_logowanie.png": {
+    "mtime": 1793446586.1489956,
+    "seen": 1795653658.179138,
+    "ast_hash": "22120b3819d0945230afbee3a9cafd30",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/02_portfel.png": {
+    "mtime": 1793446586.1589258,
+    "seen": 1795653658.179138,
+    "ast_hash": "2077dccbc7e76f225b0909f61dda2b15",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/03_skanowanie.png": {
+    "mtime": 1793446586.169926,
+    "seen": 1795653658.179138,
+    "ast_hash": "b94c40839f89afc425f14ffe90d6f33f",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/04_bon.png": {
+    "mtime": 1793446586.1710434,
+    "seen": 1795653658.179138,
+    "ast_hash": "73560268d48205653289256084e67021",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/05_statystyki.png": {
+    "mtime": 1793446586.1787803,
+    "seen": 1795653658.179138,
+    "ast_hash": "0084ac7d2df867c52c9dee58b46445e0",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/06_udostepnianie.png": {
+    "mtime": 1793446586.180351,
+    "seen": 1795653658.179138,
+    "ast_hash": "de80348132c5c702adc159c8471aac0e",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/07_widok_udostepniony.png": {
+    "mtime": 1793446586.1869903,
+    "seen": 1795653658.179138,
+    "ast_hash": "b67902d539b4eb06e0d5fb3209e8d981",
+    "semantic_hash": ""
+  },
+  "Prezentacje/prezentacja_wstepna/ekrany/png/08_przypomnienia.png": {
+    "mtime": 1793446586.1988668,
+    "seen": 1795653658.179138,
+    "ast_hash": "28311a44405453c6ebd8d95caed6ea4d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikona.svg": {
+    "mtime": 1795018751.5902197,
+    "seen": 1795653658.179138,
+    "ast_hash": "6333c8b7e182131b77b5b5118f400544",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/account_balance_wallet.svg": {
+    "mtime": 1795018751.7751443,
+    "seen": 1795653658.179138,
+    "ast_hash": "0335965117e2e0243aa4987be8b9758d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/add.svg": {
+    "mtime": 1795018751.8015723,
+    "seen": 1795653658.179138,
+    "ast_hash": "5b25f5353561712f3930ddbb1b23e115",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/arrow_forward.svg": {
+    "mtime": 1795018751.8239596,
+    "seen": 1795653658.179138,
+    "ast_hash": "f81e63703e7504a2002d9c04e7713840",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/bar_chart.svg": {
+    "mtime": 1795018751.8489194,
+    "seen": 1795653658.179138,
+    "ast_hash": "2797ae9cfff5c4b75c00f12db55de43d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/check_circle.svg": {
+    "mtime": 1795018751.870484,
+    "seen": 1795653658.179138,
+    "ast_hash": "8d595f995c7fe7c1773d3f7510369993",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/cloud_sync.svg": {
+    "mtime": 1795018751.89599,
+    "seen": 1795653658.179138,
+    "ast_hash": "9bb7ef50ab424d5d46cdcd874e13dd78",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/document_scanner.svg": {
+    "mtime": 1795018751.9172728,
+    "seen": 1795653658.179138,
+    "ast_hash": "3b0b64c896b101e60c006e73cf36f1dd",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/edit.svg": {
+    "mtime": 1795018751.942271,
+    "seen": 1795653658.179138,
+    "ast_hash": "84c5579f5654a64bcaf0fa13957b000f",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/event.svg": {
+    "mtime": 1795018751.9650438,
+    "seen": 1795653658.179138,
+    "ast_hash": "397ab9e8589d6bf433eeb82426e94e61",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/filter_list.svg": {
+    "mtime": 1795018751.9904394,
+    "seen": 1795653658.179138,
+    "ast_hash": "7e5c1a513bfebe8bdc2ff5cf66680e3d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/home.svg": {
+    "mtime": 1795018752.0090327,
+    "seen": 1795653658.179138,
+    "ast_hash": "4a0439b8e88d9dd71abd96945293c814",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/lock.svg": {
+    "mtime": 1795018752.032455,
+    "seen": 1795653658.179138,
+    "ast_hash": "211283afcfb2290ddc2ea73687d83c1c",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/notifications.svg": {
+    "mtime": 1795018752.0560875,
+    "seen": 1795653658.179138,
+    "ast_hash": "d5f69bdb80e4a04a372826c32ef5ee19",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/payments.svg": {
+    "mtime": 1795018752.0608127,
+    "seen": 1795653658.179138,
+    "ast_hash": "cdc30ea8d8feb08943c7dc838411abda",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/person.svg": {
+    "mtime": 1795018752.08385,
+    "seen": 1795653658.179138,
+    "ast_hash": "e801880b3f53b009c5eaa6e52df87e23",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/photo_camera.svg": {
+    "mtime": 1795018752.1078894,
+    "seen": 1795653658.179138,
+    "ast_hash": "f92dbf97547c79b6bfd2f82d9f062437",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/qr_code_2.svg": {
+    "mtime": 1795018752.1350942,
+    "seen": 1795653658.179138,
+    "ast_hash": "c329f89e9ccca71b356090eb5b6b1b55",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/schedule.svg": {
+    "mtime": 1795018752.1630523,
+    "seen": 1795653658.179138,
+    "ast_hash": "248a15cdd2de1a38e86669161597c498",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/sell.svg": {
+    "mtime": 1795018752.1671915,
+    "seen": 1795653658.179138,
+    "ast_hash": "12cf7352fad6158b0a6ad13517e74f75",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/settings.svg": {
+    "mtime": 1795018752.1809075,
+    "seen": 1795653658.179138,
+    "ast_hash": "3d71f10e9f3c47a2014bbad0f92539e2",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/share.svg": {
+    "mtime": 1795018752.2081144,
+    "seen": 1795653658.179138,
+    "ast_hash": "dd589f192fdbda9aec2df3565b84835f",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/storefront.svg": {
+    "mtime": 1795018752.2320695,
+    "seen": 1795653658.179138,
+    "ast_hash": "50c18bd9e9c236dcd6c4fdfced5bfa61",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/visibility.svg": {
+    "mtime": 1795018752.2580583,
+    "seen": 1795653658.179138,
+    "ast_hash": "053d7ed6209c97d84cbf513c2978d9dc",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/ikony/warning.svg": {
+    "mtime": 1795018752.2827415,
+    "seen": 1795653658.179138,
+    "ast_hash": "08681c5c3ef37bd3fb010d0576e7555d",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/logo.svg": {
+    "mtime": 1795018751.6162343,
+    "seen": 1795653658.179138,
+    "ast_hash": "9c9ecde5c072e19c9610d9462bc015b9",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/logo_ciemne.svg": {
+    "mtime": 1795018751.6420898,
+    "seen": 1795653658.179138,
+    "ast_hash": "c51b9e62c6feabe55e66af5b95849f94",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/petla.svg": {
+    "mtime": 1795018751.6675782,
+    "seen": 1795653658.179138,
+    "ast_hash": "06ae153fc5f219999673d1708999e318",
+    "semantic_hash": ""
+  },
+  "docs/figma/html/img/rupary.svg": {
+    "mtime": 1795018751.692364,
+    "seen": 1795653658.179138,
+    "ast_hash": "e3b38915de1295a69d519b163c7feb97",
+    "semantic_hash": ""
+  }
+}

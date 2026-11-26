@@ -48,18 +48,22 @@ class StatsViewModel @Inject constructor(
         val networkMap = networks.associateBy { it.id }
 
         for (v in vouchers) {
-            totalGr += v.amountGr
-            when (v.status) {
-                VoucherStatus.USED -> usedGr += v.amountGr
-                VoucherStatus.EXPIRED -> expiredGr += v.amountGr
-                VoucherStatus.ACTIVE, VoucherStatus.EXPIRING -> activeGr += v.amountGr
+            val amount = v.amountGr
+            if (amount != null) {
+                totalGr += amount
+                when (v.status) {
+                    VoucherStatus.USED -> usedGr += amount
+                    VoucherStatus.EXPIRED -> expiredGr += amount
+                    VoucherStatus.ACTIVE, VoucherStatus.EXPIRING -> activeGr += amount
+                }
+                val netKey = v.networkId ?: "brak"
+                networkAmountMap[netKey] = (networkAmountMap[netKey] ?: 0) + amount
             }
-            networkAmountMap[v.networkId] = (networkAmountMap[v.networkId] ?: 0) + v.amountGr
         }
 
         val totalFloat = totalGr.toFloat()
         val networkStats = networkAmountMap.map { (netId, amount) ->
-            val name = networkMap[netId]?.name ?: netId.replaceFirstChar { it.uppercase() }
+            val name = if (netId == "brak") "Brak" else (networkMap[netId]?.name ?: netId.replaceFirstChar { it.uppercase() })
             val ratio = if (totalFloat > 0f) (amount / totalFloat).coerceIn(0f, 1f) else 0f
             NetworkStatItem(
                 networkId = netId,

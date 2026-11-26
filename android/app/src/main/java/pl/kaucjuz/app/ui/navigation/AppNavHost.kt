@@ -250,6 +250,7 @@ fun AppNavHost(
                     WalletScreen(
                         onOpenVoucher = { navController.navigate(Routes.voucher(it)) },
                         onOpenSettings = { navController.switchTab(BottomTab.SETTINGS) },
+                        onShareMultiple = { ids -> navController.navigate(Routes.share(ids)) },
                         initialFilter = extFilter ?: pendingWalletFilter,
                         onFilterConsumed = {
                             entry.savedStateHandle[ARG_WALLET_FILTER] = null
@@ -372,6 +373,46 @@ fun AppNavHost(
                                 popUpTo(Routes.WALLET) { inclusive = false }
                             }
                         },
+                        onMultiAdded = { count ->
+                            val msg = when {
+                                count == 1 -> "Dodano 1 bon"
+                                count % 10 in 2..4 && (count % 100 !in 12..14) -> "Dodano $count bony"
+                                else -> "Dodano $count bonów"
+                            }
+                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                            val popped = navController.popBackStack(Routes.WALLET, inclusive = false)
+                            if (!popped) {
+                                navController.navigate(Routes.WALLET) { popUpTo(0) { inclusive = true } }
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = "addShared/{${Routes.ARG_TOKEN}}",
+                    arguments = listOf(
+                        navArgument(Routes.ARG_TOKEN) { type = NavType.StringType },
+                    ),
+                ) {
+                    AddSharedScreen(
+                        onBack = { navController.popBackStack() },
+                        onAdded = { newId ->
+                            scope.launch { snackbarHostState.showSnackbar(addedMessage) }
+                            navController.navigate(Routes.voucher(newId)) {
+                                popUpTo(Routes.WALLET) { inclusive = false }
+                            }
+                        },
+                        onMultiAdded = { count ->
+                            val msg = when {
+                                count == 1 -> "Dodano 1 bon"
+                                count % 10 in 2..4 && (count % 100 !in 12..14) -> "Dodano $count bony"
+                                else -> "Dodano $count bonów"
+                            }
+                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                            val popped = navController.popBackStack(Routes.WALLET, inclusive = false)
+                            if (!popped) {
+                                navController.navigate(Routes.WALLET) { popUpTo(0) { inclusive = true } }
+                            }
+                        },
                     )
                 }
                 composable(Routes.SCAN) {
@@ -413,11 +454,23 @@ fun AppNavHost(
                             type = NavType.BoolType
                             defaultValue = false
                         },
+                        navArgument(Routes.ARG_VOUCHER_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
-                ) {
+                ) { entry ->
+                    val editVoucherId = entry.arguments?.getString(Routes.ARG_VOUCHER_ID)
                     VoucherFormScreen(
                         onBack = { navController.popBackStack() },
-                        onSaved = { navController.popBackStack(Routes.WALLET, inclusive = false) },
+                        onSaved = {
+                            if (!editVoucherId.isNullOrEmpty()) {
+                                navController.popBackStack()
+                            } else {
+                                navController.popBackStack(Routes.WALLET, inclusive = false)
+                            }
+                        },
                     )
                 }
                 composable(
@@ -428,6 +481,7 @@ fun AppNavHost(
                         voucherId = entry.arguments?.getString(Routes.ARG_ID).orEmpty(),
                         onBack = { navController.popBackStack() },
                         onShare = { navController.navigate(Routes.share(it)) },
+                        onEdit = { navController.navigate(Routes.voucherForm(voucherId = it)) },
                         onUsedNavigate = { filter ->
                             val value = filter ?: "wszystkie"
                             val hasWallet = runCatching { navController.getBackStackEntry(Routes.WALLET) }.getOrNull()
@@ -446,8 +500,21 @@ fun AppNavHost(
                     route = Routes.SHARE,
                     arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
                 ) { entry ->
+                    val idArg = entry.arguments?.getString(Routes.ARG_ID).orEmpty()
+                    val ids = idArg.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                     ShareScreen(
-                        voucherId = entry.arguments?.getString(Routes.ARG_ID).orEmpty(),
+                        voucherIds = ids,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(
+                    route = Routes.SHARE_MULTI,
+                    arguments = listOf(navArgument(Routes.ARG_IDS) { type = NavType.StringType }),
+                ) { entry ->
+                    val idsArg = entry.arguments?.getString(Routes.ARG_IDS).orEmpty()
+                    val ids = idsArg.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    ShareScreen(
+                        voucherIds = ids,
                         onBack = { navController.popBackStack() },
                     )
                 }
