@@ -1,7 +1,17 @@
 package pl.kaucjuz.app.ui.screens.profile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -122,6 +132,47 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            val avatar by viewModel.avatar.collectAsStateWithLifecycle(initialValue = null)
+            val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+            ) { uri -> if (uri != null) viewModel.setAvatar(uri) }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(96.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(c.linia)
+                        .clickable {
+                            picker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                ),
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    avatar?.let {
+                        androidx.compose.foundation.Image(
+                            bitmap = it.asImageBitmap(), contentDescription = "Zdjęcie profilowe",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                        )
+                    } ?: androidx.compose.material3.Icon(
+                        Icons.Rounded.Person, null, tint = c.pom, modifier = Modifier.size(44.dp),
+                    )
+                }
+                Row {
+                    TextButton(onClick = {
+                        picker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    }) { Text(if (avatar == null) "Dodaj zdjęcie" else "Zmień zdjęcie", color = c.zielenTekst) }
+                    if (avatar != null) TextButton(onClick = viewModel::removeAvatar) { Text("Usuń", color = c.koralTekst) }
+                }
+                Text("Zdjęcie zostaje tylko na tym telefonie.", color = c.pom, style = MaterialTheme.typography.labelMedium)
             }
 
             ProfileFields(

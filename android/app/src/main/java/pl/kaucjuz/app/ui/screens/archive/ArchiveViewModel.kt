@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
+import pl.kaucjuz.app.data.session.SessionStore
 import pl.kaucjuz.app.data.repository.VoucherRepository
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.domain.model.Voucher
@@ -37,6 +39,8 @@ data class ArchiveUiState(
 class ArchiveViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     networkRepository: NetworkRepository,
+    private val groupRepository: GroupRepository,
+    private val sessionStore: SessionStore,
 ) : ViewModel() {
 
     companion object {
@@ -77,7 +81,10 @@ class ArchiveViewModel @Inject constructor(
 
     suspend fun restore(id: String): Boolean = voucherRepository.restore(id)
 
-    suspend fun delete(id: String): Boolean = voucherRepository.delete(id)
+    /** Usuwa właściciel bonu albo admin grupy (usunięcie kasuje bon także ze statystyk). */
+    fun canDelete(v: Voucher): Boolean = v.isOwn || groupRepository.isAdmin(sessionStore.currentSession?.userId)
+
+    suspend fun delete(v: Voucher): Boolean = voucherRepository.delete(v.id, asGroupAdmin = !v.isOwn)
 
     fun launchSync() {
         viewModelScope.launch { voucherRepository.syncQuietly() }

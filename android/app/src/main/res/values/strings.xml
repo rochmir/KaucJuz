@@ -80,8 +80,8 @@
     <string name="wallet_active_funds">Aktywne środki</string>
     <string name="wallet_currency_zl">zł</string>
     <string name="wallet_total">Łącznie</string>
-    <string name="wallet_used">Wykorzyst.</string>
-    <string name="wallet_expired">Przeterm.</string>
+    <string name="wallet_used">Użyte 30 d.</string>
+    <string name="wallet_expired">Przeterm. 30 d.</string>
     <string name="wallet_filter_all">Wszystkie</string>
     <string name="wallet_section_nearest_expiry">Najbliższy termin ważności</string>
     <string name="wallet_sort_date_asc">data ↑</string>

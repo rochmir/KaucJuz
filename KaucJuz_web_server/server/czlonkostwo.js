@@ -38,6 +38,12 @@ function utworzCzlonkostwo(db) {
     rodzinaNieuzyta: db.prepare(
       'SELECT id FROM bony WHERE (id = ? OR zrodlo_id = ?) AND usuniety = 0 AND uzyty = 0'
     ),
+    rodzinaUzyta: db.prepare(
+      'SELECT id FROM bony WHERE (id = ? OR zrodlo_id = ?) AND usuniety = 0 AND uzyty = 1'
+    ),
+    ustawNieuzyty: db.prepare(
+      'UPDATE bony SET uzyty = 0, uzyty_kiedy = NULL, uzyty_przez_link = 0, wersja = ? WHERE id = ?'
+    ),
     ustawUzyty: db.prepare(
       'UPDATE bony SET uzyty = 1, uzyty_kiedy = ?, uzyty_przez_link = CASE WHEN id = ? THEN 1 ELSE uzyty_przez_link END, wersja = ? WHERE id = ?'
     ),
@@ -83,7 +89,20 @@ function utworzCzlonkostwo(db) {
     return wersja;
   }
 
-  return { wyjdzZGrupy, propagujUzyty, ukryjBonDlaGrupy };
+  // Symetrycznie do propagujUzyty: cofnięcie „wykorzystany” w całej rodzinie kopii (uzyty=0, uzyty_kiedy=NULL,
+  // uzyty_przez_link=0, nowa wersja). Zwraca nową wersję albo null, gdy nic się nie zmieniło.
+  function propagujPrzywrocenie(bonId) {
+    const b = q.korzen.get(bonId);
+    if (!b) return null;
+    const korzen = b.zrodlo_id || b.id;
+    const wiersze = q.rodzinaUzyta.all(korzen, korzen);
+    if (wiersze.length === 0) return null;
+    const wersja = nastepnaWersja(db);
+    for (const w of wiersze) q.ustawNieuzyty.run(wersja, w.id);
+    return wersja;
+  }
+
+  return { wyjdzZGrupy, propagujUzyty, propagujPrzywrocenie, ukryjBonDlaGrupy };
 }
 
 // „Anna K.” z odszyfrowanego profilu (gdy brak profilu: „Użytkownik”)

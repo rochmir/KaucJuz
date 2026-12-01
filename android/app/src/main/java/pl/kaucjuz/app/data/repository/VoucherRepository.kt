@@ -15,7 +15,6 @@ import pl.kaucjuz.app.data.local.entity.VoucherEntity
 import pl.kaucjuz.app.data.mapper.isOwnedBy
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toEntity
-import pl.kaucjuz.app.data.mapper.toForeignSyncDto
 import pl.kaucjuz.app.data.mapper.toSyncDto
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
@@ -28,6 +27,7 @@ import pl.kaucjuz.app.data.sync.SyncLock
 import pl.kaucjuz.app.data.sync.SyncScheduler
 import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Voucher
+import pl.kaucjuz.app.domain.model.VoucherArchive
 import pl.kaucjuz.app.domain.model.isArchived
 import pl.kaucjuz.app.util.minuteTicker
 import java.time.LocalDate
@@ -161,25 +161,28 @@ class VoucherRepository @Inject constructor(
     }
 
     /** Oznaczenie „wykorzystany” jest dozwolone także dla bonów rodzinnych innych członków grupy. */
-    suspend fun markUsed(id: String): Boolean {
+    suspend fun markUsed(id: String, toArchive: Boolean = false): Boolean {
         if (voucherDao.getById(id) == null) return false
         val now = System.currentTimeMillis()
-        voucherDao.markUsed(id = id, usedAt = now, modifiedAt = now)
+        // „Do archiwum”: cofamy czas użycia o okres karencji, więc bon od razu ląduje w archiwum
+        val usedAt = if (toArchive) now - VoucherArchive.HOLD_MS else now
+        voucherDao.markUsed(id = id, usedAt = usedAt, modifiedAt = now)
         syncScheduler.syncNow()
         return true
     }
 
-    /** Tylko dla własnych bonów; zwraca false, gdy bon jest cudzy lub nie istnieje. */
+    /** Własne i cudze bony rodzinne (każdy członek grupy); zwraca false, gdy bon nie istnieje. */
     suspend fun restore(id: String): Boolean {
-        if (!isOwnVoucher(id)) return false
+        if (voucherDao.getById(id) == null) return false
         voucherDao.restore(id = id, modifiedAt = System.currentTimeMillis())
         syncScheduler.syncNow()
         return true
     }
 
-    /** Tylko dla własnych bonów; zwraca false, gdy bon jest cudzy lub nie istnieje. */
-    suspend fun delete(id: String): Boolean {
-        if (!isOwnVoucher(id)) return false
+    /** Własne bony; cudze tylko gdy [asGroupAdmin] (serwer i tak sprawdza uprawnienie). */
+    suspend fun delete(id: String, asGroupAdmin: Boolean = false): Boolean {
+        if (!asGroupAdmin && !isOwnVoucher(id)) return false
+        if (voucherDao.getById(id) == null) return false
         voucherDao.markDeleted(id = id, modifiedAt = System.currentTimeMillis())
         syncScheduler.syncNow()
         return true
@@ -274,10 +277,11 @@ class VoucherRepository @Inject constructor(
         var pushError: ApiResult<Unit>? = null
 
         // (a) push: wyślij dirty (syncError == null) w paczkach po 200 do /bony/sync.
-        // Cudze bony (grupa) wysyłamy tylko z oznaczeniem "wykorzystany" - bez usunięcia/przywrócenia.
-        fun dtoFor(e: VoucherEntity) = if (e.isOwnedBy(initialUserId)) e.toSyncDto() else e.toForeignSyncDto()
+        // Cudze bony (grupa): wykorzystanie i przywrócenie (każdy członek) oraz usunięcie (admin; serwer weryfikuje).
+        fun dtoFor(e: VoucherEntity) = e.toSyncDto()
 
-        val dirty = voucherDao.getDirty().filter { it.isOwnedBy(initialUserId) || it.used }
+        val dirty = voucherDao.getDirty()
+            .filter { it.isOwnedBy(initialUserId) || it.used || it.restorePending || it.deleted }
         for (chunk in dirty.chunked(200)) {
             if (!isSessionValid()) return ApiResult.Success(Unit)
 

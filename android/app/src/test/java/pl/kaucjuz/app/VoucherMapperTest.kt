@@ -10,7 +10,6 @@ import pl.kaucjuz.app.data.local.entity.VoucherEntity
 import pl.kaucjuz.app.data.mapper.isOwnedBy
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toEntity
-import pl.kaucjuz.app.data.mapper.toForeignSyncDto
 import pl.kaucjuz.app.data.mapper.toSyncDto
 import pl.kaucjuz.app.data.remote.ApiErrorType
 import pl.kaucjuz.app.data.remote.dto.VoucherDto
@@ -91,13 +90,6 @@ class VoucherMapperGroupTest {
     @Test
     fun toSyncDto_includesFamily() {
         assertEquals(true, entity(family = true).toSyncDto().rodzinny)
-    }
-
-    @Test
-    fun foreignSyncDto_neverDeletesOrRestores() {
-        val dto = entity(ownerId = "other", deleted = true, restorePending = true).toForeignSyncDto()
-        assertEquals(false, dto.usuniety)
-        assertNull(dto.przywroc)
     }
 
     @Test

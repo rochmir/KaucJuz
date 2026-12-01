@@ -119,7 +119,3 @@ fun VoucherEntity.toSyncDto(): SyncVoucherItemDto = SyncVoucherItemDto(
     rodzinny = family,
     przywroc = if (restorePending) true else null
 )
-
-/** Cudzy bon (grupa): serwer przyjmuje tylko oznaczenie „wykorzystany”; nigdy nie wysyłamy usunięcia ani przywrócenia. */
-fun VoucherEntity.toForeignSyncDto(): SyncVoucherItemDto =
-    toSyncDto().copy(usuniety = false, przywroc = null)

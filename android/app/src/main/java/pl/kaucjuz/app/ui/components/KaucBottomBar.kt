@@ -47,6 +47,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -102,6 +106,8 @@ fun KaucBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val c = KaucTheme.colors
+    // 0..1: jak blisko środka paska (przycisku skanowania) jest teraz przesuwająca się pigułka
+    var fabBoost by remember { mutableFloatStateOf(0f) }
     // Zewnętrzny kontener obejmuje też wystającą część FAB-a, żeby cała była klikalna.
     Box(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(top = FabLift)) {
@@ -148,6 +154,12 @@ fun KaucBottomBar(
                         label = "bottomBarPillX",
                     )
 
+                    SideEffect {
+                        val pillCenter = animatedPillX + 28.dp
+                        val dist = kotlin.math.abs((pillCenter - maxWidth / 2).value)
+                        fabBoost = (1f - dist / (itemWidth.value * 1.3f)).coerceIn(0f, 1f)
+                    }
+
                     // Jedna pigułka rysowana pod rzędem ikon, płynnie przesuwająca się ze spring
                     Box(
                         modifier = Modifier
@@ -179,6 +191,13 @@ fun KaucBottomBar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .size(FabSize)
+                // delikatne „podskoczenie” z powiększeniem, gdy pigułka przejeżdża pod przyciskiem
+                .graphicsLayer {
+                    val k = fabBoost
+                    scaleX = 1f + 0.14f * k
+                    scaleY = 1f + 0.14f * k
+                    translationY = -5.dp.toPx() * k
+                }
                 .shadow(
                     elevation = 10.dp,
                     shape = CircleShape,

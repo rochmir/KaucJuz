@@ -18,7 +18,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
-import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -116,14 +115,7 @@ import pl.kaucjuz.app.ui.theme.KaucGradient
 import pl.kaucjuz.app.ui.theme.KaucShapes
 import pl.kaucjuz.app.ui.theme.KaucTheme
 import pl.kaucjuz.app.ui.theme.kaucShadow
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
-
-// shortcut: próg dobrany na oko, skalibrować na kilku telefonach
-private const val SHARPNESS_THRESHOLD = 180.0
-private const val MIN_CONTRAST_VARIANCE = 80.0
-private const val CONSECUTIVE_FRAMES_REQUIRED = 3
 
 @Composable
 fun ScanScreen(
@@ -172,28 +164,20 @@ fun ScanScreen(
     var hasFlashUnit by remember { mutableStateOf(false) }
     var isAnalyzing by remember { mutableStateOf(false) }
     var frozenBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var autoCaptureTriggered by remember { mutableStateOf(false) }
-    val consecutiveSharpFrames = remember { AtomicInteger(0) }
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
 
     var cameraInstance by remember { mutableStateOf<Camera?>(null) }
     var cameraProviderInstance by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var imageCaptureInstance by remember { mutableStateOf<ImageCapture?>(null) }
     var previewViewInstance by remember { mutableStateOf<PreviewView?>(null) }
 
-    // Po jednym auto-zdjęciu nie powtarzamy, dopóki użytkownik nie wróci do skanowania (ON_RESUME)
+    // Po powrocie do skanera odmrażamy podgląd
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        autoCaptureTriggered = false
         isAnalyzing = false
         frozenBitmap = null
-        consecutiveSharpFrames.set(0)
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            try {
-                analysisExecutor.shutdown()
-            } catch (_: Exception) {}
             try {
                 if (isTorchOn) {
                     cameraInstance?.cameraControl?.enableTorch(false)
@@ -205,24 +189,16 @@ fun ScanScreen(
         }
     }
 
-    // Wykonywanie zdjęcia (ręczna migawka oraz auto-capture po stop-klatce 200 ms tą samą ścieżką)
-    fun triggerCapture(isAuto: Boolean = false) {
+    // Zdjęcie ręczną migawką; zamrożona klatka zostaje pod animacją odczytu
+    fun triggerCapture() {
         val imageCapture = imageCaptureInstance ?: return
         if (isAnalyzing) return
 
-        if (!isAuto) {
-            appHaptics.confirm()
-        }
-
+        appHaptics.confirm()
         isAnalyzing = true
-        // Stop-klatka: zamroź podgląd – pokaż bitmapę z PreviewView.bitmap nad podglądem
         frozenBitmap = previewViewInstance?.bitmap
 
         coroutineScope.launch {
-            if (isAuto) {
-                delay(200) // 200 ms stop-klatki przed wyzwoleniem migawki
-            }
-
             val startMs = System.currentTimeMillis()
             val executor = ContextCompat.getMainExecutor(context)
 
@@ -520,100 +496,6 @@ fun ScanScreen(
                                     .build()
                                 imageCaptureInstance = imageCapture
 
-                                val imageAnalysis = ImageAnalysis.Builder()
-                                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                                    .setTargetResolution(android.util.Size(640, 480))
-                                    .build()
-
-                                imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
-                                    try {
-                                        if (isAnalyzing || autoCaptureTriggered) {
-                                            return@setAnalyzer
-                                        }
-
-                                        val planes = imageProxy.planes
-                                        if (planes.isEmpty()) return@setAnalyzer
-
-                                        val yPlane = planes[0]
-                                        val buffer = yPlane.buffer
-                                        val rowStride = yPlane.rowStride
-                                        val pixelStride = yPlane.pixelStride
-                                        val width = imageProxy.width
-                                        val height = imageProxy.height
-
-                                        // Centralny obszar kadru (środkowe 50% kadru)
-                                        val startX = width / 4
-                                        val endX = (width * 3) / 4
-                                        val startY = height / 4
-                                        val endY = (height * 3) / 4
-                                        val step = 3 // próbkowanie co 3 piksele (z zakresu 2–4)
-
-                                        var sumL = 0.0
-                                        var sumLSq = 0.0
-                                        var sumY = 0.0
-                                        var sumYSq = 0.0
-                                        var count = 0
-                                        val limit = buffer.limit()
-
-                                        for (y in (startY + step) until (endY - step) step step) {
-                                            val rowOffset = y * rowStride
-                                            val prevRowOffset = (y - step) * rowStride
-                                            val nextRowOffset = (y + step) * rowStride
-                                            for (x in (startX + step) until (endX - step) step step) {
-                                                val centerIdx = rowOffset + x * pixelStride
-                                                val leftIdx = rowOffset + (x - step) * pixelStride
-                                                val rightIdx = rowOffset + (x + step) * pixelStride
-                                                val topIdx = prevRowOffset + x * pixelStride
-                                                val bottomIdx = nextRowOffset + x * pixelStride
-
-                                                if (centerIdx < limit && leftIdx < limit && rightIdx < limit && topIdx < limit && bottomIdx < limit) {
-                                                    val center = buffer.get(centerIdx).toInt() and 0xFF
-                                                    val left = buffer.get(leftIdx).toInt() and 0xFF
-                                                    val right = buffer.get(rightIdx).toInt() and 0xFF
-                                                    val top = buffer.get(topIdx).toInt() and 0xFF
-                                                    val bottom = buffer.get(bottomIdx).toInt() and 0xFF
-
-                                                    val laplacian = (left + right + top + bottom - 4 * center).toDouble()
-                                                    sumL += laplacian
-                                                    sumLSq += laplacian * laplacian
-
-                                                    sumY += center
-                                                    sumYSq += (center * center).toDouble()
-                                                    count++
-                                                }
-                                            }
-                                        }
-
-                                        if (count > 0) {
-                                            val meanL = sumL / count
-                                            val varL = (sumLSq / count) - (meanL * meanL)
-
-                                            val meanY = sumY / count
-                                            val varY = (sumYSq / count) - (meanY * meanY)
-
-                                            val isSharp = varL >= SHARPNESS_THRESHOLD
-                                            val hasContrast = varY >= MIN_CONTRAST_VARIANCE
-
-                                            if (isSharp && hasContrast) {
-                                                val consecutive = consecutiveSharpFrames.incrementAndGet()
-                                                if (consecutive >= CONSECUTIVE_FRAMES_REQUIRED) {
-                                                    autoCaptureTriggered = true
-                                                    coroutineScope.launch(Dispatchers.Main) {
-                                                        if (!isAnalyzing) {
-                                                            triggerCapture(isAuto = true)
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                consecutiveSharpFrames.set(0)
-                                            }
-                                        }
-                                    } catch (_: Exception) {
-                                    } finally {
-                                        imageProxy.close()
-                                    }
-                                }
-
                                 val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
                                 try {
@@ -623,7 +505,6 @@ fun ScanScreen(
                                         cameraSelector,
                                         preview,
                                         imageCapture,
-                                        imageAnalysis,
                                     )
                                     cameraInstance = camera
                                     hasFlashUnit = camera.cameraInfo.hasFlashUnit()
@@ -840,7 +721,7 @@ fun ScanScreen(
                         .clickable(
                             role = Role.Button,
                             enabled = !isAnalyzing,
-                            onClick = { triggerCapture(isAuto = false) },
+                            onClick = { triggerCapture() },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

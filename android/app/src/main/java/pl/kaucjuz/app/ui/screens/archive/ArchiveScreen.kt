@@ -197,29 +197,23 @@ fun ArchiveScreen(
                 }
             },
             confirmButton = {
-                if (v.isOwn) {
-                    TextButton(
-                        onClick = {
-                            selected = null
-                            scope.launch {
-                                if (viewModel.restore(v.id)) toastHost.showSnackbar(restoredMsg)
-                            }
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.voucher_settings_restore),
-                            color = c.zielenTekst,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                } else {
-                    TextButton(onClick = { selected = null }) {
-                        Text(stringResource(R.string.archive_close), color = c.pom)
-                    }
+                TextButton(
+                    onClick = {
+                        selected = null
+                        scope.launch {
+                            if (viewModel.restore(v.id)) toastHost.showSnackbar(restoredMsg)
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.voucher_settings_restore),
+                        color = c.zielenTekst,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             },
             dismissButton = {
-                if (v.isOwn) {
+                if (viewModel.canDelete(v)) {
                     TextButton(
                         onClick = {
                             deleteTarget = item
@@ -257,7 +251,7 @@ fun ArchiveScreen(
                     onClick = {
                         deleteTarget = null
                         scope.launch {
-                            if (viewModel.delete(item.voucher.id)) toastHost.showSnackbar(deletedMsg)
+                            if (viewModel.delete(item.voucher)) toastHost.showSnackbar(deletedMsg)
                         }
                     },
                 ) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -172,11 +174,25 @@ fun WalletScreen(
                         contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier.height(36.dp),
                     )
-                    CircleIconButton(
-                        icon = Icons.Rounded.Person,
-                        contentDescription = stringResource(R.string.screen_settings),
-                        onClick = onOpenSettings,
-                    )
+                    val avatar by viewModel.avatar.collectAsStateWithLifecycle(initialValue = null)
+                    val avatarBmp = avatar
+                    if (avatarBmp == null) {
+                        CircleIconButton(
+                            icon = Icons.Rounded.Person,
+                            contentDescription = stringResource(R.string.screen_settings),
+                            onClick = onOpenSettings,
+                        )
+                    } else {
+                        androidx.compose.foundation.Image(
+                            bitmap = avatarBmp.asImageBitmap(),
+                            contentDescription = stringResource(R.string.screen_settings),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .clickable(onClick = onOpenSettings),
+                        )
+                    }
                 }
             }
         },
@@ -189,6 +205,22 @@ fun WalletScreen(
                         .padding(bottom = bottomBarContentPadding()),
                 ) {
                     val count = state.selectedVoucherIds.size
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { viewModel.useSelected(toArchive = false) },
+                            modifier = Modifier.weight(1f),
+                            enabled = count > 0,
+                        ) { Text("Wykorzystaj") }
+                        OutlinedButton(
+                            onClick = { viewModel.useSelected(toArchive = true) },
+                            modifier = Modifier.weight(1f),
+                            enabled = count > 0,
+                        ) { Text("Do archiwum") }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     GradientButton(
                         text = "Udostępnij ($count)",
                         onClick = {
@@ -197,7 +229,7 @@ fun WalletScreen(
                             onShareMultiple(ids)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = count > 0,
+                        enabled = count > 0 && state.selectedAllOwn,
                     )
                 }
             } else {
@@ -293,7 +325,7 @@ fun WalletScreen(
                             isSelectionMode = state.isSelectionMode,
                             onClick = {
                                 if (state.isSelectionMode) {
-                                    if (item.voucher.isOwn && !item.voucher.used) {
+                                    if (!item.voucher.used && item.voucher.status != VoucherStatus.EXPIRED) {
                                         viewModel.toggleSelection(item.voucher.id)
                                     }
                                 } else {
@@ -301,7 +333,7 @@ fun WalletScreen(
                                 }
                             },
                             onLongClick = {
-                                if (item.voucher.isOwn && !item.voucher.used) {
+                                if (!item.voucher.used && item.voucher.status != VoucherStatus.EXPIRED) {
                                     if (state.isSelectionMode) {
                                         viewModel.toggleSelection(item.voucher.id)
                                     } else {

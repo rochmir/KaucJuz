@@ -106,7 +106,13 @@ function utworzBony({ db, krypto, konta }) {
   );
   const qPobierzBonPelny = db.prepare('SELECT * FROM bony WHERE id = ?');
   const qGrupaUzytkownika = db.prepare('SELECT grupa_id FROM uzytkownicy WHERE id = ?');
-  const qWstawBon = db.prepare(`
+  const qAdminGrupy = db.prepare('SELECT admin_id FROM grupy WHERE id = ?');
+  const qUsunCudzy = db.prepare(`
+    UPDATE bony SET usuniety = 1, kod_szyfr = NULL, typ_kodu_szyfr = NULL, adres_szyfr = NULL,
+                    zmieniono = ?, wersja = ?
+    WHERE id = ?
+  `);
+  const qWstawBon =db.prepare(`
     INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
                       uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
@@ -230,12 +236,30 @@ function utworzBony({ db, krypto, konta }) {
       for (const b of d.bony) {
         const istn = qPobierzBonPelny.get(b.id);
 
-        // Cudzy bon: tylko członek tej samej grupy i tylko bon rodzinny – wolno wyłącznie oznaczyć jako wykorzystany
+        // Cudzy bon: tylko członek tej samej grupy i tylko bon rodzinny. Wolno: oznaczyć jako wykorzystany (każdy
+        // członek), przywrócić (uzyty=false + przywroc=true, każdy członek, tylko gdy zmieniono nowsze niż
+        // uzyty_kiedy) oraz usunąć (usuniety=true, tylko admin grupy; zwykły członek dostaje id w odrzucone).
         if (istn && istn.uzytkownik_id !== u.id) {
           const grupaWlasciciela = qGrupaUzytkownika.get(istn.uzytkownik_id)?.grupa_id ?? null;
           if (wGrupie && grupaWlasciciela === wGrupie && istn.rodzinny === 1 && istn.usuniety === 0) {
+            if (b.usuniety === true) {
+              if (qAdminGrupy.get(wGrupie)?.admin_id === u.id) {
+                const wersjaBonu = nastepnaWersja(db);
+                qUsunCudzy.run(Math.max(b.zmieniono, istn.zmieniono), wersjaBonu, b.id);
+                czlonkostwo.ukryjBonDlaGrupy(b.id, wGrupie, wersjaBonu);
+                przetworzoneBony.push(opisBonu(qPobierzBonPelny.get(b.id), cache));
+              } else {
+                odrzucone.push(b.id);
+              }
+              continue;
+            }
             if (b.uzyty === true && istn.uzyty === 0) {
               czlonkostwo.propagujUzyty(istn.id, b.uzytyKiedy ?? teraz, null);
+            } else if (
+              b.uzyty === false && b.przywroc === true && istn.uzyty === 1 &&
+              (istn.uzyty_kiedy === null || b.zmieniono > istn.uzyty_kiedy)
+            ) {
+              czlonkostwo.propagujPrzywrocenie(istn.id);
             }
             przetworzoneBony.push(opisBonu(qPobierzBonPelny.get(b.id), cache));
           } else {

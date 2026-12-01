@@ -37,6 +37,7 @@ sealed interface ProfileEvent {
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val avatarStore: pl.kaucjuz.app.data.session.AvatarStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -51,6 +52,10 @@ class ProfileViewModel @Inject constructor(
     val events: SharedFlow<ProfileEvent> = _events.asSharedFlow()
 
     private var touched = false
+
+    val avatar = avatarStore.bitmap
+    fun setAvatar(uri: android.net.Uri) { viewModelScope.launch { avatarStore.save(uri) } }
+    fun removeAvatar() = avatarStore.remove()
 
     init {
         // Gdy profil nie był jeszcze pobrany, uzupełnij pola po jego pojawieniu się (jeśli użytkownik nic nie wpisał).

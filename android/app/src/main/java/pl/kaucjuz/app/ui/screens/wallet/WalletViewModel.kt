@@ -46,13 +46,18 @@ data class WalletUiState(
     val isSelectionMode: Boolean = false,
     val selectedVoucherIds: Set<String> = emptySet(),
     val selectedSumGr: Int = 0,
+    /** Udostępnić można tylko własne bony; grupowe wykorzystanie działa na każdym bonie rodzinnym. */
+    val selectedAllOwn: Boolean = true,
 )
 
 @HiltViewModel
 class WalletViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
+    avatarStore: pl.kaucjuz.app.data.session.AvatarStore,
 ) : ViewModel() {
+
+    val avatar = avatarStore.bitmap
 
     private data class SelectionState(
         val isSelectionMode: Boolean = false,
@@ -67,13 +72,14 @@ class WalletViewModel @Inject constructor(
         voucherRepository.observeWalletVouchers(),
         networkRepository.observe(),
         _selectedFilter,
-        _isRefreshing,
-        _selectionState,
-    ) { vouchers, networks, filter, refreshing, selection ->
+        combine(_isRefreshing, _selectionState) { r, sel -> r to sel },
+        voucherRepository.observeVouchers(),
+    ) { vouchers, networks, filter, (refreshing, selection), allVouchers ->
         var totalGr = 0
         var activeGr = 0
-        var usedGr = 0
-        var expiredGr = 0
+        val sums30 = last30DaysSums(allVouchers)
+        val usedGr = sums30.first
+        val expiredGr = sums30.second
 
         val networkMap = networks.associateBy { it.id }
 
@@ -81,11 +87,7 @@ class WalletViewModel @Inject constructor(
             val amount = v.amountGr
             if (amount != null) {
                 totalGr += amount
-                when (v.status) {
-                    VoucherStatus.USED -> usedGr += amount
-                    VoucherStatus.EXPIRED -> expiredGr += amount
-                    VoucherStatus.ACTIVE, VoucherStatus.EXPIRING -> activeGr += amount
-                }
+                if (v.status == VoucherStatus.ACTIVE || v.status == VoucherStatus.EXPIRING) activeGr += amount
             }
         }
 
@@ -124,7 +126,7 @@ class WalletViewModel @Inject constructor(
         }
 
         val validSelectedIds = selection.selectedIds.filter { id ->
-            vouchers.any { it.id == id && it.isOwn && !it.used }
+            vouchers.any { it.id == id && !it.used && it.status != VoucherStatus.EXPIRED }
         }.toSet()
         val selectedSum = vouchers
             .filter { it.id in validSelectedIds }
@@ -146,6 +148,7 @@ class WalletViewModel @Inject constructor(
             isSelectionMode = selection.isSelectionMode,
             selectedVoucherIds = validSelectedIds,
             selectedSumGr = selectedSum,
+            selectedAllOwn = vouchers.filter { it.id in validSelectedIds }.all { it.isOwn },
         )
     }.stateIn(
         scope = viewModelScope,
@@ -176,6 +179,13 @@ class WalletViewModel @Inject constructor(
             isSelectionMode = false,
             selectedIds = emptySet(),
         )
+    }
+
+    /** Grupowe wykorzystanie zaznaczonych bonów; [toArchive] od razu przenosi je do archiwum. */
+    fun useSelected(toArchive: Boolean) {
+        val ids = _selectionState.value.selectedIds.toList()
+        exitSelectionMode()
+        viewModelScope.launch { ids.forEach { voucherRepository.markUsed(it, toArchive) } }
     }
 
     fun selectFilter(filter: String) {
@@ -211,3 +221,24 @@ class WalletViewModel @Inject constructor(
 
 /** Klucz w SavedStateHandle wpisu WALLET: id sieci albo "wszystkie". */
 const val ARG_WALLET_FILTER = "walletFilter"
+
+/**
+ * Wykorzystane / przeterminowane w ostatnich 30 dniach (kwoty w gr). Liczy też bony z archiwum;
+ * dopiero usunięcie bonu wyrzuca go ze statystyk.
+ */
+internal fun last30DaysSums(all: List<Voucher>, today: java.time.LocalDate = java.time.LocalDate.now()): Pair<Int, Int> {
+    val from = today.minusDays(30)
+    val fromMs = from.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    var used = 0
+    var expired = 0
+    for (v in all) {
+        val amount = v.amountGr ?: continue
+        if (v.used) {
+            if ((v.usedAt ?: 0L) >= fromMs) used += amount
+        } else if (v.status == VoucherStatus.EXPIRED) {
+            val exp = v.expiry?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+            if (exp != null && !exp.isBefore(from)) expired += amount
+        }
+    }
+    return used to expired
+}

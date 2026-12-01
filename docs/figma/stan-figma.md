@@ -319,8 +319,8 @@ Klatki tylko w trybie Light, klony ekranów źródłowych postawione obok nich (
 | 05a Formularz – termin: Data | 104:2294 | klik „Tryb terminu” → 05b |
 | 05b Formularz – termin: Liczba dni | 104:2330 | klik „Tryb terminu” → 05a |
 | 05c Edytuj bon | 104:2366 | klik „Zapisz zmiany” → 04 |
-| 06a Skaner – galeria | 105:1871 | po 1,5 s (auto-zdjęcie) lub klik migawki → 06b |
-| 06b Skaner – stop-klatka | 105:1908 | po 200 ms → 06c |
+| 06a Skaner – galeria | 105:1871 | klik migawki → 06b (auto-zdjęcie usunięte w 0.4.1) |
+| 06b Skaner – po migawce: zamrożona klatka | 105:1908 | po 200 ms → 06c |
 | 06c Skaner – odczytuję bon (w ramce) | 105:1945 | po 1,6 s → 05a |
 | 08a Społeczność – równe kafle | 105:1999 | – |
 | 15a Profil – dane zablokowane | 105:2069 | – |
