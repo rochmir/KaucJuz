@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Powiadomienia</string>
+    <string name="notifications_bell_cd">Powiadomienia</string>
+    <string name="notifications_bell_unread_cd">Powiadomienia, nieprzeczytane: %1$d</string>
+    <string name="notifications_mark_all_read">Oznacz wszystkie jako przeczytane</string>
+    <string name="notifications_empty_title">Brak powiadomień</string>
+    <string name="notifications_empty_desc">Tu pojawią się zaproszenia, zmiany w grupie, bony od znajomych, kończące się bony oraz informacje o aplikacji.</string>
+    <string name="notifications_error_network">Nie udało się odświeżyć – brak połączenia z internetem.</string>
+    <string name="notifications_time_today">Dzisiaj, %1$s</string>
+
+    <!-- Zaproszenia -->
+    <string name="notifications_invite_group_title">Zaproszenie do grupy</string>
+    <string name="notifications_invite_group_body">%1$s zaprasza Cię do grupy „%2$s”</string>
+    <string name="notifications_invite_group_body_noname">%1$s zaprasza Cię do grupy rodzinnej</string>
+    <string name="notifications_invite_friend_title">Zaproszenie do znajomych</string>
+    <string name="notifications_invite_friend_body">%1$s zaprasza Cię do znajomych</string>
+    <string name="notifications_invite_accept">Przyjmij</string>
+    <string name="notifications_invite_decline">Odrzuć</string>
+    <string name="notifications_invite_accepted_group">Dołączono do grupy</string>
+    <string name="notifications_invite_accepted_friend">Dodano znajomego</string>
+    <string name="notifications_invite_declined">Odrzucono zaproszenie</string>
+
+    <!-- Bony od znajomych -->
+    <string name="notifications_received_title">Bony od znajomego</string>
+    <plurals name="notifications_received_body">
+        <item quantity="one">%1$s wysłał(a) Ci %2$d bon</item>
+        <item quantity="few">%1$s wysłał(a) Ci %2$d bony</item>
+        <item quantity="many">%1$s wysłał(a) Ci %2$d bonów</item>
+        <item quantity="other">%1$s wysłał(a) Ci %2$d bonów</item>
+    </plurals>
+
+    <!-- Znajomi -->
+    <string name="notifications_new_friend_title">Nowy znajomy</string>
+    <string name="notifications_new_friend_body">%1$s dołączył(a) do Twoich znajomych</string>
+
+    <!-- Grupa rodzinna -->
+    <string name="notifications_group_joined_title">Nowa osoba w grupie</string>
+    <string name="notifications_group_joined_body">%1$s dołączył(a) do grupy „%2$s”</string>
+    <string name="notifications_group_left_title">Zmiana w grupie</string>
+    <string name="notifications_group_left_body">%1$s opuścił(a) grupę „%2$s”</string>
+    <string name="notifications_group_removed_title">Usunięto Cię z grupy</string>
+    <string name="notifications_group_removed_body">Nie należysz już do grupy „%1$s”</string>
+    <string name="notifications_group_admin_title">Jesteś administratorem grupy</string>
+    <string name="notifications_group_admin_body">Przejąłeś(-aś) rolę administratora grupy „%1$s”</string>
+
+    <!-- Aktualizacja aplikacji -->
+    <string name="notifications_update_title">Dostępna nowa wersja</string>
+    <string name="notifications_update_critical_title">Ważna aktualizacja aplikacji</string>
+    <string name="notifications_update_body">Wersja %1$s jest gotowa do pobrania</string>
+    <string name="notifications_update_critical_body">Wersja %1$s jest wymagana do dalszego działania funkcji sieciowych</string>
+
+    <!-- Zgłoszenia -->
+    <string name="notifications_report_status_title">Zmiana statusu zgłoszenia</string>
+    <string name="notifications_report_status_body">Twoje zgłoszenie (%1$s) ma teraz status: %2$s</string>
+    <string name="notifications_report_reply_title">Odpowiedź na zgłoszenie</string>
+    <string name="notifications_report_reply_body">%1$s: %2$s</string>
+
+    <!-- Kończące się bony -->
+    <string name="notifications_voucher_expiring_title">Bon wkrótce wygasa</string>
+    <string name="notifications_voucher_expiring_today">%1$s · %2$s wygasa dzisiaj</string>
+    <plurals name="notifications_voucher_expiring_days">
+        <item quantity="one">%1$s · %2$s wygasa za %3$d dzień</item>
+        <item quantity="few">%1$s · %2$s wygasa za %3$d dni</item>
+        <item quantity="many">%1$s · %2$s wygasa za %3$d dni</item>
+        <item quantity="other">%1$s · %2$s wygasa za %3$d dni</item>
+    </plurals>
+    <string name="notifications_voucher_network_fallback">Bon kaucyjny</string>
+
+    <!-- Konto -->
+    <string name="notifications_profile_incomplete_title">Uzupełnij profil</string>
+    <string name="notifications_profile_incomplete_body">Uzupełnij dane konta, aby korzystać z grupy rodzinnej i udostępniania.</string>
+</resources>

@@ -102,7 +102,8 @@ async function testy() {
 
   // ---------- znajomi ----------
   let l = await zapytaj('GET', '/api/v1/znajomi', { token: ania.token });
-  assert.deepEqual(l.json, { ok: true, znajomi: [], zaproszenie: null });
+  assert.deepEqual(l.json.znajomi, []);
+  assert.ok(l.json.zaproszenie.kod, 'od 0.5 kod znajomego istnieje zawsze');
   assert.equal((await zapytaj('GET', '/api/v1/znajomi')).status, 401);
   const zap = await zapytaj('POST', '/api/v1/znajomi/zaproszenie', { token: ania.token, body: {} });
   assert.equal(zap.status, 201, zap.tekst);
@@ -130,7 +131,7 @@ async function testy() {
   assert.notEqual(zap2.json.zaproszenie.kod, kod);
   assert.equal((await zapytaj('GET', `/api/v1/pub/z/${kod}`)).status, 410);
   assert.equal((await zapytaj('DELETE', '/api/v1/znajomi/zaproszenie', { token: ania.token })).status, 200);
-  assert.equal((await zapytaj('GET', '/api/v1/znajomi', { token: ania.token })).json.zaproszenie, null);
+  assert.notEqual((await zapytaj('GET', '/api/v1/znajomi', { token: ania.token })).json.zaproszenie.kod, zap2.json.zaproszenie.kod);
   krok('znajomi: zaproszenie, podgląd, dodanie, duplikat, własny kod, unieważnienie');
 
   // ---------- bon wysłany znajomemu ----------

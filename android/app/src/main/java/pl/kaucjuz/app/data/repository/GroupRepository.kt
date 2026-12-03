@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import pl.kaucjuz.app.data.mapper.toDomain
+import pl.kaucjuz.app.data.notifications.NotificationCenterRepository
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
 import pl.kaucjuz.app.data.remote.dto.GroupDto
@@ -38,6 +39,7 @@ class GroupRepository @Inject constructor(
     private val sessionStore: SessionStore,
     private val voucherRepository: VoucherRepository,
     private val syncScheduler: SyncScheduler,
+    private val notificationCenterRepository: dagger.Lazy<NotificationCenterRepository>,
     private val json: Json
 ) {
     private val _group = MutableStateFlow<Group?>(null)
@@ -137,6 +139,7 @@ class GroupRepository @Inject constructor(
         return when (result) {
             is ApiResult.Success -> {
                 _group.value = null
+                notificationCenterRepository.get().onLeftGroup()
                 resyncVouchers()
                 ApiResult.Success(Unit)
             }

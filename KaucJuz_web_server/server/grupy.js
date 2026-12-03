@@ -30,6 +30,11 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     ilu: db.prepare('SELECT COUNT(*) AS n FROM uzytkownicy WHERE grupa_id = ?'),
     wstawGrupe: db.prepare('INSERT INTO grupy (id, nazwa_szyfr, admin_id, utworzono) VALUES (?, ?, ?, ?)'),
     dolacz: db.prepare('UPDATE uzytkownicy SET grupa_id = ?, dolaczyl_do_grupy = ? WHERE id = ?'),
+    usunZaproszeniaDoGrupy: db.prepare(
+      "DELETE FROM zaproszenia_bezposrednie WHERE typ = 'grupa' AND do_id = ? AND grupa_id = ?"
+    ),
+    usunZaproszeniaGrupy: db.prepare("DELETE FROM zaproszenia_bezposrednie WHERE typ = 'grupa' AND grupa_id = ?"),
+    grupaUzytkownika: db.prepare('SELECT grupa_id FROM uzytkownicy WHERE id = ?'),
     nazwa: db.prepare('UPDATE grupy SET nazwa_szyfr = ? WHERE id = ?'),
     zaproszenie: db.prepare('UPDATE grupy SET kod_zaproszenia = ?, zaproszenie_wygasa = ? WHERE id = ?'),
     czlonek: db.prepare('SELECT id FROM uzytkownicy WHERE id = ? AND grupa_id = ?'),
@@ -115,7 +120,7 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     const wynik = transakcja(db, () => {
       const teraz = Date.now();
       // u.grupaId z uwierzytelnienia może być nieaktualne tylko przy równoległych żądaniach tego samego konta
-      if (db.prepare('SELECT grupa_id FROM uzytkownicy WHERE id = ?').get(u.id)?.grupa_id) return false;
+      if (q.grupaUzytkownika.get(u.id)?.grupa_id) return false;
       q.wstawGrupe.run(id, krypto.szyfruj(nazwa), u.id, teraz);
       q.dolacz.run(id, teraz, u.id);
       return true;
@@ -166,6 +171,20 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     });
   }
 
+  // Dołącza użytkownika do grupy; wołać wewnątrz transakcja().
+  function dolaczUzytkownika(uzytkownikId, grupaId, { zuzyjKod = false } = {}) {
+    if (q.grupaUzytkownika.get(uzytkownikId)?.grupa_id) return { blad: 'JUZ_W_GRUPIE' };
+    const g = q.grupa.get(grupaId);
+    if (!g) return { blad: 'LINK_NIEAKTYWNY' };
+    if (q.ilu.get(g.id).n >= MAX_CZLONKOW) return { blad: 'GRUPA_PELNA' };
+    q.dolacz.run(g.id, Date.now(), uzytkownikId);
+    q.usunZaproszeniaDoGrupy.run(uzytkownikId, g.id);
+    // bony rodzinne nowego członka mają trafić do pozostałych: nowa wersja globalna
+    if (q.ileRodzinnych.get(uzytkownikId).n > 0) q.podbijRodzinne.run(nastepnaWersja(db), uzytkownikId);
+    if (zuzyjKod) q.zaproszenie.run(null, null, g.id);
+    return { grupaId: g.id };
+  }
+
   async function dolaczDoGrupy(req, res) {
     const u = konta.uwierzytelnij(req);
     if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
@@ -177,15 +196,10 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     if (!REGEX_KOD.test(kod)) return bladApi(res, 410, 'LINK_NIEAKTYWNY', 'Zaproszenie jest nieaktywne.');
 
     const wynik = transakcja(db, () => {
-      if (db.prepare('SELECT grupa_id FROM uzytkownicy WHERE id = ?').get(u.id)?.grupa_id) return { blad: 'JUZ_W_GRUPIE' };
-      const teraz = Date.now();
-      const g = q.grupaPoKodzie.get(kod, teraz);
+      if (q.grupaUzytkownika.get(u.id)?.grupa_id) return { blad: 'JUZ_W_GRUPIE' };
+      const g = q.grupaPoKodzie.get(kod, Date.now());
       if (!g) return { blad: 'LINK_NIEAKTYWNY' };
-      if (q.ilu.get(g.id).n >= MAX_CZLONKOW) return { blad: 'GRUPA_PELNA' };
-      q.dolacz.run(g.id, teraz, u.id);
-      // bony rodzinne nowego członka mają trafić do pozostałych: nowa wersja globalna
-      if (q.ileRodzinnych.get(u.id).n > 0) q.podbijRodzinne.run(nastepnaWersja(db), u.id);
-      return { grupaId: g.id };
+      return dolaczUzytkownika(u.id, g.id, { zuzyjKod: true });
     });
 
     if (wynik.blad === 'JUZ_W_GRUPIE') return bladApi(res, 409, 'JUZ_W_GRUPIE', 'Należysz już do grupy.');
@@ -217,7 +231,10 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     if (typeof d.id !== 'string' || !q.czlonek.get(d.id, k.g.id)) {
       return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Nie ma takiego członka w grupie.');
     }
-    q.ustawAdmina.run(d.id, k.g.id);
+    transakcja(db, () => {
+      q.ustawAdmina.run(d.id, k.g.id);
+      if (d.id !== k.u.id) q.usunZaproszeniaGrupy.run(k.g.id);
+    });
     json(res, 200, { ok: true, grupa: opisGrupy(q.grupa.get(k.g.id), k.u.id) });
   }
 
@@ -253,7 +270,7 @@ function utworzGrupy({ db, krypto, konta, adresPubliczny }) {
     return true;
   }
 
-  return { obsluz };
+  return { obsluz, dolaczUzytkownika };
 }
 
 module.exports = { utworzGrupy };

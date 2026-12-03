@@ -12,7 +12,8 @@ object Routes {
     const val SETTINGS = "settings"
     const val PROFILE_COMPLETE = "profile/complete"
     const val PROFILE_EDIT = "profile/edit"
-    const val SCAN = "scan"
+    const val RECEIVED = "received"
+    const val NOTIFICATIONS = "notifications"
     const val VOUCHER_FORM = "voucherForm"
 
     const val ARG_ID = "id"

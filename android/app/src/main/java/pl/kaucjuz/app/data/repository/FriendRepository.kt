@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import pl.kaucjuz.app.data.mapper.sortFriends
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toFriendInvite
+import pl.kaucjuz.app.data.notifications.NotificationCenterRepository
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
 import pl.kaucjuz.app.data.remote.dto.AddFriendRequest
@@ -34,6 +35,7 @@ import javax.inject.Singleton
 class FriendRepository @Inject constructor(
     private val kaucApi: KaucApi,
     private val sessionStore: SessionStore,
+    private val notificationCenterRepository: dagger.Lazy<NotificationCenterRepository>,
     private val json: Json
 ) {
     private val _friends = MutableStateFlow<List<Friend>>(emptyList())
@@ -99,20 +101,6 @@ class FriendRepository @Inject constructor(
         }
     }
 
-    suspend fun revokeInvite(): ApiResult<Unit> {
-        val uid = currentUserId()
-        val result = safeApiCall(json) { kaucApi.revokeFriendInvite() }
-        if (currentUserId() != uid) return sessionChanged
-        return when (result) {
-            is ApiResult.Success -> {
-                _invite.value = null
-                ApiResult.Success(Unit)
-            }
-            is ApiResult.Error -> result
-            is ApiResult.NetworkError -> result
-        }
-    }
-
     /** Publiczny podgląd zaproszenia: imię osoby zapraszającej. */
     suspend fun previewInvite(code: String): ApiResult<String> {
         val result = safeApiCall(json) { kaucApi.publicFriend(normalizeFriendCode(code)) }
@@ -134,6 +122,7 @@ class FriendRepository @Inject constructor(
                     ApiResult.Error(message = "Brak danych znajomego w odpowiedzi serwera")
                 } else {
                     _friends.update { sortFriends(it.filterNot { f -> f.id == friend.id } + friend) }
+                    notificationCenterRepository.get().onFriendAdded(friend)
                     ApiResult.Success(friend)
                 }
             }

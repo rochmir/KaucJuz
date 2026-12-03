@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Otrzymane bony -->
+    <string name="received_title">Otrzymane bony</string>
+    <string name="received_tile_none">Brak nowych bonów</string>
+    <plurals name="received_tile_waiting">
+        <item quantity="one">%1$d bon czeka</item>
+        <item quantity="few">%1$d bony czekają</item>
+        <item quantity="many">%1$d bonów czeka</item>
+        <item quantity="other">%1$d bonów czeka</item>
+    </plurals>
+    <string name="received_empty_title">Brak otrzymanych bonów</string>
+    <string name="received_empty_hint">Gdy znajomy wyśle Ci bon w aplikacji, pojawi się on tutaj i jednym dotknięciem dodasz go do portfela. Znajomych możesz dodać na ekranie Znajomi.</string>
+    <string name="received_toast_refresh_error">Nie udało się odświeżyć listy otrzymanych bonów</string>
+
+    <!-- Kafelek i lista udostępnionych bonów -->
+    <string name="shared_tile_none">Brak aktywnych</string>
+    <plurals name="shared_tile_vouchers_active">
+        <item quantity="one">%1$d aktywny bon</item>
+        <item quantity="few">%1$d aktywne bony</item>
+        <item quantity="many">%1$d aktywnych bonów</item>
+        <item quantity="other">%1$d aktywnych bonów</item>
+    </plurals>
+    <string name="shared_vouchers_empty">Nie masz teraz żadnych aktywnie udostępnionych bonów. Otwórz bon i wybierz „Udostępnij”, aby wysłać go linkiem lub znajomemu.</string>
+    <plurals name="shared_voucher_shares_count">
+        <item quantity="one">%1$d aktywne udostępnienie</item>
+        <item quantity="few">%1$d aktywne udostępnienia</item>
+        <item quantity="many">%1$d aktywnych udostępnień</item>
+        <item quantity="other">%1$d aktywnych udostępnień</item>
+    </plurals>
+    <string name="shared_entry_link">Link</string>
+    <string name="shared_no_expiry">bez terminu</string>
+    <string name="shared_no_network">Brak</string>
+    <string name="shared_expand">Rozwiń udostępnienia</string>
+    <string name="shared_collapse">Zwiń udostępnienia</string>
+    <plurals name="shared_bundle_info">
+        <item quantity="one">Udostępnienie obejmuje %1$d bon</item>
+        <item quantity="few">Udostępnienie obejmuje %1$d bony</item>
+        <item quantity="many">Udostępnienie obejmuje %1$d bonów</item>
+        <item quantity="other">Udostępnienie obejmuje %1$d bonów</item>
+    </plurals>
+    <string name="shared_revoke_multi_title">Unieważnić udostępnienie?</string>
+    <plurals name="shared_revoke_multi_message">
+        <item quantity="one">To udostępnienie obejmuje %1$d bon. Wybierz, czy chcesz usunąć tylko ten bon, czy unieważnić całe udostępnienie.</item>
+        <item quantity="few">To udostępnienie obejmuje %1$d bony. Wybierz, czy chcesz usunąć tylko ten bon, czy unieważnić całe udostępnienie.</item>
+        <item quantity="many">To udostępnienie obejmuje %1$d bonów. Wybierz, czy chcesz usunąć tylko ten bon, czy unieważnić całe udostępnienie.</item>
+        <item quantity="other">To udostępnienie obejmuje %1$d bonów. Wybierz, czy chcesz usunąć tylko ten bon, czy unieważnić całe udostępnienie.</item>
+    </plurals>
+    <string name="shared_revoke_only_this">Tylko ten bon</string>
+    <plurals name="shared_revoke_whole_share">
+        <item quantity="one">Całe udostępnienie (%1$d bon)</item>
+        <item quantity="few">Całe udostępnienie (%1$d bony)</item>
+        <item quantity="many">Całe udostępnienie (%1$d bonów)</item>
+        <item quantity="other">Całe udostępnienie (%1$d bonów)</item>
+    </plurals>
+    <string name="shared_toast_voucher_removed">Usunięto bon z udostępnienia</string>
+</resources>

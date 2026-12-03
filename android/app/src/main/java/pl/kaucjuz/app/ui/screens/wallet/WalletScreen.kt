@@ -1,5 +1,8 @@
 package pl.kaucjuz.app.ui.screens.wallet
 
+import androidx.compose.runtime.remember
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.ConfirmationNumber
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Warning
@@ -96,12 +101,14 @@ fun WalletScreen(
     onOpenVoucher: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onShareMultiple: (List<String>) -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     initialFilter: String? = null,
     onFilterConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -164,8 +171,8 @@ fun WalletScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .height(54.dp)
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                        .height(56.dp)
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -176,22 +183,58 @@ fun WalletScreen(
                     )
                     val avatar by viewModel.avatar.collectAsStateWithLifecycle(initialValue = null)
                     val avatarBmp = avatar
-                    if (avatarBmp == null) {
-                        CircleIconButton(
-                            icon = Icons.Rounded.Person,
-                            contentDescription = stringResource(R.string.screen_settings),
-                            onClick = onOpenSettings,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        NotificationsBellButton(
+                            unreadCount = unreadNotificationsCount,
+                            onClick = onOpenNotifications,
                         )
-                    } else {
-                        androidx.compose.foundation.Image(
-                            bitmap = avatarBmp.asImageBitmap(),
-                            contentDescription = stringResource(R.string.screen_settings),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                .clickable(onClick = onOpenSettings),
-                        )
+                        if (avatarBmp == null) {
+                            val settingsCd = stringResource(R.string.screen_settings)
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                                    .semantics { contentDescription = settingsCd },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .kaucShadow(CircleShape)
+                                        .clip(CircleShape)
+                                        .background(c.pow),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Person,
+                                        contentDescription = null,
+                                        tint = c.tusz,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button, onClick = onOpenSettings),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = avatarBmp.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.screen_settings),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -667,6 +710,76 @@ private fun VoucherRow(
                     ),
                 )
                 StatusBadge(status = item.voucher.status)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsBellButton(
+    unreadCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = KaucTheme.colors
+    val desc = if (unreadCount > 0) {
+        stringResource(R.string.notifications_bell_unread_cd, unreadCount)
+    } else {
+        stringResource(R.string.notifications_bell_cd)
+    }
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            // bez przycinania do koła - licznik wystaje poza ikonę
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 24.dp),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .kaucShadow(CircleShape)
+                .clip(CircleShape)
+                .background(c.pow),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Notifications,
+                contentDescription = null,
+                tint = c.tusz,
+                modifier = Modifier.size(23.dp),
+            )
+        }
+        if (unreadCount > 0) {
+            val badgeText = if (unreadCount > 99) "99+" else unreadCount.toString()
+            val badgeBg = c.koralTekst
+            val badgeFg = if (c.isDark) c.ink else Color.White
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                    .border(1.5.dp, c.tlo, CircleShape)
+                    .clip(CircleShape)
+                    .background(badgeBg)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = badgeText,
+                    color = badgeFg,
+                    style = TextStyle(
+                        fontFamily = Lato,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                    ),
+                    maxLines = 1,
+                )
             }
         }
     }

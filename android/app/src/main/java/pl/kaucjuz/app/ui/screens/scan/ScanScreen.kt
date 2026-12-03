@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +112,13 @@ import pl.kaucjuz.app.domain.model.stripSymbologyPrefix
 import pl.kaucjuz.app.ui.components.GradientButton
 import pl.kaucjuz.app.ui.components.KaucJuzLoader
 import pl.kaucjuz.app.ui.components.KaucTopBar
+import pl.kaucjuz.app.ui.components.bottomBarContentPadding
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import pl.kaucjuz.app.ui.components.ScanShutter
+import pl.kaucjuz.app.ui.components.ScanShutterSize
+import pl.kaucjuz.app.ui.navigation.parseDeepLink
 import pl.kaucjuz.app.ui.rememberAppHaptics
 import pl.kaucjuz.app.ui.theme.KaucGradient
 import pl.kaucjuz.app.ui.theme.KaucShapes
@@ -119,9 +128,11 @@ import kotlin.coroutines.resume
 
 @Composable
 fun ScanScreen(
+    shutter: ScanShutter,
     onBack: () -> Unit,
     onManualEntry: () -> Unit,
     onScanned: (code: String?, codeType: String?, success: Boolean) -> Unit = { _, _, _ -> },
+    onAppLink: (Uri) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ScanViewModel = hiltViewModel(),
 ) {
@@ -164,16 +175,24 @@ fun ScanScreen(
     var hasFlashUnit by remember { mutableStateOf(false) }
     var isAnalyzing by remember { mutableStateOf(false) }
     var frozenBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var appLinkHandled by remember { mutableStateOf(false) }
+    var galleryScanPending by remember { mutableStateOf(false) }
+    val currentOnAppLink by rememberUpdatedState(onAppLink)
 
     var cameraInstance by remember { mutableStateOf<Camera?>(null) }
     var cameraProviderInstance by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var imageCaptureInstance by remember { mutableStateOf<ImageCapture?>(null) }
     var previewViewInstance by remember { mutableStateOf<PreviewView?>(null) }
 
-    // Po powrocie do skanera odmrażamy podgląd
+    // Po powrocie do skanera odmrażamy podgląd (chyba że właśnie analizujemy wynik z galerii)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        isAnalyzing = false
-        frozenBitmap = null
+        if (galleryScanPending) {
+            galleryScanPending = false
+        } else {
+            isAnalyzing = false
+            frozenBitmap = null
+            appLinkHandled = false
+        }
     }
 
     DisposableEffect(Unit) {
@@ -218,17 +237,27 @@ fun ScanScreen(
                         }
                         val frame = bitmap
                         coroutineScope.launch(Dispatchers.Default) {
-                            var scanResult: Pair<String, String>? = null
+                            var outcome: ScanOutcome? = null
                             try {
                                 if (frame != null) {
                                     val inputImage = InputImage.fromBitmap(frame, rotation)
-                                    scanResult = scanBarcodes(inputImage)
-                                    if (scanResult != null) {
+                                    outcome = scanBarcodes(inputImage)
+                                    if (outcome is ScanOutcome.Voucher) {
                                         viewModel.onScanSuccess(frame, rotation)
                                     }
                                 }
                             } catch (_: Exception) {
-                                scanResult = null
+                                outcome = null
+                            }
+
+                            if (outcome is ScanOutcome.AppLink) {
+                                withContext(Dispatchers.Main) {
+                                    if (!appLinkHandled) {
+                                        appLinkHandled = true
+                                        currentOnAppLink(outcome.uri)
+                                    }
+                                }
+                                return@launch
                             }
 
                             val elapsed = System.currentTimeMillis() - startMs
@@ -239,8 +268,9 @@ fun ScanScreen(
 
                             withContext(Dispatchers.Main) {
                                 isAnalyzing = false
-                                if (scanResult != null) {
-                                    onScanned(scanResult.first, scanResult.second, true)
+                                val voucher = outcome as? ScanOutcome.Voucher
+                                if (voucher != null) {
+                                    onScanned(voucher.code, voucher.formatContract, true)
                                 } else {
                                     onScanned(null, null, false)
                                 }
@@ -264,17 +294,25 @@ fun ScanScreen(
         }
     }
 
+    // Migawką jest przycisk z dolnego paska - przekazujemy mu akcję i miejsce docelowe
+    SideEffect {
+        shutter.enabled = !isAnalyzing
+        shutter.onClick = { triggerCapture() }
+    }
+    var screenCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
     // Wybór zdjęcia bonu z galerii
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri != null && !isAnalyzing) {
+            galleryScanPending = true
             isAnalyzing = true
             appHaptics.confirm()
 
             coroutineScope.launch {
                 val startMs = System.currentTimeMillis()
-                var scanResult: Pair<String, String>? = null
+                var outcome: ScanOutcome? = null
                 var galleryBitmap: Bitmap? = null
 
                 try {
@@ -293,12 +331,22 @@ fun ScanScreen(
                     frozenBitmap = galleryBitmap
 
                     val inputImage = InputImage.fromFilePath(context, uri)
-                    scanResult = scanBarcodes(inputImage)
-                    if (scanResult != null && galleryBitmap != null) {
+                    outcome = scanBarcodes(inputImage)
+                    if (outcome is ScanOutcome.Voucher && galleryBitmap != null) {
                         viewModel.onScanSuccess(galleryBitmap, 0)
                     }
                 } catch (_: Exception) {
-                    scanResult = null
+                    outcome = null
+                }
+
+                if (outcome is ScanOutcome.AppLink) {
+                    withContext(Dispatchers.Main) {
+                        if (!appLinkHandled) {
+                            appLinkHandled = true
+                            currentOnAppLink(outcome.uri)
+                        }
+                    }
+                    return@launch
                 }
 
                 val elapsed = System.currentTimeMillis() - startMs
@@ -307,8 +355,9 @@ fun ScanScreen(
 
                 withContext(Dispatchers.Main) {
                     isAnalyzing = false
-                    if (scanResult != null) {
-                        onScanned(scanResult.first, scanResult.second, true)
+                    val voucher = outcome as? ScanOutcome.Voucher
+                    if (voucher != null) {
+                        onScanned(voucher.code, voucher.formatContract, true)
                     } else {
                         onScanned(null, null, false)
                     }
@@ -324,8 +373,10 @@ fun ScanScreen(
                 onBack = onBack,
             )
         },
+        bottomBar = { Spacer(Modifier.height(bottomBarContentPadding())) },
         containerColor = c.tlo,
-        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.fillMaxSize().onGloballyPositioned { screenCoords = it },
     ) { paddingValues ->
         if (!hasCameraHardware) {
             Column(
@@ -428,15 +479,20 @@ fun ScanScreen(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.scan_manual_entry),
-                    color = c.pom,
-                    style = MaterialTheme.typography.labelLarge,
+                Box(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(KaucShapes.Button)
                         .clickable(role = Role.Button, onClick = onManualEntry)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.scan_manual_entry),
+                        color = c.pom,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
             return@Scaffold
         }
@@ -445,7 +501,7 @@ fun ScanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val infiniteTransition = rememberInfiniteTransition(label = "scan_line")
@@ -466,7 +522,7 @@ fun ScanScreen(
                     .fillMaxWidth()
                     .weight(1f, fill = true)
                     .wrapContentHeight(Alignment.CenterVertically)
-                    .heightIn(min = 200.dp, max = 520.dp)
+                    .heightIn(min = 160.dp, max = 520.dp)
                     .kaucShadow(frameShape)
                     .clip(frameShape)
                     .background(
@@ -660,7 +716,7 @@ fun ScanScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(14.dp)
-                            .size(42.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(Color(0x990C2419))
                             .clickable(role = Role.Button) {
@@ -689,7 +745,7 @@ fun ScanScreen(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = stringResource(R.string.scan_hint_frame),
+                text = stringResource(R.string.invites05_scan_hint),
                 color = c.pom,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
@@ -704,34 +760,22 @@ fun ScanScreen(
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // Duży okrągły przycisk migawki z gradientem KaucGradient
-                val shutterSize = 72.dp
-                Box(
-                    modifier = Modifier
-                        .size(shutterSize)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = CircleShape,
-                            clip = false,
-                            ambientColor = c.turkus,
-                            spotColor = c.turkus,
-                        )
-                        .clip(CircleShape)
-                        .background(KaucGradient)
-                        .clickable(
-                            role = Role.Button,
-                            enabled = !isAnalyzing,
-                            onClick = { triggerCapture() },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PhotoCamera,
-                        contentDescription = stringResource(R.string.scan_shutter_label),
-                        tint = c.ink,
-                        modifier = Modifier.size(34.dp),
-                    )
-                }
+                // bez aparatu lub zgody miejsca nie ma - przycisk zostaje wtedy w pasku
+                DisposableEffect(Unit) { onDispose { shutter.centerAboveBottom = 0f } }
+                // Puste miejsce, w które wjeżdża przycisk skanera z dolnego paska i staje się migawką.
+                // Mierzone od dołu ekranu, więc wysuwanie skanera nie zmienia wyniku.
+                Spacer(
+                    Modifier
+                        .size(ScanShutterSize)
+                        .onGloballyPositioned { slot ->
+                            val screen = screenCoords?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                            val center = screen.localPositionOf(
+                                slot,
+                                Offset(slot.size.width / 2f, slot.size.height / 2f),
+                            )
+                            shutter.centerAboveBottom = screen.size.height - center.y
+                        },
+                )
 
                 // Bon ze zdjęcia z galerii (ikona w prawym rogu rzędu z migawką)
                 Box(
@@ -770,20 +814,38 @@ fun ScanScreen(
 
             Spacer(Modifier.height(6.dp))
 
-            Text(
-                text = stringResource(R.string.scan_manual_entry),
-                color = c.pom,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            Box(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clip(KaucShapes.Button)
                     .clickable(role = Role.Button, onClick = onManualEntry)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.scan_manual_entry),
+                    color = c.pom,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
         }
     }
 }
 
-private suspend fun scanBarcodes(inputImage: InputImage): Pair<String, String>? =
+internal sealed interface ScanOutcome {
+    data class AppLink(val uri: Uri) : ScanOutcome
+    data class Voucher(val code: String, val formatContract: String) : ScanOutcome
+}
+
+internal fun parseKaucAppLink(rawValue: String?): Uri? {
+    if (rawValue.isNullOrBlank()) return null
+    val cleaned = stripSymbologyPrefix(rawValue).trim()
+    if (cleaned.isEmpty()) return null
+    val uri = runCatching { Uri.parse(cleaned) }.getOrNull() ?: return null
+    return if (parseDeepLink(uri) != null) uri else null
+}
+
+private suspend fun scanBarcodes(inputImage: InputImage): ScanOutcome? =
     suspendCancellableCoroutine { continuation ->
         val options = BarcodeScannerOptions.Builder()
             .setBarcodeFormats(
@@ -801,11 +863,16 @@ private suspend fun scanBarcodes(inputImage: InputImage): Pair<String, String>? 
         val scanner = BarcodeScanning.getClient(options)
         scanner.process(inputImage)
             .addOnSuccessListener { barcodes ->
+                val appLink = barcodes.firstNotNullOfOrNull { parseKaucAppLink(it.rawValue) }
+                if (appLink != null) {
+                    continuation.resume(ScanOutcome.AppLink(appLink))
+                    return@addOnSuccessListener
+                }
                 val match = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }
                 if (match != null && match.rawValue != null) {
                     val rawCleaned = stripSymbologyPrefix(match.rawValue!!)
                     val formatContract = mapBarcodeFormat(match.format)
-                    continuation.resume(Pair(rawCleaned, formatContract))
+                    continuation.resume(ScanOutcome.Voucher(rawCleaned, formatContract))
                 } else {
                     continuation.resume(null)
                 }

@@ -87,6 +87,20 @@ body.weryfikacja-otwarta { overflow: hidden; }
 .zgl-formularz { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--linia); }
 .zgl-formularz[hidden] { display: none; }
 .zgl-formularz .btn { align-self: flex-start; }
+.zgl-zalaczniki { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--linia); }
+.zgl-zalaczniki[hidden] { display: none; }
+.zgl-zal-naglowek { font-size: 12px; font-weight: 700; color: var(--pom); text-transform: uppercase; letter-spacing: .3px; }
+.zgl-zal-siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.zgl-zal-karta { border: 1px solid var(--linia); border-radius: var(--radius-elementu); background: var(--pole); overflow: hidden; display: flex; flex-direction: column; }
+.zgl-zal-ramka { aspect-ratio: 4 / 3; background: #0A1410; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.zgl-zal-podglad-btn { border: 0; padding: 0; margin: 0; background: none; width: 100%; height: 100%; cursor: pointer; display: block; }
+.zgl-zal-media { width: 100%; height: 100%; object-fit: contain; display: block; }
+.zgl-zal-dol { padding: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.zgl-zal-meta { font-size: 11px; color: var(--pom); font-weight: 700; }
+.zgl-zal-akcje { display: flex; gap: 6px; align-items: center; }
+.zgl-modal-karta { max-width: min(92vw, 900px); width: auto; }
+.zgl-modal-tresc { display: flex; align-items: center; justify-content: center; background: #0A1410; padding: 12px; }
+.zgl-modal-media { max-width: 100%; max-height: 75vh; display: block; border-radius: 6px; }
 textarea.pole-tekstowe { resize: vertical; line-height: 1.45; font-family: inherit; }
 
 /* ---------- Regulamin ---------- */

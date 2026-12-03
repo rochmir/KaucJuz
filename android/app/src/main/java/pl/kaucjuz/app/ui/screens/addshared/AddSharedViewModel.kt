@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.data.remote.ApiErrorType
 import pl.kaucjuz.app.data.remote.ApiResult
+import pl.kaucjuz.app.data.repository.FriendRepository
 import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.ShareRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
@@ -45,6 +46,7 @@ class AddSharedViewModel @Inject constructor(
     private val shareRepository: ShareRepository,
     private val voucherRepository: VoucherRepository,
     private val groupRepository: GroupRepository,
+    private val friendRepository: FriendRepository,
 ) : ViewModel() {
 
     private val token: String = savedStateHandle.get<String>(Routes.ARG_TOKEN).orEmpty()
@@ -123,6 +125,7 @@ class AddSharedViewModel @Inject constructor(
             val family = state.inGroup && state.family
             when (val result = voucherRepository.addFromShareLink(token, v.id, family)) {
                 is ApiResult.Success -> {
+                    friendRepository.refreshReceived(force = true)
                     _uiState.update { it.copy(adding = false) }
                     _added.send(result.data)
                 }
@@ -149,6 +152,9 @@ class AddSharedViewModel @Inject constructor(
                     is ApiResult.Success -> addedCount++
                     else -> Unit
                 }
+            }
+            if (addedCount > 0) {
+                friendRepository.refreshReceived(force = true)
             }
             _uiState.update { it.copy(adding = false) }
             _multiAdded.send(addedCount)

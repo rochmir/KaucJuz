@@ -30,7 +30,6 @@
     <string name="community_invite_section">Zaproszenie</string>
     <string name="community_invite_none">Nie ma aktywnego zaproszenia.</string>
     <string name="community_invite_create">Utwórz zaproszenie</string>
-    <string name="community_invite_expires">Ważne do %1$s</string>
     <string name="community_invite_share">Udostępnij zaproszenie</string>
     <string name="community_invite_copy">Kopiuj kod</string>
     <string name="community_invite_revoke">Unieważnij</string>

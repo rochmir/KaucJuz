@@ -86,6 +86,30 @@ class ShareRepository @Inject constructor(
         }
     }
 
+    /** Usuwa jeden bon z udostępnienia (link dalej działa dla pozostałych). */
+    suspend fun removeVoucher(shareId: String, voucherId: String): ApiResult<Unit> {
+        val result = safeApiCall(json) { kaucApi.removeShareVoucher(shareId, voucherId) }
+        return when (result) {
+            is ApiResult.Success -> {
+                shareDao.getById(shareId)?.let { entity ->
+                    val remaining = entity.voucherIds
+                        .split(",")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() && it != voucherId }
+                    if (remaining.isEmpty()) {
+                        shareDao.upsert(entity.copy(voucherIds = "", revoked = true))
+                    } else {
+                        shareDao.upsert(entity.copy(voucherIds = remaining.joinToString(",")))
+                    }
+                }
+                refresh()
+                ApiResult.Success(Unit)
+            }
+            is ApiResult.Error -> result
+            is ApiResult.NetworkError -> result
+        }
+    }
+
     suspend fun revoke(id: String): ApiResult<Unit> {
         val result = safeApiCall(json) {
             kaucApi.revokeShare(id)

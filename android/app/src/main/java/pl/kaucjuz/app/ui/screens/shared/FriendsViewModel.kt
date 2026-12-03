@@ -17,12 +17,8 @@ import kotlinx.coroutines.launch
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.FriendRepository
-import pl.kaucjuz.app.data.repository.NetworkRepository
-import pl.kaucjuz.app.data.repository.VoucherRepository
 import pl.kaucjuz.app.domain.model.Friend
 import pl.kaucjuz.app.domain.model.FriendInvite
-import pl.kaucjuz.app.domain.model.Network
-import pl.kaucjuz.app.domain.model.ReceivedShare
 import javax.inject.Inject
 
 sealed interface FriendPreviewState {
@@ -35,8 +31,6 @@ sealed interface FriendPreviewState {
 data class FriendsUiState(
     val friends: List<Friend> = emptyList(),
     val invite: FriendInvite? = null,
-    val received: List<ReceivedShare> = emptyList(),
-    val networks: Map<String, Network> = emptyMap(),
     val isRefreshing: Boolean = false,
     val isBusy: Boolean = false,
     val preview: FriendPreviewState = FriendPreviewState.Idle,
@@ -50,8 +44,6 @@ sealed interface FriendsEvent {
 @HiltViewModel
 class FriendsViewModel @Inject constructor(
     private val friendRepository: FriendRepository,
-    private val voucherRepository: VoucherRepository,
-    networkRepository: NetworkRepository,
 ) : ViewModel() {
 
     private data class Local(
@@ -67,15 +59,11 @@ class FriendsViewModel @Inject constructor(
     val uiState: StateFlow<FriendsUiState> = combine(
         friendRepository.friends,
         friendRepository.invite,
-        friendRepository.received,
-        networkRepository.observe(),
         local,
-    ) { friends, invite, received, networks, l ->
+    ) { friends, invite, l ->
         FriendsUiState(
             friends = friends,
             invite = invite,
-            received = received,
-            networks = networks.associateBy { it.id },
             isRefreshing = l.refreshing,
             isBusy = l.busy,
             preview = l.preview,
@@ -88,7 +76,6 @@ class FriendsViewModel @Inject constructor(
         viewModelScope.launch {
             if (!silent) local.update { it.copy(refreshing = true) }
             val f = friendRepository.refresh()
-            friendRepository.refreshReceived(force = true)
             local.update { it.copy(refreshing = false) }
             if (!silent) report(f)
         }
@@ -96,28 +83,10 @@ class FriendsViewModel @Inject constructor(
 
     fun createInvite() = action(R.string.friends_toast_invite_created) { friendRepository.createInvite() }
 
-    fun revokeInvite() = action(R.string.friends_toast_invite_revoked) { friendRepository.revokeInvite() }
-
     fun remove(id: String) = action(R.string.friends_toast_removed) { friendRepository.remove(id) }
 
     fun add(code: String, onDone: () -> Unit) =
         action(R.string.friends_toast_added, onDone) { friendRepository.add(code) }
-
-    /** Dodaje odebrany bon do portfela istniejącą ścieżką linku udostępnienia (nowe id lokalnie). */
-    fun addReceived(share: ReceivedShare, voucherId: String) {
-        if (local.value.busy) return
-        viewModelScope.launch {
-            local.update { it.copy(busy = true) }
-            val r = voucherRepository.addFromShareLink(share.token, voucherId, family = false)
-            local.update { it.copy(busy = false) }
-            if (r is ApiResult.Success) {
-                eventChannel.trySend(FriendsEvent.Message(R.string.friends_toast_voucher_added))
-                friendRepository.refreshReceived(force = true)
-            } else {
-                report(r)
-            }
-        }
-    }
 
     private var previewJob: Job? = null
 

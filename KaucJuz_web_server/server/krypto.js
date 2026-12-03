@@ -80,32 +80,43 @@ function utworzKrypto(DATA_DIR) {
   const kHmac = Buffer.from(crypto.hkdfSync('sha256', glowny, sol, 'kaucjuz-hmac-v1', 32));
 
   // wynik = IV(12) || TAG(16) || szyfrogram
-  function szyfruj(tekst) {
-    if (tekst === null || tekst === undefined) return null;
+  function szyfrujBufor(bufor) {
+    if (bufor === null || bufor === undefined) return null;
+    const b = Buffer.isBuffer(bufor) ? bufor : Buffer.from(bufor);
     const iv = crypto.randomBytes(12);
     const c = crypto.createCipheriv('aes-256-gcm', kSzyfr, iv);
-    const dane = Buffer.concat([c.update(String(tekst), 'utf8'), c.final()]);
+    const dane = Buffer.concat([c.update(b), c.final()]);
     return Buffer.concat([iv, c.getAuthTag(), dane]);
   }
 
-  function odszyfruj(bufor) {
+  function odszyfrujBufor(bufor) {
     if (bufor === null || bufor === undefined) return null;
     try {
-      const b = Buffer.from(bufor);
+      const b = Buffer.isBuffer(bufor) ? bufor : Buffer.from(bufor);
       if (b.length < 28) return null;
       const d = crypto.createDecipheriv('aes-256-gcm', kSzyfr, b.subarray(0, 12));
       d.setAuthTag(b.subarray(12, 28));
-      return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+      return Buffer.concat([d.update(b.subarray(28)), d.final()]);
     } catch {
       return null;
     }
+  }
+
+  function szyfruj(tekst) {
+    if (tekst === null || tekst === undefined) return null;
+    return szyfrujBufor(Buffer.from(String(tekst), 'utf8'));
+  }
+
+  function odszyfruj(bufor) {
+    const b = odszyfrujBufor(bufor);
+    return b === null ? null : b.toString('utf8');
   }
 
   function hmac(tekst) {
     return crypto.createHmac('sha256', kHmac).update(String(tekst)).digest();
   }
 
-  return { szyfruj, odszyfruj, hmac, skrot, losowyToken, hashujHaslo, sprawdzHaslo, FALSZYWY_HASH };
+  return { szyfruj, odszyfruj, szyfrujBufor, odszyfrujBufor, hmac, skrot, losowyToken, hashujHaslo, sprawdzHaslo, FALSZYWY_HASH };
 }
 
 module.exports = {

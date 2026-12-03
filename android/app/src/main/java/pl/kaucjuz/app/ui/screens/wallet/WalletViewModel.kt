@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.kaucjuz.app.data.notifications.NotificationCenterRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
 import pl.kaucjuz.app.domain.model.Network
@@ -54,10 +55,14 @@ data class WalletUiState(
 class WalletViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
+    private val notificationCenterRepository: NotificationCenterRepository,
     avatarStore: pl.kaucjuz.app.data.session.AvatarStore,
 ) : ViewModel() {
 
     val avatar = avatarStore.bitmap
+
+    val unreadNotificationsCount: StateFlow<Int> = notificationCenterRepository.unreadCount
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     private data class SelectionState(
         val isSelectionMode: Boolean = false,
@@ -198,8 +203,10 @@ class WalletViewModel @Inject constructor(
             try {
                 val syncJob = async { voucherRepository.sync() }
                 val netJob = async { networkRepository.refresh() }
+                val notifJob = async { notificationCenterRepository.refresh(force = true) }
                 syncJob.await()
                 netJob.await()
+                notifJob.await()
             } finally {
                 _isRefreshing.value = false
             }
@@ -213,8 +220,12 @@ class WalletViewModel @Inject constructor(
 
     fun onResume() {
         viewModelScope.launch {
-            voucherRepository.sync()
-            networkRepository.refresh()
+            val syncJob = async { voucherRepository.sync() }
+            val netJob = async { networkRepository.refresh() }
+            val notifJob = async { notificationCenterRepository.refresh(force = false) }
+            syncJob.await()
+            netJob.await()
+            notifJob.await()
         }
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_over_time">W czasie</string>
+    <string name="stats_range_total">Suma za zakres: %1$s</string>
+    <string name="stats_bar_cd">%1$s: %2$s</string>
+</resources>

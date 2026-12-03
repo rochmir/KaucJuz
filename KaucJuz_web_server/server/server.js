@@ -16,7 +16,9 @@ const { utworzBony } = require('./bony');
 const { utworzUdostepnienia } = require('./udostepnienia');
 const { utworzGrupy } = require('./grupy');
 const { utworzZnajomych } = require('./znajomi');
+const { utworzZaproszenia } = require('./zaproszenia');
 const { utworzZgloszenia } = require('./zgloszenia');
+const { utworzZalaczniki } = require('./zalaczniki');
 const { utworzPubliczne } = require('./publiczne');
 const { utworzAdmin } = require('./admin');
 
@@ -33,6 +35,7 @@ const LIMIT_TESTY_IP = 10; // na godzinę
 const GODZINA = 60 * 60 * 1000;
 
 const ZDJECIA_DIR = path.join(DATA_DIR, 'zdjecia');
+const ZALACZNIKI_DIR = path.join(DATA_DIR, 'zalaczniki');
 const TMP_DIR = path.join(DATA_DIR, 'tmp');
 const TESTERZY_PLIK = path.join(DATA_DIR, 'testerzy.jsonl');
 const APK_DIR = path.join(DATA_DIR, 'apk');
@@ -59,10 +62,20 @@ let db = null;
 let moduly = [];
 let publiczne = null;
 
+function dodajBajty(n) {
+  if (typeof n === 'number' && n > 0) {
+    zajeteBajty += n;
+  }
+}
+
 function odejmijBajty(n) {
   if (typeof n === 'number' && n > 0) {
     zajeteBajty = Math.max(0, zajeteBajty - n);
   }
+}
+
+function maMiejsce(n) {
+  return zajeteBajty + (typeof n === 'number' && n > 0 ? n : 0) <= MAX_BAJTOW;
 }
 
 // panel admina działa tylko wtedy, gdy ustawiono właściciela (OWNER_EMAIL)
@@ -154,33 +167,43 @@ async function rozmiarKatalogu(dir) {
 
 async function start() {
   await fsp.mkdir(ZDJECIA_DIR, { recursive: true });
+  await fsp.mkdir(ZALACZNIKI_DIR, { recursive: true });
   await fsp.mkdir(TMP_DIR, { recursive: true });
   await fsp.mkdir(APK_DIR, { recursive: true });
   const krypto = utworzKrypto(DATA_DIR);
   db = otworzBaze(DATA_DIR);
-  const konta = utworzKonta({ db, krypto });
+  const zalaczniki = utworzZalaczniki({
+    db,
+    krypto,
+    katalog: ZALACZNIKI_DIR,
+    tmpDir: TMP_DIR,
+    stan: { dodajBajty, odejmijBajty, maMiejsce },
+  });
+  const konta = utworzKonta({ db, krypto, zalaczniki });
   konta.zapewnijOwnera(process.env.OWNER_EMAIL);
   const bony = utworzBony({ db, krypto, konta });
   const udostepnienia = utworzUdostepnienia({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
   const grupy = utworzGrupy({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
   const znajomi = utworzZnajomych({ db, krypto, konta, adresPubliczny: ADRES_PUBLICZNY });
-  const zgloszenia = utworzZgloszenia({ db, krypto, konta });
+  const zaproszenia = utworzZaproszenia({ db, krypto, konta, grupy, znajomi });
+  const zgloszenia = utworzZgloszenia({ db, krypto, konta, zalaczniki });
   publiczne = utworzPubliczne({ db, apkDir: APK_DIR });
   const sieci = utworzSieci({ db });
   const admin = utworzAdmin({
     db,
     krypto,
     konta,
+    zalaczniki,
     ownerEmail: process.env.OWNER_EMAIL,
     sciezki: { ZDJECIA_DIR, TESTERZY_PLIK, APK_DIR },
     stan: { testerzy, odejmijBajty },
     produkcja: process.env.NODE_ENV === 'production',
   });
-  moduly = [konta, sieci, bony, udostepnienia, znajomi, grupy, zgloszenia, publiczne];
+  moduly = [konta, sieci, bony, udostepnienia, znajomi, grupy, zaproszenia, zgloszenia, publiczne];
   if (czyAdminWlaczony()) moduly.push(admin);
   // sprzątanie niedokończonych wysyłek po poprzednim uruchomieniu
   for (const f of await fsp.readdir(TMP_DIR)) await fsp.unlink(path.join(TMP_DIR, f)).catch(() => {});
-  zajeteBajty = (await rozmiarKatalogu(ZDJECIA_DIR)).bajty;
+  zajeteBajty = (await rozmiarKatalogu(ZDJECIA_DIR)).bajty + (await rozmiarKatalogu(ZALACZNIKI_DIR)).bajty;
   zdjecDzis = (await rozmiarKatalogu(path.join(ZDJECIA_DIR, dzien))).pliki;
   try {
     for (const linia of fs.readFileSync(TESTERZY_PLIK, 'utf8').split('\n')) {

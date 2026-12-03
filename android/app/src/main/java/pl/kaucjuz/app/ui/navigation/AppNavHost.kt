@@ -1,6 +1,7 @@
 package pl.kaucjuz.app.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -25,6 +26,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
+import pl.kaucjuz.app.ui.components.ScanShutter
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -48,6 +52,8 @@ import pl.kaucjuz.app.ui.components.KaucToastHost
 import pl.kaucjuz.app.ui.components.LocalToastHostState
 import pl.kaucjuz.app.ui.screens.addshared.AddSharedScreen
 import pl.kaucjuz.app.ui.screens.login.LoginScreen
+import pl.kaucjuz.app.ui.screens.notifications.NotificationsScreen
+import pl.kaucjuz.app.ui.screens.shared.ReceivedScreen
 import pl.kaucjuz.app.ui.screens.profile.ProfileMode
 import pl.kaucjuz.app.ui.screens.profile.ProfileScreen
 import pl.kaucjuz.app.ui.screens.register.RegisterScreen
@@ -155,6 +161,18 @@ fun AppNavHost(
     val currentRoute = currentBackStackEntry?.destination?.route
     val activeTab = routeTab(currentRoute ?: mainViewModel.startDestination)
     val hasBottomBar = activeTab != null
+    // Skaner to warstwa nad ekranami (nie trasa): zawsze zwija się w dół, a pod spodem czeka już ekran docelowy.
+    var scanOpen by rememberSaveable { mutableStateOf(false) }
+    var scanBase by rememberSaveable { mutableStateOf<String?>(null) }
+    // Formularz otwarty ze skanera chowa warstwę; po „wstecz” skaner wraca.
+    val scanVisible = scanOpen && currentRoute == scanBase
+    val shutter = remember { ScanShutter() }
+    // Zmiana zakładki spod skanera odbywa się bez animacji.
+    var instantNav by remember { mutableStateOf(false) }
+    LaunchedEffect(currentRoute) {
+        delay(TRANSITION_MS.toLong())
+        instantNav = false
+    }
     // Ostatnia zakładka - żeby pasek podczas chowania nie zmieniał zaznaczenia.
     var lastTab by remember { mutableStateOf(BottomTab.WALLET) }
     if (activeTab != null) lastTab = activeTab
@@ -200,6 +218,7 @@ fun AppNavHost(
     // Bramka sesji: gdy sesja stanie się null (wylogowanie lub 401), powrót do logowania z wyczyszczonym stosem
     LaunchedEffect(session) {
         if (session == null) {
+            scanOpen = false
             val destination = navController.currentDestination?.route
             if (destination != null && destination != Routes.LOGIN && destination != Routes.REGISTER) {
                 navController.navigate(Routes.LOGIN) {
@@ -210,18 +229,29 @@ fun AppNavHost(
         }
     }
 
-    val onTab: (BottomTab) -> Unit = { navController.switchTab(it) }
-    val onScan: () -> Unit = { navController.navigate(Routes.SCAN) { launchSingleTop = true } }
+    val onTab: (BottomTab) -> Unit = {
+        if (scanVisible) {
+            instantNav = it != lastTab
+            scanOpen = false
+            lastTab = it
+        }
+        navController.switchTab(it)
+    }
+    // na otwartym skanerze przycisk nie przechodzi tu - robi zdjęcie (patrz KaucBottomBar)
+    val onScan: () -> Unit = {
+        scanBase = navController.currentDestination?.route
+        scanOpen = true
+    }
 
     CompositionLocalProvider(LocalToastHostState provides snackbarHostState) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = mainViewModel.startDestination,
-                enterTransition = { navEnter() },
-                exitTransition = { navExit() },
-                popEnterTransition = { navPopEnter() },
-                popExitTransition = { navPopExit() },
+                enterTransition = { if (instantNav) EnterTransition.None else navEnter() },
+                exitTransition = { if (instantNav) ExitTransition.None else navExit() },
+                popEnterTransition = { if (instantNav) EnterTransition.None else navPopEnter() },
+                popExitTransition = { if (instantNav) ExitTransition.None else navPopExit() },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -251,6 +281,7 @@ fun AppNavHost(
                         onOpenVoucher = { navController.navigate(Routes.voucher(it)) },
                         onOpenSettings = { navController.switchTab(BottomTab.SETTINGS) },
                         onShareMultiple = { ids -> navController.navigate(Routes.share(ids)) },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true } },
                         initialFilter = extFilter ?: pendingWalletFilter,
                         onFilterConsumed = {
                             entry.savedStateHandle[ARG_WALLET_FILTER] = null
@@ -264,6 +295,23 @@ fun AppNavHost(
                         onOpenGroup = { navController.navigate(Routes.GROUP) { launchSingleTop = true } },
                         onOpenFriends = { navController.navigate(Routes.FRIENDS) { launchSingleTop = true } },
                         onOpenShares = { navController.navigate(Routes.SHARED_LIST) { launchSingleTop = true } },
+                        onOpenReceived = { navController.navigate(Routes.RECEIVED) { launchSingleTop = true } },
+                    )
+                }
+                composable(Routes.RECEIVED) {
+                    ReceivedScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.NOTIFICATIONS) {
+                    fun open(route: String) = navController.navigate(route) { launchSingleTop = true }
+                    NotificationsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenReceived = { open(Routes.RECEIVED) },
+                        onOpenGroup = { open(Routes.GROUP) },
+                        onOpenFriends = { open(Routes.FRIENDS) },
+                        onOpenVersion = { open(Routes.VERSION) },
+                        onOpenReports = { open(Routes.REPORTS) },
+                        onOpenVoucher = { open(Routes.voucher(it)) },
+                        onOpenProfile = { open(Routes.PROFILE_EDIT) },
                     )
                 }
                 composable(
@@ -415,24 +463,6 @@ fun AppNavHost(
                         },
                     )
                 }
-                composable(Routes.SCAN) {
-                    ScanScreen(
-                        onBack = { navController.popBackStack() },
-                        onManualEntry = {
-                            navController.navigate(Routes.voucherForm(scanAttempted = false))
-                        },
-                        onScanned = { code, codeType, success ->
-                            navController.navigate(
-                                Routes.voucherForm(
-                                    code = code,
-                                    codeType = codeType,
-                                    scanSuccess = success,
-                                    scanAttempted = true,
-                                )
-                            )
-                        },
-                    )
-                }
                 composable(
                     route = Routes.VOUCHER_FORM_ROUTE,
                     arguments = listOf(
@@ -465,6 +495,7 @@ fun AppNavHost(
                     VoucherFormScreen(
                         onBack = { navController.popBackStack() },
                         onSaved = {
+                            scanOpen = false
                             if (!editVoucherId.isNullOrEmpty()) {
                                 navController.popBackStack()
                             } else {
@@ -521,12 +552,45 @@ fun AppNavHost(
             }
 
             AnimatedVisibility(
+                visible = scanVisible,
+                enter = slideInVertically(navTween()) { it },
+                // pod formularzem znika bez ruchu, przy zamykaniu zwija się w dół
+                exit = if (scanOpen) fadeOut(navTween()) else slideOutVertically(navTween()) { it },
+            ) {
+                ScanScreen(
+                    shutter = shutter,
+                    onBack = { scanOpen = false },
+                    onManualEntry = { navController.navigate(Routes.voucherForm(scanAttempted = false)) },
+                    onScanned = { code, codeType, success ->
+                        navController.navigate(
+                            Routes.voucherForm(
+                                code = code,
+                                codeType = codeType,
+                                scanSuccess = success,
+                                scanAttempted = true,
+                            ),
+                        )
+                    },
+                    onAppLink = { uri ->
+                        scanOpen = false
+                        mainViewModel.onLink(uri)
+                    },
+                )
+            }
+            BackHandler(enabled = scanVisible) { scanOpen = false }
+
+            AnimatedVisibility(
                 visible = hasBottomBar,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(navTween()) { it } + fadeIn(navTween()),
                 exit = slideOutVertically(navTween()) { it } + fadeOut(navTween()),
             ) {
-                KaucBottomBar(selected = lastTab, onTabSelected = onTab, onScan = onScan)
+                KaucBottomBar(
+                    selected = lastTab.takeIf { !scanVisible },
+                    shutter = shutter,
+                    onTabSelected = onTab,
+                    onScan = onScan,
+                )
             }
 
             KaucToastHost(
@@ -557,6 +621,7 @@ fun AppNavHost(
         if (route == Routes.PROFILE_COMPLETE) return@LaunchedEffect
         // Profil jeszcze nieznany (zimny start, /ja w drodze) - link zostaje w kolejce.
         if (!profileKnown) return@LaunchedEffect
+        if (pendingLink != null) scanOpen = false
         when (val link = mainViewModel.consumePendingLink()) {
             is PendingLink.AddShared ->
                 navController.navigate(Routes.addShared(link.token, link.bonId)) { launchSingleTop = true }

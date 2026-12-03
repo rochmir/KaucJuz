@@ -1,5 +1,6 @@
 package pl.kaucjuz.app.data.remote
 
+import okhttp3.RequestBody
 import pl.kaucjuz.app.data.remote.dto.AddFriendRequest
 import pl.kaucjuz.app.data.remote.dto.AddFriendResponseDto
 import pl.kaucjuz.app.data.remote.dto.FriendPreviewResponseDto
@@ -20,6 +21,8 @@ import pl.kaucjuz.app.data.remote.dto.BasicResponseDto
 import pl.kaucjuz.app.data.remote.dto.CreateShareRequest
 import pl.kaucjuz.app.data.remote.dto.CreateShareResponseDto
 import pl.kaucjuz.app.data.remote.dto.DeleteAccountRequest
+import pl.kaucjuz.app.data.remote.dto.DirectInvitesResponseDto
+import pl.kaucjuz.app.data.remote.dto.SendInviteRequest
 import pl.kaucjuz.app.data.remote.dto.LoginRequest
 import pl.kaucjuz.app.data.remote.dto.MeResponseDto
 import pl.kaucjuz.app.data.remote.dto.NetworksResponseDto
@@ -79,6 +82,9 @@ interface KaucApi {
     @DELETE("udostepnienia/{id}")
     suspend fun revokeShare(@Path("id") id: String): BasicResponseDto
 
+    @DELETE("udostepnienia/{id}/bony/{bonId}")
+    suspend fun removeShareVoucher(@Path("id") id: String, @Path("bonId") voucherId: String): BasicResponseDto
+
     @POST("udostepnienia/dodaj")
     suspend fun addSharedVoucher(@Body request: AddSharedVoucherRequest): AddSharedVoucherResponseDto
 
@@ -91,9 +97,6 @@ interface KaucApi {
 
     @POST("znajomi/zaproszenie")
     suspend fun createFriendInvite(): InviteResponseDto
-
-    @DELETE("znajomi/zaproszenie")
-    suspend fun revokeFriendInvite(): BasicResponseDto
 
     @POST("znajomi/dodaj")
     suspend fun addFriend(@Body request: AddFriendRequest): AddFriendResponseDto
@@ -139,6 +142,19 @@ interface KaucApi {
     @POST("grupa/admin")
     suspend fun transferAdmin(@Body request: TransferAdminRequest): GroupResponseDto
 
+    // Zaproszenia w aplikacji (do grupy / do znajomych)
+    @GET("zaproszenia")
+    suspend fun directInvites(): DirectInvitesResponseDto
+
+    @POST("zaproszenia")
+    suspend fun sendDirectInvite(@Body request: SendInviteRequest): BasicResponseDto
+
+    @POST("zaproszenia/{id}/przyjmij")
+    suspend fun acceptDirectInvite(@Path("id") id: String): BasicResponseDto
+
+    @DELETE("zaproszenia/{id}")
+    suspend fun deleteDirectInvite(@Path("id") id: String): BasicResponseDto
+
     // Wersje aplikacji (publiczne)
     @GET("wersja")
     suspend fun latestVersion(): VersionResponseDto
@@ -149,4 +165,10 @@ interface KaucApi {
 
     @GET("zgloszenia")
     suspend fun reports(): ReportsResponseDto
+
+    @POST("zgloszenia/{id}/zalaczniki")
+    suspend fun uploadReportAttachment(
+        @Path("id") reportId: String,
+        @Body body: RequestBody,
+    ): BasicResponseDto
 }

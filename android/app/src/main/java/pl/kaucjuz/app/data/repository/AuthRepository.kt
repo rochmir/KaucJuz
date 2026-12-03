@@ -17,6 +17,7 @@ import pl.kaucjuz.app.data.local.KaucDatabase
 import pl.kaucjuz.app.data.local.SyncPreferences
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toDto
+import pl.kaucjuz.app.data.notifications.NotificationCenterRepository
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
 import pl.kaucjuz.app.data.remote.dto.DeleteAccountRequest
@@ -41,6 +42,7 @@ class AuthRepository @Inject constructor(
     private val syncPreferences: SyncPreferences,
     private val syncScheduler: SyncScheduler,
     private val syncLock: SyncLock,
+    private val notificationCenterRepository: dagger.Lazy<NotificationCenterRepository>,
     private val json: Json
 ) {
     val sessionFlow: StateFlow<Session?> = sessionStore.session
@@ -147,6 +149,7 @@ class AuthRepository @Inject constructor(
                     syncScheduler.cancelAll()
                     syncLock.mutex.withLock {
                         clearRoomAndCursor()
+                        _user.value = null
                         sessionStore.save(token = token, userId = userDto.id, email = userDto.email)
                     }
                     _user.value = userDto.toDomain()
@@ -175,6 +178,7 @@ class AuthRepository @Inject constructor(
                     syncScheduler.cancelAll()
                     syncLock.mutex.withLock {
                         clearRoomAndCursor()
+                        _user.value = null
                         sessionStore.save(token = token, userId = userDto.id, email = userDto.email)
                     }
                     _user.value = userDto.toDomain()
@@ -216,11 +220,15 @@ class AuthRepository @Inject constructor(
     }
 
     suspend fun clearLocalData() {
+        val prevUserId = sessionStore.currentSession?.userId
         syncScheduler.cancelAll()
         syncLock.mutex.withLock {
             sessionStore.clear()
             _user.value = null
             clearRoomAndCursor()
+            if (prevUserId != null) {
+                notificationCenterRepository.get().clearForUser(prevUserId)
+            }
         }
     }
 }

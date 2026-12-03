@@ -18,29 +18,36 @@ import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.ShareRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
+import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.domain.model.Share
+import pl.kaucjuz.app.domain.model.ShareRecipient
+import pl.kaucjuz.app.domain.model.Voucher
 import pl.kaucjuz.app.util.Money
 import pl.kaucjuz.app.util.minuteTicker
 import javax.inject.Inject
 
-data class SharedVoucherRow(
-    val id: String,
+/** Pojedyncze aktywne udostępnienie konkretnego bonu. */
+data class VoucherShareEntryUi(
+    val share: Share,
+    /** Imię znajomego, dla którego wysłano udostępnienie (null = zwykły link). */
+    val recipientName: String? = null,
+    /** Liczba unikalnych bonów w tym udostępnieniu. */
+    val shareVoucherCount: Int = share.voucherIds.distinct().size,
+)
+
+/** Karta bonu z listą wszystkich jego aktywnych udostępnień. */
+data class SharedVoucherGroupUi(
+    val voucherId: String,
     val networkName: String,
     val letter: String,
     val colorHex: String?,
     val amount: String,
     val expiryIso: String?,
-)
-
-data class ShareItemUi(
-    val share: Share,
-    val vouchers: List<SharedVoucherRow>,
-    /** Imię znajomego, dla którego wysłano udostępnienie (null = zwykły link). */
-    val recipientName: String? = null,
+    val shares: List<VoucherShareEntryUi>,
 )
 
 data class SharedVouchersUiState(
-    val items: List<ShareItemUi> = emptyList(),
+    val items: List<SharedVoucherGroupUi> = emptyList(),
     val isRefreshing: Boolean = false,
     val isBusy: Boolean = false,
 )
@@ -50,7 +57,7 @@ sealed interface SharedVouchersEvent {
     data class Text(val text: String) : SharedVouchersEvent
 }
 
-/** Aktywne udostępnienia (linki) wraz z ich bonami; unieważnianie po potwierdzeniu. */
+/** Aktywne udostępnienia pogrupowane po bonie; usuwanie pojedynczego bonu lub unieważnianie całego udostępnienia. */
 @HiltViewModel
 class SharedVouchersViewModel @Inject constructor(
     private val shareRepository: ShareRepository,
@@ -71,30 +78,11 @@ class SharedVouchersViewModel @Inject constructor(
         minuteTicker(),
         combine(local, shareRepository.recipients) { l, r -> l to r },
     ) { shares, vouchers, networks, now, (l, recipients) ->
-        val byId = vouchers.associateBy { it.id }
-        val netById = networks.associateBy { it.id }
-        val items = shares
-            .filter { !it.revoked && it.expiresAt > now }
-            .sortedByDescending { it.createdAt }
-            .map { share ->
-                ShareItemUi(
-                    share = share,
-                    recipientName = recipients[share.id]?.name,
-                    vouchers = share.voucherIds.mapNotNull { id ->
-                        val v = byId[id] ?: return@mapNotNull null
-                        val n = v.networkId?.let { netById[it] }
-                        SharedVoucherRow(
-                            id = v.id,
-                            networkName = n?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak",
-                            letter = n?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?",
-                            colorHex = n?.color,
-                            amount = Money.format(v.amountGr),
-                            expiryIso = v.expiry,
-                        )
-                    },
-                )
-            }
-        SharedVouchersUiState(items = items, isRefreshing = l.refreshing, isBusy = l.busy)
+        SharedVouchersUiState(
+            items = groupSharesByVoucher(shares, vouchers, networks, recipients, now),
+            isRefreshing = l.refreshing,
+            isBusy = l.busy,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SharedVouchersUiState())
 
     fun onResume() = refresh(silent = true)
@@ -108,14 +96,22 @@ class SharedVouchersViewModel @Inject constructor(
         }
     }
 
-    fun revoke(id: String) {
+    fun revoke(id: String) = runAction(R.string.community_toast_link_revoked) {
+        shareRepository.revoke(id)
+    }
+
+    fun removeVoucher(shareId: String, voucherId: String) = runAction(R.string.shared_toast_voucher_removed) {
+        shareRepository.removeVoucher(shareId, voucherId)
+    }
+
+    private fun runAction(@StringRes successMessage: Int, block: suspend () -> ApiResult<Unit>) {
         if (local.value.busy) return
         viewModelScope.launch {
             local.update { it.copy(busy = true) }
-            val r = shareRepository.revoke(id)
+            val r = block()
             local.update { it.copy(busy = false) }
             if (r is ApiResult.Success) {
-                eventChannel.trySend(SharedVouchersEvent.Message(R.string.community_toast_link_revoked))
+                eventChannel.trySend(SharedVouchersEvent.Message(successMessage))
             } else {
                 report(r)
             }
@@ -135,4 +131,57 @@ class SharedVouchersViewModel @Inject constructor(
             is ApiResult.Success -> Unit
         }
     }
+}
+
+/**
+ * Grupuje aktywne (nieunieważnione i niewygasłe względem [now]) udostępnienia po bonie.
+ * Zwraca listę bonów posortowaną malejąco po najnowszym udostępnieniu danego bonu.
+ */
+internal fun groupSharesByVoucher(
+    shares: List<Share>,
+    vouchers: List<Voucher>,
+    networks: List<Network>,
+    recipients: Map<String, ShareRecipient>,
+    now: Long,
+): List<SharedVoucherGroupUi> {
+    val voucherById = vouchers.associateBy { it.id }
+    val networkById = networks.associateBy { it.id }
+    val entriesByVoucher = linkedMapOf<String, MutableList<VoucherShareEntryUi>>()
+
+    shares
+        .asSequence()
+        .filter { !it.revoked && it.expiresAt > now }
+        .sortedByDescending { it.createdAt }
+        .forEach { share ->
+            val distinctIds = share.voucherIds.distinct()
+            if (distinctIds.isEmpty()) return@forEach
+            val entry = VoucherShareEntryUi(
+                share = share,
+                recipientName = recipients[share.id]?.name,
+                shareVoucherCount = distinctIds.size,
+            )
+            distinctIds.forEach { voucherId ->
+                entriesByVoucher.getOrPut(voucherId) { mutableListOf() }.add(entry)
+            }
+        }
+
+    return entriesByVoucher.entries
+        .map { (voucherId, entries) ->
+            val v = voucherById[voucherId]
+            val n = v?.networkId?.let { networkById[it] }
+            SharedVoucherGroupUi(
+                voucherId = voucherId,
+                networkName = n?.name ?: v?.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak",
+                letter = n?.letter ?: v?.networkId?.take(1)?.uppercase() ?: "?",
+                colorHex = n?.color,
+                amount = Money.format(v?.amountGr),
+                expiryIso = v?.expiry,
+                shares = entries.sortedByDescending { it.share.createdAt },
+            )
+        }
+        .sortedWith(
+            compareByDescending<SharedVoucherGroupUi> { group ->
+                group.shares.maxOf { it.share.createdAt }
+            }.thenBy { it.voucherId },
+        )
 }

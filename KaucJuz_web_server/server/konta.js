@@ -28,7 +28,7 @@ function wiekZDaty(data) {
   return wiek;
 }
 
-function utworzKonta({ db, krypto }) {
+function utworzKonta({ db, krypto, zalaczniki }) {
   const czlonkostwo = utworzCzlonkostwo(db);
   const limitRejestracji = mapaLimitow();
   const limitLogowan = mapaLimitow();
@@ -321,11 +321,14 @@ function utworzKonta({ db, krypto }) {
     const d = await czytajJson(req);
     const haslo = typeof d.haslo === 'string' ? d.haslo : '';
     if (!(await krypto.sprawdzHaslo(haslo, u.haslo))) return bladApi(res, 401, 'ZLE_DANE_LOGOWANIA', ZLE_DANE);
+    let plikiDoUsuniecia = [];
     transakcja(db, () => {
       czlonkostwo.wyjdzZGrupy(u.id); // przekazanie admina / usunięcie pustej grupy, stuby dla pozostałych
+      if (zalaczniki) plikiDoUsuniecia = zalaczniki.usunWierszeDlaUzytkownika(u.id);
       q.usunUdostepnieniaDla.run(u.id); // udostępnienia skierowane do tego konta
       q.usunUzytkownika.run(u.id); // kaskadowo: sesje, bony, udostępnienia, znajomi
     });
+    if (plikiDoUsuniecia.length && zalaczniki) await zalaczniki.usunPlikiZDysku(plikiDoUsuniecia);
     json(res, 200, { ok: true });
   }
 

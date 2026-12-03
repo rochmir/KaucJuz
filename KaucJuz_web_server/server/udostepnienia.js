@@ -38,7 +38,18 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
     SELECT b.id, b.siec, b.kwota_gr, b.termin, b.uzyty
     FROM udostepnienia_bony ub JOIN bony b ON b.id = ub.bon_id
     WHERE ub.udostepnienie_id = ? AND b.usuniety = 0
+      AND NOT EXISTS (
+        SELECT 1 FROM bony b2
+        WHERE b2.uzytkownik_id = ? AND b2.usuniety = 0
+          AND COALESCE(b2.zrodlo_id, b2.id) = COALESCE(b.zrodlo_id, b.id)
+      )
     ORDER BY b.termin IS NULL, b.termin ASC, b.utworzono ASC
+  `);
+  const qUsunBonZUdostepnienia = db.prepare('DELETE FROM udostepnienia_bony WHERE udostepnienie_id = ? AND bon_id = ?');
+  const qIleAktywnychWUdostepnieniu = db.prepare(`
+    SELECT COUNT(*) AS n
+    FROM udostepnienia_bony ub JOIN bony b ON b.id = ub.bon_id
+    WHERE ub.udostepnienie_id = ? AND b.usuniety = 0
   `);
 
   // { id, imie } albo null, gdy konta już nie ma
@@ -282,11 +293,13 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
       const token = krypto.odszyfruj(w.token_szyfr);
       const od = opisOsoby(w.uzytkownik_id);
       if (!token || !od) continue;
+      const bony = qBonyOdebrane.all(w.id, u.id);
+      if (bony.length === 0) continue;
       odebrane.push({
         id: w.id,
         token,
         od,
-        bony: qBonyOdebrane.all(w.id).map((b) => ({
+        bony: bony.map((b) => ({
           id: b.id,
           siec: b.siec ?? null,
           kwotaGr: b.kwota_gr ?? null,
@@ -312,6 +325,28 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
 
     qUniewaznij.run(id);
     json(res, 200, { ok: true });
+  }
+
+  // ---------- DELETE /api/v1/udostepnienia/:id/bony/:bonId ----------
+  async function usunBonZUdostepnienia(req, res, id, bonId) {
+    const u = konta.uwierzytelnij(req);
+    if (!u) return bladApi(res, 401, 'BRAK_AUTORYZACJI', 'Wymagane zalogowanie.');
+
+    const wynik = transakcja(db, () => {
+      const w = qUdostepnieniePoId.get(id);
+      if (!w || w.uzytkownik_id !== u.id) return null;
+      const info = qUsunBonZUdostepnienia.run(id, bonId);
+      if (info.changes === 0) return null;
+      const pozostalo = qIleAktywnychWUdostepnieniu.get(id).n;
+      const uniewazniono = w.uniewazniono === 1 || pozostalo === 0;
+      if (w.uniewazniono === 0 && pozostalo === 0) qUniewaznij.run(id);
+      return { uniewazniono };
+    });
+
+    if (!wynik) {
+      return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Nie znaleziono bonu w tym udostępnieniu.');
+    }
+    json(res, 200, { ok: true, uniewazniono: wynik.uniewazniono });
   }
 
   // ---------- GET /api/v1/pub/u/:token ----------
@@ -424,6 +459,16 @@ function utworzUdostepnienia({ db, krypto, konta, adresPubliczny }) {
         return true;
       }
       await dodajKopie(req, res);
+      return true;
+    }
+
+    const mUsunBon = /^\/api\/v1\/udostepnienia\/([0-9a-fA-F-]{36})\/bony\/([0-9a-fA-F-]{36})$/.exec(sciezka);
+    if (mUsunBon) {
+      if (req.method !== 'DELETE') {
+        bladApi(res, 405, 'NIEPOPRAWNE_DANE', 'Niedozwolona metoda.');
+        return true;
+      }
+      await usunBonZUdostepnienia(req, res, mUsunBon[1], mUsunBon[2]);
       return true;
     }
 

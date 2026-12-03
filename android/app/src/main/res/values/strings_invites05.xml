@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wspólne 3 sposoby zapraszania (QR, link, krótki kod) -->
+    <string name="invites05_qr_cd">Kod QR zaproszenia</string>
+    <string name="invites05_short_code_label">Krótki kod</string>
+    <string name="invites05_link_label">Link zaproszenia</string>
+    <string name="invites05_copy_code">Kopiuj kod</string>
+    <string name="invites05_copy_link">Kopiuj link</string>
+    <string name="invites05_share">Udostępnij</string>
+
+    <!-- Stały kod znajomego -->
+    <string name="invites05_friend_permanent_hint">Twój stały kod i link zaproszenia — nie wygasają.</string>
+    <string name="invites05_friend_generate_new">Wygeneruj nowy</string>
+    <string name="invites05_friend_regenerate_title">Wygenerować nowy kod?</string>
+    <string name="invites05_friend_regenerate_message">Poprzedni kod oraz link zaproszenia przestaną działać. Dotychczasowi znajomi pozostaną na Twojej liście.</string>
+    <string name="invites05_friend_regenerate_confirm">Wygeneruj nowy</string>
+    <string name="invites05_friend_generate_code">Wygeneruj kod</string>
+
+    <!-- Jednorazowy kod grupy -->
+    <string name="invites05_group_code_info">Kod grupy jest jednorazowy i ważny 7 dni. Po dołączeniu jednej osoby znika — wygeneruj nowy, gdy będzie potrzebny.</string>
+    <string name="invites05_group_code_generate">Wygeneruj kod</string>
+    <string name="invites05_group_one_time_expires">Jednorazowy, ważny do %1$s</string>
+
+    <!-- Zaproszenia w aplikacji (grupa / znajomi) -->
+    <string name="invites05_invite_friend_action">Zaproś znajomego</string>
+    <string name="invites05_invite_friend_dialog_title">Zaproś znajomego do grupy</string>
+    <string name="invites05_invite_friend_empty">Nie masz jeszcze znajomych, których możesz zaprosić.</string>
+    <string name="invites05_invite_friend_all_in_group">Wszyscy Twoi znajomi są już w tej grupie.</string>
+    <string name="invites05_invite_action">Zaproś</string>
+    <string name="invites05_invited_status">Zaproszono</string>
+    <string name="invites05_withdraw">Wycofaj</string>
+    <string name="invites05_invite_to_friends">Zaproś do znajomych</string>
+    <string name="invites05_sent_status">Wysłano</string>
+    <string name="invites05_toast_sent">Wysłano zaproszenie</string>
+    <string name="invites05_toast_withdrawn">Wycofano zaproszenie</string>
+    <string name="invites05_error_already_invited_or_member">Ta osoba jest już w grupie albo ma już oczekujące zaproszenie.</string>
+    <string name="invites05_error_already_friend_or_invited">Jesteście już znajomymi albo zaproszenie już czeka.</string>
+    <string name="invites05_error_group_full">Grupa osiągnęła maksymalną liczbę członków.</string>
+
+    <!-- Skaner QR zaproszeń i udostępnień -->
+    <string name="invites05_scan_hint">Skieruj aparat na bon kaucyjny albo kod QR zaproszenia</string>
+</resources>

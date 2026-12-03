@@ -1,6 +1,6 @@
 'use strict';
 // KaucJuż – znajomi: /api/v1/znajomi/*, publiczny podgląd zaproszenia /api/v1/pub/z/:kod.
-// Znajomość jest symetryczna (dwa wiersze), powstaje przez 6-znakowy kod ważny 7 dni, limit 50 znajomych.
+// Znajomość jest symetryczna (dwa wiersze), powstaje przez stały 6-znakowy kod lub zaproszenie w aplikacji, limit 50 znajomych.
 
 const crypto = require('node:crypto');
 const { mapaLimitow, limit, ipKlienta, json, bladApi, czytajJson } = require('./wspolne');
@@ -9,7 +9,7 @@ const { nazwaSkrocona } = require('./czlonkostwo');
 
 const ALFABET_KODU = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const DLUGOSC_KODU = 6;
-const WAZNOSC_ZAPROSZENIA = 7 * 24 * 60 * 60 * 1000;
+const STALE_WYGASA = 4102444800000; // rok 2100: stały kod dla kompatybilności ze starszą aplikacją
 const MAX_ZNAJOMYCH = 50;
 const REGEX_KOD = new RegExp(`^[${ALFABET_KODU}]{${DLUGOSC_KODU}}$`);
 
@@ -38,29 +38,24 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
     uniewaznUdostepnienia: db.prepare(
       'UPDATE udostepnienia SET uniewazniono = 1 WHERE (uzytkownik_id = ? AND dla_id = ?) OR (uzytkownik_id = ? AND dla_id = ?)'
     ),
-    zaproszenie: db.prepare('SELECT kod, wygasa FROM zaproszenia_znajomych WHERE uzytkownik_id = ? AND wygasa > ?'),
+    usunZaproszeniaMiedzy: db.prepare(
+      'DELETE FROM zaproszenia_bezposrednie WHERE (od_id = ? AND do_id = ?) OR (od_id = ? AND do_id = ?)'
+    ),
+    zaproszenie: db.prepare('SELECT kod, wygasa FROM zaproszenia_znajomych WHERE uzytkownik_id = ?'),
     zaproszeniePoKodzie: db.prepare(
       `SELECT zz.uzytkownik_id, u.imie_szyfr, u.nazwisko_szyfr
        FROM zaproszenia_znajomych zz JOIN uzytkownicy u ON u.id = zz.uzytkownik_id
-       WHERE zz.kod = ? AND zz.wygasa > ? AND u.zablokowany = 0`
+       WHERE zz.kod = ? AND u.zablokowany = 0`
     ),
     kodZajety: db.prepare('SELECT 1 FROM zaproszenia_znajomych WHERE kod = ?'),
+    wstawJesliBrak: db.prepare(
+      'INSERT OR IGNORE INTO zaproszenia_znajomych (uzytkownik_id, kod, wygasa) VALUES (?, ?, ?)'
+    ),
     ustawZaproszenie: db.prepare(
       'INSERT OR REPLACE INTO zaproszenia_znajomych (uzytkownik_id, kod, wygasa) VALUES (?, ?, ?)'
     ),
     usunZaproszenie: db.prepare('DELETE FROM zaproszenia_znajomych WHERE uzytkownik_id = ?'),
-    wygasle: db.prepare('DELETE FROM zaproszenia_znajomych WHERE wygasa <= ?'),
   };
-
-  const sprzatanie = () => {
-    try {
-      q.wygasle.run(Date.now());
-    } catch {
-      /* sprzątanie nie jest krytyczne */
-    }
-  };
-  sprzatanie();
-  setInterval(sprzatanie, 6 * 60 * 60 * 1000).unref();
 
   function nowyKod() {
     for (let i = 0; i < 20; i++) {
@@ -80,9 +75,13 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
     };
   }
 
-  function opisZaproszenia(uzytkownikId) {
-    const z = q.zaproszenie.get(uzytkownikId, Date.now());
-    return z ? { kod: z.kod, url: `${bazaUrl}/z/${z.kod}`, wygasa: z.wygasa } : null;
+  function zapewnijZaproszenie(uzytkownikId) {
+    let z = q.zaproszenie.get(uzytkownikId);
+    if (!z) {
+      q.wstawJesliBrak.run(uzytkownikId, nowyKod(), STALE_WYGASA);
+      z = q.zaproszenie.get(uzytkownikId);
+    }
+    return { kod: z.kod, url: `${bazaUrl}/z/${z.kod}`, wygasa: STALE_WYGASA };
   }
 
   function wymagaKonta(req, res) {
@@ -104,14 +103,14 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
         return b.od - a.od;
       })
       .map(opisZnajomego);
-    json(res, 200, { ok: true, znajomi, zaproszenie: opisZaproszenia(u.id) });
+    json(res, 200, { ok: true, znajomi, zaproszenie: zapewnijZaproszenie(u.id) });
   }
 
   function noweZaproszenie(req, res) {
     const u = wymagaKonta(req, res);
     if (!u) return;
-    q.ustawZaproszenie.run(u.id, nowyKod(), Date.now() + WAZNOSC_ZAPROSZENIA);
-    json(res, 201, { ok: true, zaproszenie: opisZaproszenia(u.id) });
+    q.ustawZaproszenie.run(u.id, nowyKod(), STALE_WYGASA);
+    json(res, 201, { ok: true, zaproszenie: zapewnijZaproszenie(u.id) });
   }
 
   function uniewaznZaproszenie(req, res) {
@@ -127,9 +126,22 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
       return bladApi(res, 429, 'ZA_DUZO_PROB', 'Zbyt wiele zapytań. Spróbuj za chwilę.', true);
     }
     const kod = kodSurowy.toUpperCase();
-    const z = REGEX_KOD.test(kod) ? q.zaproszeniePoKodzie.get(kod, Date.now()) : null;
+    const z = REGEX_KOD.test(kod) ? q.zaproszeniePoKodzie.get(kod) : null;
     if (!z) return bladApi(res, 410, 'LINK_NIEAKTYWNY', 'Zaproszenie jest nieaktywne.');
     json(res, 200, { ok: true, imie: nazwaSkrocona(krypto, z.imie_szyfr, z.nazwisko_szyfr) });
+  }
+
+  // Dodaje symetryczną znajomość; wołać wewnątrz transakcja().
+  function dodajZnajomosc(uzytkownikId, drugaId) {
+    if (drugaId === uzytkownikId) return { blad: 'WLASNY_KOD' };
+    if (q.jestZnajomym.get(uzytkownikId, drugaId)) return { blad: 'JUZ_DODANY' };
+    if (q.ilu.get(uzytkownikId).n >= MAX_ZNAJOMYCH || q.ilu.get(drugaId).n >= MAX_ZNAJOMYCH) {
+      return { blad: 'LIMIT' };
+    }
+    const teraz = Date.now();
+    q.wstaw.run(uzytkownikId, drugaId, teraz);
+    q.wstaw.run(drugaId, uzytkownikId, teraz);
+    return { znajomy: q.jeden.get(uzytkownikId, drugaId) };
   }
 
   async function dodaj(req, res) {
@@ -143,17 +155,9 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
     if (!REGEX_KOD.test(kod)) return bladApi(res, 410, 'LINK_NIEAKTYWNY', 'Zaproszenie jest nieaktywne.');
 
     const wynik = transakcja(db, () => {
-      const z = q.zaproszeniePoKodzie.get(kod, Date.now());
+      const z = q.zaproszeniePoKodzie.get(kod);
       if (!z) return { blad: 'LINK_NIEAKTYWNY' };
-      if (z.uzytkownik_id === u.id) return { blad: 'WLASNY_KOD' };
-      if (q.jestZnajomym.get(u.id, z.uzytkownik_id)) return { blad: 'JUZ_DODANY' };
-      if (q.ilu.get(u.id).n >= MAX_ZNAJOMYCH || q.ilu.get(z.uzytkownik_id).n >= MAX_ZNAJOMYCH) {
-        return { blad: 'LIMIT' };
-      }
-      const teraz = Date.now();
-      q.wstaw.run(u.id, z.uzytkownik_id, teraz);
-      q.wstaw.run(z.uzytkownik_id, u.id, teraz);
-      return { znajomy: q.jeden.get(u.id, z.uzytkownik_id) };
+      return dodajZnajomosc(u.id, z.uzytkownik_id);
     });
 
     if (wynik.blad === 'LINK_NIEAKTYWNY') return bladApi(res, 410, 'LINK_NIEAKTYWNY', 'Zaproszenie jest nieaktywne.');
@@ -172,6 +176,7 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
       if (!q.jestZnajomym.get(u.id, id)) return false;
       q.usun.run(u.id, id, id, u.id);
       q.uniewaznUdostepnienia.run(u.id, id, id, u.id);
+      q.usunZaproszeniaMiedzy.run(u.id, id, id, u.id);
       return true;
     });
     if (!usunieto) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Ta osoba nie jest Twoim znajomym.');
@@ -208,7 +213,7 @@ function utworzZnajomych({ db, krypto, konta, adresPubliczny }) {
     return true;
   }
 
-  return { obsluz };
+  return { obsluz, dodajZnajomosc };
 }
 
 module.exports = { utworzZnajomych };

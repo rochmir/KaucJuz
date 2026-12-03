@@ -1,9 +1,20 @@
 package pl.kaucjuz.app.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.lerp
+import kotlin.math.roundToInt
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -93,6 +104,17 @@ private val BarHeight = 64.dp
 fun bottomBarContentPadding(): Dp =
     BarHeight + FabLift + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+/** Rozmiar przycisku skanera po zamianie w migawkę. */
+val ScanShutterSize = 72.dp
+
+/** Łącznik skaner - dolny pasek: gdzie ma wjechać przycisk i co robi jako migawka. */
+class ScanShutter {
+    /** Środek miejsca migawki liczony od dołu ekranu w px; 0 = jeszcze nieznany. */
+    var centerAboveBottom by mutableFloatStateOf(0f)
+    var enabled by mutableStateOf(true)
+    var onClick: () -> Unit = {}
+}
+
 /**
  * Dolny pasek jak .d-nav: zaokrąglony u góry, 4 pozycje i wypukły gradientowy FAB skanera
  * pośrodku z 5 dp obwódką w kolorze tła. Cień w górę przez delikatny gradient (drawBehind).
@@ -100,17 +122,39 @@ fun bottomBarContentPadding(): Dp =
  */
 @Composable
 fun KaucBottomBar(
-    selected: BottomTab,
+    selected: BottomTab?, // null = otwarty skaner: pigułka siedzi pod przyciskiem skanowania
     onTabSelected: (BottomTab) -> Unit,
     onScan: () -> Unit,
+    shutter: ScanShutter,
     modifier: Modifier = Modifier,
 ) {
     val c = KaucTheme.colors
+    val scanning = selected == null
+    // migawką jest tylko wtedy, gdy skaner zmierzył dla niej miejsce
+    val isShutter = scanning && shutter.centerAboveBottom > 0f
+    // ostatnie znane miejsce - droga powrotna potrzebuje go także po zniknięciu skanera
+    var shutterCenter by remember { mutableFloatStateOf(0f) }
+    SideEffect { if (shutter.centerAboveBottom > 0f) shutterCenter = shutter.centerAboveBottom }
+    // 0 = przycisk skanera w pasku, 1 = migawka na ekranie skanera (ta sama droga w obie strony)
+    val morph by animateFloatAsState(
+        targetValue = if (isShutter) 1f else 0f,
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        label = "scanMorph",
+    )
+    val pill = updateTransition(selected, label = "pill")
+    // 0 = pigułka na pasku, 1 = wsiąknięta w przycisk skanera
+    val sink by pill.animateFloat(
+        transitionSpec = {
+            if (targetState == null) tween(180, delayMillis = 180) else tween(220, delayMillis = 150)
+        },
+        label = "pillSink",
+    ) { if (it == null) 1f else 0f }
+    var barHeightPx by remember { mutableIntStateOf(0) }
     // 0..1: jak blisko środka paska (przycisku skanowania) jest teraz przesuwająca się pigułka
     var fabBoost by remember { mutableFloatStateOf(0f) }
     // Zewnętrzny kontener obejmuje też wystającą część FAB-a, żeby cała była klikalna.
     Box(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(top = FabLift)) {
+        Column(modifier = Modifier.padding(top = FabLift).onSizeChanged { barHeightPx = it.height }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,26 +182,33 @@ fun KaucBottomBar(
                     val fabSpacerWidth = FabSize + 4.dp
                     val itemWidth = (maxWidth - fabSpacerWidth) / 4
 
-                    val targetPillX = when (selected) {
+                    fun pillX(tab: BottomTab?) = when (tab) {
+                        null -> maxWidth / 2 - 28.dp
                         BottomTab.WALLET -> itemWidth * 0.5f - 28.dp
                         BottomTab.STATS -> itemWidth * 1.5f - 28.dp
                         BottomTab.SHARED -> itemWidth * 2.5f + fabSpacerWidth - 28.dp
                         BottomTab.SETTINGS -> itemWidth * 3.5f + fabSpacerWidth - 28.dp
                     }
 
-                    val animatedPillX by animateDpAsState(
-                        targetValue = targetPillX,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
+                    val animatedPillX by pill.animateDp(
+                        transitionSpec = {
+                            when {
+                                targetState == null -> tween(300, easing = FastOutSlowInEasing)
+                                // najpierw wyłania się z przycisku, potem jedzie przez zakładki do celu
+                                initialState == null -> tween(400, delayMillis = 300, easing = FastOutSlowInEasing)
+                                else -> spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                )
+                            }
+                        },
                         label = "bottomBarPillX",
-                    )
+                    ) { pillX(it) }
 
                     SideEffect {
                         val pillCenter = animatedPillX + 28.dp
                         val dist = kotlin.math.abs((pillCenter - maxWidth / 2).value)
-                        fabBoost = (1f - dist / (itemWidth.value * 1.3f)).coerceIn(0f, 1f)
+                        fabBoost = (1f - dist / (itemWidth.value * 1.3f)).coerceIn(0f, 1f) * (1f - sink)
                     }
 
                     // Jedna pigułka rysowana pod rzędem ikon, płynnie przesuwająca się ze spring
@@ -165,6 +216,12 @@ fun KaucBottomBar(
                         modifier = Modifier
                             .offset(x = animatedPillX, y = 8.dp)
                             .size(width = 56.dp, height = 30.dp)
+                            .graphicsLayer {
+                                alpha = 1f - sink
+                                scaleX = 1f - 0.7f * sink
+                                scaleY = scaleX
+                                translationY = -20.dp.toPx() * sink
+                            }
                             .clip(CircleShape)
                             .background(c.mieta),
                     )
@@ -186,14 +243,22 @@ fun KaucBottomBar(
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
-        val scanLabel = stringResource(R.string.nav_scan)
+        val scanLabel = stringResource(if (isShutter) R.string.scan_shutter_label else R.string.nav_scan)
+        val fabSize = lerp(FabSize, ScanShutterSize, morph)
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .size(FabSize)
+                .offset {
+                    // droga od środka FAB-a w pasku do środka miejsca migawki
+                    val fabCenter = barHeightPx + FabLift.toPx() - FabSize.toPx() / 2
+                    val travel = (shutterCenter - fabCenter).coerceAtLeast(0f)
+                    val grow = (fabSize - FabSize).toPx() / 2
+                    IntOffset(0, -(travel * morph + grow).roundToInt())
+                }
+                .size(fabSize)
                 // delikatne „podskoczenie” z powiększeniem, gdy pigułka przejeżdża pod przyciskiem
                 .graphicsLayer {
-                    val k = fabBoost
+                    val k = fabBoost * (1f - morph)
                     scaleX = 1f + 0.14f * k
                     scaleY = 1f + 0.14f * k
                     translationY = -5.dp.toPx() * k
@@ -205,17 +270,38 @@ fun KaucBottomBar(
                     ambientColor = c.turkus,
                     spotColor = c.turkus,
                 )
-                .border(5.dp, c.tlo, CircleShape)
+                .border(5.dp * (1f - morph), if (morph < 1f) c.tlo else Color.Transparent, CircleShape)
                 .clip(CircleShape)
                 .background(KaucGradient)
-                .clickable(role = Role.Button, onClick = onScan),
+                .clickable(
+                    role = Role.Button,
+                    enabled = !isShutter || shutter.enabled,
+                    onClick = { if (isShutter) shutter.onClick() else if (!scanning) onScan() },
+                ),
             contentAlignment = Alignment.Center,
         ) {
+            // ikona skanera obraca się i zanika, w jej miejsce wchodzi aparat
             Icon(
                 imageVector = Icons.Rounded.QrCodeScanner,
+                contentDescription = null,
+                tint = c.ink,
+                modifier = Modifier.size(24.dp).graphicsLayer {
+                    alpha = 1f - morph
+                    rotationZ = 90f * morph
+                    scaleX = 1f - 0.4f * morph
+                    scaleY = scaleX
+                },
+            )
+            Icon(
+                imageVector = Icons.Rounded.PhotoCamera,
                 contentDescription = scanLabel,
                 tint = c.ink,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(34.dp).graphicsLayer {
+                    alpha = morph
+                    rotationZ = -90f * (1f - morph)
+                    scaleX = 0.6f + 0.4f * morph
+                    scaleY = scaleX
+                },
             )
         }
     }
@@ -224,7 +310,7 @@ fun KaucBottomBar(
 @Composable
 private fun RowScope.NavItem(
     tab: BottomTab,
-    selected: BottomTab,
+    selected: BottomTab?,
     onTabSelected: (BottomTab) -> Unit,
 ) {
     val c = KaucTheme.colors

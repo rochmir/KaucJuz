@@ -80,7 +80,7 @@ async function testy() {
 
   // ---------- 1. Migracja schematu v4 ----------
   const { user_version } = db.prepare('PRAGMA user_version').get();
-  assert.equal(user_version, 4, `user_version bazy powinno wynosić 4 (jest ${user_version})`);
+  assert.ok(user_version >= 4, `user_version bazy powinno wynosić co najmniej 4 (jest ${user_version})`);
 
   const kolumny = db.prepare('PRAGMA table_info(bony)').all();
   const siecKol = kolumny.find((k) => k.name === 'siec');

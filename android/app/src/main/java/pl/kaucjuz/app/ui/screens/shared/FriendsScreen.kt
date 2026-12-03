@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,9 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -44,26 +46,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
 import pl.kaucjuz.app.data.repository.normalizeFriendCode
 import pl.kaucjuz.app.domain.model.Friend
-import pl.kaucjuz.app.domain.model.ReceivedShare
+import pl.kaucjuz.app.domain.model.FriendInvite
 import pl.kaucjuz.app.ui.components.ButtonVariant
 import pl.kaucjuz.app.ui.components.GradientButton
+import pl.kaucjuz.app.ui.components.InviteMethodsPanel
 import pl.kaucjuz.app.ui.components.KaucCard
 import pl.kaucjuz.app.ui.components.KaucTextField
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.components.LocalToastHostState
 import pl.kaucjuz.app.ui.components.NetworkAvatar
 import pl.kaucjuz.app.ui.theme.KaucTheme
-import pl.kaucjuz.app.ui.theme.Lato
-import pl.kaucjuz.app.ui.theme.parseNetworkColor
-import pl.kaucjuz.app.util.Money
-import pl.kaucjuz.app.util.formatDisplayDate
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
-private val inviteDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
-
-/** Znajomi: własny kod/link zaproszenia, wpisanie cudzego kodu, lista znajomych, bony odebrane. */
+/** Znajomi: własny kod/QR/link zaproszenia, wpisanie cudzego kodu, lista znajomych. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FriendsScreen(
@@ -90,7 +84,8 @@ fun FriendsScreen(
         }
     }
 
-    var showAdd by remember { mutableStateOf(initialCode != null) }
+    var showAdd by rememberSaveable { mutableStateOf(initialCode != null) }
+    var showRegenerateConfirm by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<Friend?>(null) }
 
     Scaffold(
@@ -109,32 +104,23 @@ fun FriendsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (state.received.isNotEmpty()) {
-                    KaucCard(modifier = Modifier.fillMaxWidth()) {
-                        SectionTitle(stringResource(R.string.friends_received_title))
-                        state.received.forEach { share ->
-                            ReceivedShareBlock(
-                                share = share,
-                                networks = state.networks,
-                                busy = state.isBusy,
-                                onAdd = { voucherId -> viewModel.addReceived(share, voucherId) },
-                            )
-                        }
-                    }
-                }
-
                 InviteCard(
                     invite = state.invite,
                     busy = state.isBusy,
                     onCreate = viewModel::createInvite,
-                    onRevoke = viewModel::revokeInvite,
-                    onCopy = { code ->
+                    onRequestRegenerate = { showRegenerateConfirm = true },
+                    onCopyCode = { code ->
                         copyToClipboard(context, "kod", code)
                         viewModel.toast(R.string.community_toast_code_copied)
+                    },
+                    onCopyLink = { url ->
+                        copyToClipboard(context, "link", url)
+                        viewModel.toast(R.string.community_toast_link_copied)
                     },
                     onShare = { url, code ->
                         shareText(
@@ -183,6 +169,29 @@ fun FriendsScreen(
             },
         )
     }
+    if (showRegenerateConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRegenerateConfirm = false },
+            title = { Text(stringResource(R.string.invites05_friend_regenerate_title)) },
+            text = { Text(stringResource(R.string.invites05_friend_regenerate_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRegenerateConfirm = false
+                        viewModel.createInvite()
+                    },
+                    enabled = !state.isBusy,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.invites05_friend_regenerate_confirm), color = c.koralTekst) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showRegenerateConfirm = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.community_cancel)) }
+            },
+        )
+    }
     removeTarget?.let { f ->
         AlertDialog(
             onDismissRequest = { removeTarget = null },
@@ -194,10 +203,14 @@ fun FriendsScreen(
                         removeTarget = null
                     },
                     enabled = !state.isBusy,
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.friends_remove), color = c.koralTekst) }
             },
             dismissButton = {
-                TextButton(onClick = { removeTarget = null }) { Text(stringResource(R.string.community_cancel)) }
+                TextButton(
+                    onClick = { removeTarget = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.community_cancel)) }
             },
         )
     }
@@ -215,20 +228,20 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun InviteCard(
-    invite: pl.kaucjuz.app.domain.model.FriendInvite?,
+    invite: FriendInvite?,
     busy: Boolean,
     onCreate: () -> Unit,
-    onRevoke: () -> Unit,
-    onCopy: (String) -> Unit,
+    onRequestRegenerate: () -> Unit,
+    onCopyCode: (String) -> Unit,
+    onCopyLink: (String) -> Unit,
     onShare: (url: String, code: String) -> Unit,
     onEnterCode: () -> Unit,
 ) {
     val c = KaucTheme.colors
-    val active = invite?.takeIf { it.expiresAt > System.currentTimeMillis() }
     KaucCard(modifier = Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.friends_invite_section))
         Spacer(Modifier.height(8.dp))
-        if (active == null) {
+        if (invite == null) {
             Text(
                 text = stringResource(R.string.friends_explain),
                 color = c.pom,
@@ -236,56 +249,25 @@ private fun InviteCard(
             )
             Spacer(Modifier.height(10.dp))
             GradientButton(
-                text = stringResource(R.string.friends_invite_create),
+                text = stringResource(R.string.invites05_friend_generate_code),
                 onClick = onCreate,
                 modifier = Modifier.fillMaxWidth(),
                 loading = busy,
                 enabled = !busy,
             )
         } else {
-            Text(
-                text = active.code,
-                color = c.tusz,
-                fontFamily = Lato,
-                fontWeight = FontWeight.Black,
-                fontSize = 36.sp,
-                letterSpacing = 6.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                text = stringResource(R.string.community_invite_expires, formatInviteDate(active.expiresAt)),
-                color = c.pom,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-            GradientButton(
-                text = stringResource(R.string.community_invite_share),
-                onClick = { onShare(active.url, active.code) },
-                modifier = Modifier.fillMaxWidth(),
+            InviteMethodsPanel(
+                code = invite.code,
+                url = invite.url,
+                infoText = stringResource(R.string.invites05_friend_permanent_hint),
+                onCopyCode = { onCopyCode(invite.code) },
+                onCopyLink = { onCopyLink(invite.url) },
+                onShare = { onShare(invite.url, invite.code) },
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GradientButton(
-                    text = stringResource(R.string.community_invite_copy),
-                    onClick = { onCopy(active.code) },
-                    modifier = Modifier.weight(1f),
-                    variant = ButtonVariant.Soft,
-                )
-                GradientButton(
-                    text = stringResource(R.string.friends_invite_new),
-                    onClick = onCreate,
-                    modifier = Modifier.weight(1f),
-                    variant = ButtonVariant.Soft,
-                    enabled = !busy,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
             GradientButton(
-                text = stringResource(R.string.community_invite_revoke),
-                onClick = onRevoke,
+                text = stringResource(R.string.invites05_friend_generate_new),
+                onClick = onRequestRegenerate,
                 modifier = Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Ghost,
                 enabled = !busy,
@@ -314,7 +296,7 @@ private fun FriendRow(friend: Friend, enabled: Boolean, onRemove: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -327,82 +309,12 @@ private fun FriendRow(friend: Friend, enabled: Boolean, onRemove: () -> Unit) {
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRemove, enabled = enabled) {
-            Text(stringResource(R.string.friends_remove), color = c.koralTekst)
-        }
-    }
-}
-
-@Composable
-private fun ReceivedShareBlock(
-    share: ReceivedShare,
-    networks: Map<String, pl.kaucjuz.app.domain.model.Network>,
-    busy: Boolean,
-    onAdd: (String) -> Unit,
-) {
-    val c = KaucTheme.colors
-    Spacer(Modifier.height(8.dp))
-    Text(
-        text = stringResource(R.string.friends_received_from, share.fromName),
-        color = c.pom,
-        style = MaterialTheme.typography.labelMedium,
-    )
-    share.vouchers.forEach { v ->
-        val n = v.networkId?.let { networks[it] }
-        val netLetter = n?.letter ?: v.networkId?.take(1)?.uppercase() ?: "?"
-        val netName = n?.name ?: v.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
-        val expiryDisplay = if (!v.expiry.isNullOrBlank()) {
-            stringResource(R.string.voucher_valid_until_format, formatDisplayDate(v.expiry))
-        } else {
-            "bez terminu"
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        TextButton(
+            onClick = onRemove,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            NetworkAvatar(
-                letter = netLetter,
-                color = parseNetworkColor(n?.color),
-                size = 36.dp,
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = netName,
-                    color = c.tusz,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                Text(
-                    text = expiryDisplay,
-                    color = c.pom,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-            Text(
-                text = Money.format(v.amountGr),
-                color = c.tusz,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        if (v.used) {
-            Text(
-                text = stringResource(R.string.friends_voucher_used),
-                color = c.pom,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        } else {
-            GradientButton(
-                text = stringResource(R.string.friends_add_to_wallet),
-                onClick = { onAdd(v.id) },
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Soft,
-                enabled = !busy,
-            )
+            Text(stringResource(R.string.friends_remove), color = c.koralTekst)
         }
     }
 }
@@ -417,7 +329,7 @@ private fun AddFriendDialog(
     onDismiss: () -> Unit,
     onAdd: (String) -> Unit,
 ) {
-    var code by remember { mutableStateOf(normalizeFriendCode(initialCode)) }
+    var code by rememberSaveable { mutableStateOf(normalizeFriendCode(initialCode)) }
     LaunchedEffect(Unit) {
         if (code.length == 6) onCodeComplete(code)
     }
@@ -461,10 +373,14 @@ private fun AddFriendDialog(
             TextButton(
                 onClick = { onAdd(code) },
                 enabled = preview is FriendPreviewState.Ready && !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.friends_add)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.community_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.community_cancel)) }
         },
     )
 }
@@ -472,6 +388,3 @@ private fun AddFriendDialog(
 /** Pierwsza litera imienia do awatara (wielka); "?" gdy brak. */
 internal fun friendInitial(name: String): String =
     name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-
-private fun formatInviteDate(epochMs: Long): String =
-    inviteDateFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))

@@ -279,6 +279,42 @@ function migruj(db) {
       db.exec('PRAGMA foreign_keys = ON');
     }
   }
+  if (v < 5) {
+    transakcja(db, () => {
+      db.prepare('UPDATE zaproszenia_znajomych SET wygasa = ?').run(4102444800000);
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS zaproszenia_bezposrednie (
+          id TEXT PRIMARY KEY,
+          typ TEXT NOT NULL,
+          od_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+          do_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
+          grupa_id TEXT REFERENCES grupy(id) ON DELETE CASCADE,
+          utworzono INTEGER NOT NULL,
+          wygasa INTEGER NOT NULL,
+          UNIQUE(typ, od_id, do_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_zaproszenia_do ON zaproszenia_bezposrednie(do_id, wygasa);
+        CREATE INDEX IF NOT EXISTS idx_zaproszenia_od ON zaproszenia_bezposrednie(od_id, wygasa);
+        PRAGMA user_version = 5;
+      `);
+    });
+  }
+  if (v < 6) {
+    transakcja(db, () => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS zgloszenia_zalaczniki (
+          id TEXT PRIMARY KEY,
+          zgloszenie_id TEXT NOT NULL REFERENCES zgloszenia(id) ON DELETE CASCADE,
+          plik TEXT NOT NULL,
+          typ TEXT NOT NULL,
+          rozmiar INTEGER NOT NULL,
+          utworzono INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_zgloszenia_zalaczniki_zgloszenie ON zgloszenia_zalaczniki(zgloszenie_id, utworzono);
+        PRAGMA user_version = 6;
+      `);
+    });
+  }
 }
 
 // Globalny licznik wersji bonów. Wołać TYLKO wewnątrz transakcji, przy każdym zapisie bonu

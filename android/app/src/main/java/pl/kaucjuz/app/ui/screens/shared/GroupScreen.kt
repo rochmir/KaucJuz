@@ -4,8 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +16,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -33,8 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -43,19 +43,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,23 +62,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.kaucjuz.app.R
+import pl.kaucjuz.app.data.remote.dto.SentInviteDto
+import pl.kaucjuz.app.data.repository.INVITE_FRIEND
+import pl.kaucjuz.app.data.repository.INVITE_GROUP
+import pl.kaucjuz.app.domain.model.Friend
 import pl.kaucjuz.app.domain.model.Group
 import pl.kaucjuz.app.domain.model.GroupMember
-import pl.kaucjuz.app.domain.model.Share
 import pl.kaucjuz.app.ui.components.ButtonVariant
 import pl.kaucjuz.app.ui.components.GradientButton
+import pl.kaucjuz.app.ui.components.InviteMethodsPanel
 import pl.kaucjuz.app.ui.components.KaucCard
 import pl.kaucjuz.app.ui.components.KaucTextField
 import pl.kaucjuz.app.ui.components.KaucTopBar
 import pl.kaucjuz.app.ui.components.LocalToastHostState
 import pl.kaucjuz.app.ui.components.NetworkAvatar
-import pl.kaucjuz.app.ui.components.bottomBarContentPadding
+import pl.kaucjuz.app.ui.theme.KaucShapes
 import pl.kaucjuz.app.ui.theme.KaucTheme
-import pl.kaucjuz.app.ui.theme.Lato
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.TimeUnit
 
 private const val MAX_MEMBERS = 8
 
@@ -110,11 +111,17 @@ fun GroupScreen(
     }
 
     var showCreate by remember { mutableStateOf(false) }
-    var showJoin by remember { mutableStateOf(initialJoinCode != null) }
+    var showJoin by rememberSaveable { mutableStateOf(initialJoinCode != null) }
     var showRename by remember { mutableStateOf(false) }
     var showLeave by remember { mutableStateOf(false) }
+    var showInviteFriends by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<GroupMember?>(null) }
     var transferTarget by remember { mutableStateOf<GroupMember?>(null) }
+
+    val friendIds = remember(state.friends) { state.friends.mapTo(HashSet()) { it.id } }
+    val sentGroupInvites = remember(state.sentInvites) { sentInvitesByRecipient(state.sentInvites, INVITE_GROUP) }
+    val sentFriendInvites = remember(state.sentInvites) { sentInvitesByRecipient(state.sentInvites, INVITE_FRIEND) }
+    val invitableFriends = remember(state.friends, state.group) { invitableFriendsForGroup(state.friends, state.group) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -130,7 +137,9 @@ fun GroupScreen(
                 .padding(padding),
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.navigationBars),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -140,16 +149,27 @@ fun GroupScreen(
                         userId = state.userId,
                         isAdmin = state.isAdmin,
                         busy = state.isBusy,
+                        friendIds = friendIds,
+                        sentFriendInvites = sentFriendInvites,
                         onCreate = { showCreate = true },
                         onJoin = { showJoin = true },
                         onRename = { showRename = true },
                         onRemove = { removeTarget = it },
                         onTransfer = { transferTarget = it },
+                        onInviteFriendToFriends = viewModel::sendFriendInvite,
+                        onOpenInviteFriends = {
+                            viewModel.clearInviteDialogError()
+                            showInviteFriends = true
+                        },
                         onCreateInvite = viewModel::createInvite,
                         onRevokeInvite = viewModel::revokeInvite,
                         onCopyCode = { code ->
                             copyToClipboard(context, "kod", code)
                             viewModel.toast(R.string.community_toast_code_copied)
+                        },
+                        onCopyLink = { url ->
+                            copyToClipboard(context, "link", url)
+                            viewModel.toast(R.string.community_toast_link_copied)
                         },
                         onShareInvite = { url, code ->
                             shareText(
@@ -166,6 +186,24 @@ fun GroupScreen(
     }
 
     // ---- Dialogi ----
+
+    if (showInviteFriends && state.group != null && state.isAdmin) {
+        val group = state.group!!
+        InviteFriendToGroupDialog(
+            hasFriends = state.friends.isNotEmpty(),
+            invitableFriends = invitableFriends,
+            sentGroupInvites = sentGroupInvites,
+            isGroupFull = group.members.size >= MAX_MEMBERS,
+            busy = state.isBusy,
+            error = state.inviteDialogError,
+            onInvite = viewModel::sendGroupInvite,
+            onWithdraw = { inviteId -> viewModel.withdrawInvite(inviteId, inDialog = true) },
+            onDismiss = {
+                viewModel.clearInviteDialogError()
+                showInviteFriends = false
+            },
+        )
+    }
 
     if (showCreate) {
         NameDialog(
@@ -265,14 +303,19 @@ private fun GroupCard(
     userId: String?,
     isAdmin: Boolean,
     busy: Boolean,
+    friendIds: Set<String>,
+    sentFriendInvites: Map<String, SentInviteDto>,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
     onRename: () -> Unit,
     onRemove: (GroupMember) -> Unit,
     onTransfer: (GroupMember) -> Unit,
+    onInviteFriendToFriends: (String) -> Unit,
+    onOpenInviteFriends: () -> Unit,
     onCreateInvite: () -> Unit,
     onRevokeInvite: () -> Unit,
     onCopyCode: (String) -> Unit,
+    onCopyLink: (String) -> Unit,
     onShareInvite: (url: String, code: String) -> Unit,
     onLeave: () -> Unit,
 ) {
@@ -317,7 +360,11 @@ private fun GroupCard(
                 )
             }
             if (isAdmin) {
-                TextButton(onClick = onRename, enabled = !busy) {
+                TextButton(
+                    onClick = onRename,
+                    enabled = !busy,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.community_rename), color = c.zielenTekst)
                 }
             }
@@ -330,10 +377,16 @@ private fun GroupCard(
         )
         Spacer(Modifier.height(4.dp))
         group.members.forEach { m ->
+            val canInvite = canInviteMemberAsFriend(m.id, userId, friendIds)
+            val isFriendInviteSent = m.id in sentFriendInvites
             MemberRow(
                 member = m,
                 isSelf = m.id == userId,
                 showMenu = isAdmin && m.id != userId,
+                canInviteToFriends = canInvite,
+                friendInviteSent = isFriendInviteSent,
+                busy = busy,
+                onInviteToFriends = { onInviteFriendToFriends(m.id) },
                 onRemove = { onRemove(m) },
                 onTransfer = { onTransfer(m) },
             )
@@ -341,6 +394,15 @@ private fun GroupCard(
 
         if (isAdmin) {
             Spacer(Modifier.height(10.dp))
+            GradientButton(
+                text = stringResource(R.string.invites05_invite_friend_action),
+                onClick = onOpenInviteFriends,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Soft,
+                enabled = !busy,
+            )
+
+            Spacer(Modifier.height(12.dp))
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -353,58 +415,35 @@ private fun GroupCard(
             val invite = group.invite?.takeIf { it.expiresAt > System.currentTimeMillis() }
             if (invite == null) {
                 Text(
-                    text = stringResource(R.string.community_invite_none),
+                    text = stringResource(R.string.invites05_group_code_info),
                     color = c.pom,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(10.dp))
                 GradientButton(
-                    text = stringResource(R.string.community_invite_create),
+                    text = stringResource(R.string.invites05_group_code_generate),
                     onClick = onCreateInvite,
                     modifier = Modifier.fillMaxWidth(),
                     loading = busy,
                     enabled = !busy,
                 )
             } else {
-                Text(
-                    text = invite.code,
-                    color = c.tusz,
-                    fontFamily = Lato,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 36.sp,
-                    letterSpacing = 6.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = stringResource(R.string.community_invite_expires, formatDateTime(invite.expiresAt)),
-                    color = c.pom,
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                GradientButton(
-                    text = stringResource(R.string.community_invite_share),
-                    onClick = { onShareInvite(invite.url, invite.code) },
-                    modifier = Modifier.fillMaxWidth(),
+                InviteMethodsPanel(
+                    code = invite.code,
+                    url = invite.url,
+                    infoText = stringResource(R.string.invites05_group_one_time_expires, formatDateTime(invite.expiresAt)),
+                    onCopyCode = { onCopyCode(invite.code) },
+                    onCopyLink = { onCopyLink(invite.url) },
+                    onShare = { onShareInvite(invite.url, invite.code) },
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GradientButton(
-                        text = stringResource(R.string.community_invite_copy),
-                        onClick = { onCopyCode(invite.code) },
-                        modifier = Modifier.weight(1f),
-                        variant = ButtonVariant.Soft,
-                    )
-                    GradientButton(
-                        text = stringResource(R.string.community_invite_revoke),
-                        onClick = onRevokeInvite,
-                        modifier = Modifier.weight(1f),
-                        variant = ButtonVariant.Ghost,
-                        enabled = !busy,
-                    )
-                }
+                GradientButton(
+                    text = stringResource(R.string.community_invite_revoke),
+                    onClick = onRevokeInvite,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Ghost,
+                    enabled = !busy,
+                )
             }
         }
 
@@ -426,6 +465,10 @@ private fun MemberRow(
     member: GroupMember,
     isSelf: Boolean,
     showMenu: Boolean,
+    canInviteToFriends: Boolean,
+    friendInviteSent: Boolean,
+    busy: Boolean,
+    onInviteToFriends: () -> Unit,
     onRemove: () -> Unit,
     onTransfer: () -> Unit,
 ) {
@@ -449,10 +492,40 @@ private fun MemberRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (member.isAdmin) Badge(stringResource(R.string.community_badge_admin), highlighted = true)
-                if (isSelf) Badge(stringResource(R.string.community_badge_you), highlighted = false)
+            if (member.isAdmin || isSelf || (canInviteToFriends && friendInviteSent)) {
+                Spacer(Modifier.height(2.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (member.isAdmin) Badge(stringResource(R.string.community_badge_admin), highlighted = true)
+                    if (isSelf) Badge(stringResource(R.string.community_badge_you), highlighted = false)
+                    if (canInviteToFriends && friendInviteSent) {
+                        Badge(stringResource(R.string.invites05_sent_status), highlighted = true)
+                    }
+                }
+            }
+            if (canInviteToFriends && !friendInviteSent) {
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(KaucShapes.Pill)
+                        .clickable(
+                            enabled = !busy,
+                            role = Role.Button,
+                            onClick = onInviteToFriends,
+                        ),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = stringResource(R.string.invites05_invite_to_friends),
+                        color = if (busy) c.pom else c.zielenTekst,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(if (busy) c.linia else c.mieta, KaucShapes.Pill)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
         if (showMenu) {
@@ -503,6 +576,127 @@ private fun Badge(text: String, highlighted: Boolean) {
 // ---------------------------------------------------------------- Dialogi
 
 @Composable
+private fun InviteFriendToGroupDialog(
+    hasFriends: Boolean,
+    invitableFriends: List<Friend>,
+    sentGroupInvites: Map<String, SentInviteDto>,
+    isGroupFull: Boolean,
+    busy: Boolean,
+    error: InviteDialogError?,
+    onInvite: (String) -> Unit,
+    onWithdraw: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = KaucTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.invites05_invite_friend_dialog_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                error?.let { err ->
+                    val errText = when (err) {
+                        is InviteDialogError.Message -> stringResource(err.resId)
+                        is InviteDialogError.Text -> err.text
+                    }
+                    Text(
+                        text = errText,
+                        color = c.koralTekst,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (isGroupFull) {
+                    Text(
+                        text = stringResource(R.string.invites05_error_group_full),
+                        color = c.sloncTekst,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                when {
+                    !hasFriends -> Text(
+                        text = stringResource(R.string.invites05_invite_friend_empty),
+                        color = c.pom,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    invitableFriends.isEmpty() -> Text(
+                        text = stringResource(R.string.invites05_invite_friend_all_in_group),
+                        color = c.pom,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    else -> invitableFriends.forEach { friend ->
+                        val pending = sentGroupInvites[friend.id]
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            NetworkAvatar(
+                                letter = friendInitial(friend.name),
+                                color = c.zielenTekst,
+                                size = 36.dp,
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = friend.name,
+                                    color = c.tusz,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (pending != null) {
+                                    Text(
+                                        text = stringResource(R.string.invites05_invited_status),
+                                        color = c.zielenTekst,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            if (pending != null) {
+                                TextButton(
+                                    onClick = { onWithdraw(pending.id) },
+                                    enabled = !busy,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.invites05_withdraw),
+                                        color = c.koralTekst,
+                                    )
+                                }
+                            } else {
+                                TextButton(
+                                    onClick = { onInvite(friend.id) },
+                                    enabled = !busy && !isGroupFull,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.invites05_invite_action),
+                                        color = if (!busy && !isGroupFull) c.zielenTekst else c.pom,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.archive_close)) }
+        },
+    )
+}
+
+@Composable
 private fun NameDialog(
     title: String,
     initial: String,
@@ -523,12 +717,19 @@ private fun NameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank() && !busy) {
+            TextButton(
+                onClick = { onConfirm(name) },
+                enabled = name.isNotBlank() && !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(confirmText)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.community_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.community_cancel)) }
         },
     )
 }
@@ -543,7 +744,7 @@ private fun JoinDialog(
     onDismiss: () -> Unit,
     onJoin: (String) -> Unit,
 ) {
-    var code by remember { mutableStateOf(normalizeInviteCode(initialCode)) }
+    var code by rememberSaveable { mutableStateOf(normalizeInviteCode(initialCode)) }
     LaunchedEffect(Unit) {
         if (code.length == 6) onCodeComplete(code)
     }
@@ -586,7 +787,10 @@ private fun JoinDialog(
                             )
                         }
                     }
-                    is InvitePreviewState.Failed -> Text(preview.message ?: stringResource(R.string.community_toast_network), color = KaucTheme.colors.koralTekst)
+                    is InvitePreviewState.Failed -> Text(
+                        preview.message ?: stringResource(R.string.community_toast_network),
+                        color = KaucTheme.colors.koralTekst,
+                    )
                     else -> Unit
                 }
             }
@@ -596,10 +800,14 @@ private fun JoinDialog(
             TextButton(
                 onClick = { onJoin(code) },
                 enabled = ready != null && !ready.full && !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.community_join)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.community_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.community_cancel)) }
         },
     )
 }
@@ -616,10 +824,17 @@ private fun ConfirmDialog(
         onDismissRequest = onDismiss,
         text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !busy) { Text(confirmText, color = KaucTheme.colors.koralTekst) }
+            TextButton(
+                onClick = onConfirm,
+                enabled = !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(confirmText, color = KaucTheme.colors.koralTekst) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.community_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.community_cancel)) }
         },
     )
 }

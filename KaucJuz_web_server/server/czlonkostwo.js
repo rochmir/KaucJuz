@@ -30,6 +30,10 @@ function utworzCzlonkostwo(db) {
       ON CONFLICT(bon_id, grupa_id) DO UPDATE SET wersja = excluded.wersja
     `),
     wyjdz: db.prepare('UPDATE uzytkownicy SET grupa_id = NULL, dolaczyl_do_grupy = NULL WHERE id = ?'),
+    usunZaproszeniaDoGrupy: db.prepare(
+      "DELETE FROM zaproszenia_bezposrednie WHERE typ = 'grupa' AND do_id = ? AND grupa_id = ?"
+    ),
+    usunZaproszeniaGrupy: db.prepare("DELETE FROM zaproszenia_bezposrednie WHERE typ = 'grupa' AND grupa_id = ?"),
     ilu: db.prepare('SELECT COUNT(*) AS n FROM uzytkownicy WHERE grupa_id = ?'),
     najdluzszy: db.prepare('SELECT id FROM uzytkownicy WHERE grupa_id = ? ORDER BY dolaczyl_do_grupy ASC, id ASC LIMIT 1'),
     ustawAdmina: db.prepare('UPDATE grupy SET admin_id = ? WHERE id = ?'),
@@ -64,12 +68,14 @@ function utworzCzlonkostwo(db) {
       q.ukryj.run(grupaId, nastepnaWersja(db), uzytkownikId);
     }
     q.wyjdz.run(uzytkownikId);
+    q.usunZaproszeniaDoGrupy.run(uzytkownikId, grupaId);
     const g = q.grupa.get(grupaId);
     if (g) {
       if (q.ilu.get(grupaId).n === 0) {
-        q.usunGrupe.run(grupaId); // kaskadowo kasuje bony_ukryte
+        q.usunGrupe.run(grupaId); // kaskadowo kasuje bony_ukryte i zaproszenia_bezposrednie
       } else if (g.admin_id === uzytkownikId) {
         q.ustawAdmina.run(q.najdluzszy.get(grupaId).id, grupaId);
+        q.usunZaproszeniaGrupy.run(grupaId);
       }
     }
     return grupaId;

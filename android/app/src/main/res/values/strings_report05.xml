@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_attachment_section_title">Załączniki (%1$d/%2$d)</string>
+    <string name="report_attachment_formats_hint">JPEG, PNG, WebP, MP4 • maks. 10 MB</string>
+    <string name="report_attachment_add">Dodaj zdjęcia lub wideo</string>
+    <string name="report_attachment_voucher_warning">Nie dołączaj zrzutów z kodami bonów — załączniki trafiają do administratora.</string>
+    <string name="report_attachment_remove">Usuń załącznik %1$s</string>
+    <string name="report_attachment_progress">Wysyłanie załączników: plik %1$d z %2$d</string>
+    <string name="report_attachment_progress_short">Plik %1$d z %2$d</string>
+    <string name="report_attachment_status_uploading">Wysyłanie…</string>
+    <string name="report_attachment_status_uploaded">Wysłano</string>
+    <string name="report_attachment_status_pending">Nie wysłano</string>
+    <string name="report_attachment_status_failed">Błąd: %1$s</string>
+    <string name="report_attachment_partial_banner">Zgłoszenie zostało zapisane, ale nie wszystkie załączniki dotarły. Ponów wysyłkę brakujących plików.</string>
+    <string name="report_attachment_retry">Ponów</string>
+    <string name="report_attachment_skip_remaining">Pomiń brakujące załączniki</string>
+    <string name="report_attachment_error_heic">%1$s: format HEIC nie jest obsługiwany (dozwolone: JPEG, PNG, WebP, MP4).</string>
+    <string name="report_attachment_error_type">%1$s: nieobsługiwany typ pliku (dozwolone: JPEG, PNG, WebP, MP4).</string>
+    <string name="report_attachment_error_empty">%1$s: plik jest pusty.</string>
+    <string name="report_attachment_error_too_large">%1$s: plik przekracza limit 10 MB.</string>
+    <string name="report_attachment_error_unreadable">%1$s: nie udało się odczytać pliku.</string>
+    <plurals name="report_attachment_error_limit">
+        <item quantity="one">Możesz dodać maksymalnie %1$d załączników — pominięto %2$d plik.</item>
+        <item quantity="few">Możesz dodać maksymalnie %1$d załączników — pominięto %2$d pliki.</item>
+        <item quantity="many">Możesz dodać maksymalnie %1$d załączników — pominięto %2$d plików.</item>
+        <item quantity="other">Możesz dodać maksymalnie %1$d załączników — pominięto %2$d plików.</item>
+    </plurals>
+    <string name="report_attachment_dismiss_feedback">Ukryj komunikat</string>
+</resources>

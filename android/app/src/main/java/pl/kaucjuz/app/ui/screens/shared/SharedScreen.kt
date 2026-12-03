@@ -17,8 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.MoveToInbox
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,8 +53,8 @@ import pl.kaucjuz.app.ui.components.bottomBarContentPadding
 import pl.kaucjuz.app.ui.theme.KaucTheme
 
 /**
- * Zakładka Społeczność: kafelki prowadzące do ustawień grupy rodzinnej i do zarządzania udostępnionymi bonami.
- * Miejsce na kolejne kafelki (np. „Znajomi”) jest w drugim rzędzie siatki.
+ * Zakładka Społeczność: kafelki prowadzące do grupy rodzinnej, udostępnionych bonów,
+ * znajomych oraz otrzymanych bonów.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +62,7 @@ fun SharedScreen(
     onOpenGroup: () -> Unit,
     onOpenFriends: () -> Unit,
     onOpenShares: () -> Unit,
+    onOpenReceived: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CommunityViewModel = hiltViewModel(),
 ) {
@@ -82,9 +84,6 @@ fun SharedScreen(
             )
         }
     }
-
-    val now = System.currentTimeMillis()
-    val activeShares = state.shares.count { !it.revoked && it.expiresAt > now }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -121,10 +120,14 @@ fun SharedScreen(
                     CommunityTile(
                         icon = Icons.Rounded.Link,
                         title = stringResource(R.string.community_shared_title),
-                        subtitle = if (activeShares == 0) {
-                            stringResource(R.string.community_tile_shared_none)
+                        subtitle = if (state.sharedVoucherCount == 0) {
+                            stringResource(R.string.shared_tile_none)
                         } else {
-                            pluralStringResource(R.plurals.community_tile_shared_active, activeShares, activeShares)
+                            pluralStringResource(
+                                R.plurals.shared_tile_vouchers_active,
+                                state.sharedVoucherCount,
+                                state.sharedVoucherCount,
+                            )
                         },
                         onClick = onOpenShares,
                         modifier = Modifier.weight(1f),
@@ -137,17 +140,30 @@ fun SharedScreen(
                     CommunityTile(
                         icon = Icons.Rounded.People,
                         title = stringResource(R.string.friends_title),
-                        subtitle = when {
-                            state.receivedCount > 0 ->
-                                pluralStringResource(R.plurals.friends_tile_received, state.receivedCount, state.receivedCount)
-                            state.friendCount == 0 -> stringResource(R.string.friends_tile_none)
-                            else -> pluralStringResource(R.plurals.friends_tile_count, state.friendCount, state.friendCount)
+                        subtitle = if (state.friendCount == 0) {
+                            stringResource(R.string.friends_tile_none)
+                        } else {
+                            pluralStringResource(R.plurals.friends_tile_count, state.friendCount, state.friendCount)
                         },
                         onClick = onOpenFriends,
                         modifier = Modifier.weight(1f),
+                    )
+                    CommunityTile(
+                        icon = Icons.Rounded.MoveToInbox,
+                        title = stringResource(R.string.received_title),
+                        subtitle = if (state.receivedCount == 0) {
+                            stringResource(R.string.received_tile_none)
+                        } else {
+                            pluralStringResource(
+                                R.plurals.received_tile_waiting,
+                                state.receivedCount,
+                                state.receivedCount,
+                            )
+                        },
+                        onClick = onOpenReceived,
+                        modifier = Modifier.weight(1f),
                         badge = state.receivedCount,
                     )
-                    Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -184,7 +200,7 @@ private fun CommunityTile(
             if (badge > 0) {
                 Text(
                     text = badge.toString(),
-                    color = Color.White,
+                    color = if (c.isDark) c.ink else Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier

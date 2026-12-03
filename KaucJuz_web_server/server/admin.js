@@ -12,6 +12,7 @@ const { transakcja } = require('./db');
 const { utworzCzlonkostwo } = require('./czlonkostwo');
 const { utworzProby } = require('./admin_proby');
 const { utworzWydania } = require('./admin_wydania');
+const { TYPY_DOZWOLONE } = require('./zalaczniki');
 const {
   NA_STRONE,
   DZIEN_MS,
@@ -74,7 +75,7 @@ function uciekajCsv(wartosc) {
   return s;
 }
 
-function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }) {
+function utworzAdmin({ db, krypto, konta, zalaczniki, ownerEmail, sciezki, stan, produkcja }) {
   const czlonkostwo = utworzCzlonkostwo(db);
   const email = typeof ownerEmail === 'string' ? ownerEmail.trim().toLowerCase() : '';
   const adminWlaczony = email.length > 0;
@@ -457,13 +458,16 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
     json(res, 200, { ok: true });
   }
 
-  function usunUzytkownika(req, res, sesja, id) {
+  async function usunUzytkownika(req, res, sesja, id) {
     const cel = celDzialania(res, sesja, id);
     if (!cel) return;
+    let plikiDoUsuniecia = [];
     transakcja(db, () => {
       czlonkostwo.wyjdzZGrupy(id); // przekazanie admina / usunięcie pustej grupy, stuby dla pozostałych członków
+      if (zalaczniki) plikiDoUsuniecia = zalaczniki.usunWierszeDlaUzytkownika(id);
       db.prepare('DELETE FROM uzytkownicy WHERE id = ?').run(id);
     });
+    if (plikiDoUsuniecia.length && zalaczniki) await zalaczniki.usunPlikiZDysku(plikiDoUsuniecia);
     usunSesjePanelu(id);
     json(res, 200, { ok: true });
   }
@@ -579,8 +583,13 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
   }
 
   // ---------- Zgłoszenia od użytkowników ----------
-  function opisZgloszenia(w) {
+  function opisZgloszenia(w, mapaZalacznikow) {
     const mail = w.email_szyfr ? krypto.odszyfruj(w.email_szyfr) : null;
+    const listaZal = mapaZalacznikow
+      ? mapaZalacznikow.get(w.id) || []
+      : zalaczniki
+        ? zalaczniki.listaDlaZgloszenia(w.id)
+        : [];
     return {
       id: w.id,
       typ: w.typ,
@@ -590,6 +599,7 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
       notatka: krypto.odszyfruj(w.notatka_szyfr),
       odpowiedz: krypto.odszyfruj(w.odpowiedz_szyfr),
       uzytkownik: w.uzytkownik_id && w.email_szyfr ? maskaEmaila(mail) : null,
+      zalaczniki: listaZal,
       utworzono: w.utworzono,
       zmieniono: w.zmieniono,
     };
@@ -625,21 +635,34 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
       const wiersze = db
         .prepare(`${SELECT_ZGLOSZEN} ${where} ORDER BY z.utworzono DESC, z.id LIMIT ? OFFSET ?`)
         .all(...parametry, NA_STRONE, p.offset);
-      return json(res, 200, { ok: true, strona: p.strona, stron: p.stron, razem, zgloszenia: wiersze.map(opisZgloszenia) });
+      const mapaZal = zalaczniki ? zalaczniki.listaDlaZgloszen(wiersze.map((w) => w.id)) : new Map();
+      return json(res, 200, {
+        ok: true,
+        strona: p.strona,
+        stron: p.stron,
+        razem,
+        zgloszenia: wiersze.map((w) => opisZgloszenia(w, mapaZal)),
+      });
     }
     // treść jest szyfrowana – wyszukiwanie po odszyfrowaniu w pamięci (z limitem)
+    const puste = new Map();
     const wszystkie = db
       .prepare(`${SELECT_ZGLOSZEN} ${where} ORDER BY z.utworzono DESC, z.id LIMIT ?`)
       .all(...parametry, MAX_WYNIKOW_SZUKANIA)
-      .map(opisZgloszenia)
+      .map((w) => opisZgloszenia(w, puste))
       .filter((z) => [z.tresc, z.notatka, z.odpowiedz, z.wersjaApp].some((t) => typeof t === 'string' && t.toLowerCase().includes(szukaj)));
     const p = paginacja(wszystkie.length, strona);
+    const wybrane = wszystkie.slice(p.offset, p.offset + NA_STRONE);
+    if (zalaczniki && wybrane.length) {
+      const mapaZal = zalaczniki.listaDlaZgloszen(wybrane.map((z) => z.id));
+      for (const z of wybrane) z.zalaczniki = mapaZal.get(z.id) || [];
+    }
     json(res, 200, {
       ok: true,
       strona: p.strona,
       stron: p.stron,
       razem: wszystkie.length,
-      zgloszenia: wszystkie.slice(p.offset, p.offset + NA_STRONE),
+      zgloszenia: wybrane,
     });
   }
 
@@ -666,9 +689,87 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
     if (!zmiany.length) return bladApi(res, 400, 'NIEPOPRAWNE_DANE', 'Brak pól do zmiany.');
     zmiany.push('zmieniono = ?');
     parametry.push(Date.now());
-    db.prepare(`UPDATE zgloszenia SET ${zmiany.join(', ')} WHERE id = ?`).run(...parametry, id);
+    const zamykane = d.status === 'zrobione' || d.status === 'odrzucone';
+    let plikiDoUsuniecia = [];
+    transakcja(db, () => {
+      db.prepare(`UPDATE zgloszenia SET ${zmiany.join(', ')} WHERE id = ?`).run(...parametry, id);
+      if (zamykane && zalaczniki) plikiDoUsuniecia = zalaczniki.usunWierszeDlaZgloszenia(id);
+    });
+    if (plikiDoUsuniecia.length && zalaczniki) await zalaczniki.usunPlikiZDysku(plikiDoUsuniecia);
     const wiersz = db.prepare(`${SELECT_ZGLOSZEN} WHERE z.id = ?`).get(id);
     json(res, 200, { ok: true, zgloszenie: opisZgloszenia(wiersz) });
+  }
+
+  async function usunZgloszenie(req, res, id) {
+    const w = db.prepare('SELECT id FROM zgloszenia WHERE id = ?').get(id);
+    if (!w) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Zgłoszenie nie istnieje.');
+    let plikiDoUsuniecia = [];
+    transakcja(db, () => {
+      if (zalaczniki) plikiDoUsuniecia = zalaczniki.usunWierszeDlaZgloszenia(id);
+      db.prepare('DELETE FROM zgloszenia WHERE id = ?').run(id);
+    });
+    if (plikiDoUsuniecia.length && zalaczniki) await zalaczniki.usunPlikiZDysku(plikiDoUsuniecia);
+    json(res, 200, { ok: true });
+  }
+
+  async function pobierzZalacznik(req, res, zgloszenieId, zalacznikId) {
+    if (!zalaczniki) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Załącznik nie istnieje.');
+    const w = zalaczniki.pobierzWiersz(zgloszenieId, zalacznikId);
+    if (!w) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Załącznik nie istnieje.');
+    const ext = Object.prototype.hasOwnProperty.call(TYPY_DOZWOLONE, w.typ) ? TYPY_DOZWOLONE[w.typ] : null;
+    if (!ext) return bladApi(res, 500, 'BLAD_SERWERA', 'Nieobsługiwany typ załącznika.');
+    const odczyt = await zalaczniki.odczytajPlik(w);
+    if (odczyt.blad === 404) return bladApi(res, 404, 'NIE_ZNALEZIONO', 'Plik załącznika nie został znaleziony.');
+    if (!odczyt.bufor) return bladApi(res, 500, 'BLAD_SERWERA', 'Nie udało się odszyfrować załącznika.');
+
+    const bufor = odczyt.bufor;
+    const rozmiar = bufor.length;
+    const url = new URL(req.url, 'http://localhost');
+    const pobierz = url.searchParams.get('pobierz') === '1';
+    const disposition = pobierz ? 'attachment' : 'inline';
+    const naglowki = {
+      ...NAGLOWKI,
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Type': w.typ,
+      'Content-Disposition': `${disposition}; filename="zalacznik-${w.id}.${ext}"`,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+    };
+
+    let start = 0;
+    let koniec = rozmiar - 1;
+    let status = 200;
+    const zakres = req.headers['range'];
+    if (typeof zakres === 'string') {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(zakres.trim());
+      if (!m || (m[1] === '' && m[2] === '')) {
+        res.writeHead(416, { ...naglowki, 'Content-Range': `bytes */${rozmiar}` });
+        return res.end();
+      }
+      if (m[1] === '') {
+        const n = Number(m[2]);
+        if (n === 0) {
+          res.writeHead(416, { ...naglowki, 'Content-Range': `bytes */${rozmiar}` });
+          return res.end();
+        }
+        start = Math.max(0, rozmiar - n);
+      } else {
+        start = Number(m[1]);
+        if (m[2] !== '') koniec = Math.min(Number(m[2]), rozmiar - 1);
+      }
+      if (start >= rozmiar || start > koniec) {
+        res.writeHead(416, { ...naglowki, 'Content-Range': `bytes */${rozmiar}` });
+        return res.end();
+      }
+      status = 206;
+      naglowki['Content-Range'] = `bytes ${start}-${koniec}/${rozmiar}`;
+    }
+
+    const fragment = start === 0 && koniec === rozmiar - 1 ? bufor : bufor.subarray(start, koniec + 1);
+    naglowki['Content-Length'] = fragment.length;
+    res.writeHead(status, naglowki);
+    if (req.method === 'HEAD') return res.end();
+    res.end(fragment);
   }
 
   // ---------- Regulamin ----------
@@ -944,7 +1045,17 @@ function utworzAdmin({ db, krypto, konta, ownerEmail, sciezki, stan, produkcja }
       { PUT: (req, res, s, m) => proby.edytuj(req, res, m[1]), DELETE: (req, res, s, m) => proby.usun(req, res, m[1]) },
     ],
     [/^\/zgloszenia$/, { GET: (req, res) => listaZgloszen(req, res) }],
-    [new RegExp(`^/zgloszenia/${ID}$`), { PUT: (req, res, s, m) => edytujZgloszenie(req, res, m[1]) }],
+    [
+      new RegExp(`^/zgloszenia/${ID}$`),
+      { PUT: (req, res, s, m) => edytujZgloszenie(req, res, m[1]), DELETE: (req, res, s, m) => usunZgloszenie(req, res, m[1]) },
+    ],
+    [
+      new RegExp(`^/zgloszenia/${ID}/zalaczniki/${ID}$`),
+      {
+        GET: (req, res, s, m) => pobierzZalacznik(req, res, m[1], m[2]),
+        HEAD: (req, res, s, m) => pobierzZalacznik(req, res, m[1], m[2]),
+      },
+    ],
     [/^\/regulamin$/, { GET: (req, res) => pobierzRegulamin(req, res), POST: (req, res, s) => publikujRegulamin(req, res, s) }],
     [/^\/regulamin\/(\d{1,9})$/, { GET: (req, res, s, m) => regulaminWersja(req, res, m[1]) }],
     [/^\/wydania$/, { GET: (req, res) => wydania.lista(req, res), POST: (req, res, s) => wydania.wgraj(req, res, s) }],
