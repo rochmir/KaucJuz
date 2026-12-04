@@ -1,10 +1,10 @@
 # KaucJuż – strona WWW i mały serwer
 
-Strona `kaucjuz.pl`: opis projektu, interaktywne demo aplikacji, zbieranie zdjęć bonów do nauki (przez stronę lub mailem), zapis na testy i polityka prywatności. Całość to jeden obraz Docker (Node 22, bez zależności npm).
+Strona `kaucjuz.pl`: opis projektu, interaktywne demo aplikacji, zbieranie zdjęć bonów do nauki (przez stronę lub mailem), zapis na testy i polityka prywatności. Całość to jeden obraz Docker: serwer w Rust (`src/`) i pliki strony (`public/`).
 
 ## Jak powstaje obraz
 
-Push do gałęzi `main` ze zmianami w `KaucJuz_web_server/` uruchamia workflow `.github/workflows/kaucjuz-web.yml`. Buduje on obraz (`linux/amd64` i `linux/arm64`) i wysyła go do GHCR jako `ghcr.io/rochmir/kaucjuz-web` z tagami `latest` i `sha-<skrót>`. Workflow można też odpalić ręcznie (`workflow_dispatch`).
+Push do gałęzi `main` ze zmianami w `KaucJuz_web_server/` uruchamia workflow `.github/workflows/kaucjuz-web.yml`. Najpierw uruchamia testy (etap `testy` w `Dockerfile`), potem buduje obraz (`linux/amd64`) i wysyła go do GHCR jako `ghcr.io/rochmir/kaucjuz-web` z tagami `latest` i `sha-<skrót>`. Workflow można też odpalić ręcznie (`workflow_dispatch`).
 
 ## Jednorazowa konfiguracja GHCR
 
@@ -98,15 +98,25 @@ docker run --rm -v kaucjusz-dane:/from -v kaucjuz-dane:/to alpine cp -a /from/. 
 
 ## Podgląd lokalny bez Dockera
 
-Potrzebny jest tylko Node 22:
+Potrzebny jest Rust (rustup) z kompilatorem C (SQLite jest wbudowywany):
 
 ```bash
 cd KaucJuz_web_server
-DATA_DIR=./data node server/server.js
+DATA_DIR=./data cargo run --release
 # strona: http://localhost:8080
 ```
 
-Katalog `KaucJuz_web_server/data/` jest ignorowany przez git.
+Serwer czyta pliki strony z katalogu `public/` (inny wskaż zmienną `PUBLIC_DIR`). Katalogi `data/` i `target/` są ignorowane przez git.
+
+## Testy
+
+Testy dymne (`test/*.js`) odpytują działający serwer po HTTP. W samym Dockerze:
+
+```bash
+docker build --target testy .
+```
+
+Lokalnie (Rust + Node 22): `cargo build --release`, potem `node test/smoke-0.5.js` itd. Inną binarkę wskaż zmienną `KAUCJUZ_SERWER`.
 
 ## Budowanie lokalne
 
@@ -120,4 +130,4 @@ Wymagany jest tylko Docker. W katalogu `KaucJuz_web_server`:
 ./lokalnie.sh          # Windows: .\lokalnie.ps1
 ```
 
-To samo co `docker compose -f docker-compose.local.yml up --build`. Strona jest pod `http://localhost:8080` (inny port: zmienna `KAUCJUZ_PORT`). Katalog `public/` jest podpięty tylko do odczytu, więc zmiany w HTML, CSS i JS widać po odświeżeniu przeglądarki bez przebudowy obrazu. Zmiany w `server/` wymagają ponownego `up --build`. Dane (zdjęcia, zapisy na testy) trafiają do wolumenu `kaucjuz-lokalne-dane`; usuniesz je przez `docker compose -f docker-compose.local.yml down -v`.
+To samo co `docker compose -f docker-compose.local.yml up --build`. Strona jest pod `http://localhost:8080` (inny port: zmienna `KAUCJUZ_PORT`). Katalog `public/` jest podpięty tylko do odczytu, więc zmiany w HTML, CSS i JS widać po odświeżeniu przeglądarki bez przebudowy obrazu. Zmiany w `src/` wymagają ponownego `up --build`. Dane (zdjęcia, zapisy na testy) trafiają do wolumenu `kaucjuz-lokalne-dane`; usuniesz je przez `docker compose -f docker-compose.local.yml down -v`.

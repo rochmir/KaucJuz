@@ -1,8 +1,8 @@
 {
   ".github/workflows/kaucjuz-web.yml": {
-    "mtime": 1793737593.5669396,
-    "seen": 1795653658.178634,
-    "ast_hash": "5a793a176c8bb951cf910846f02a6a92",
+    "mtime": 1796385347.5047936,
+    "seen": 1796387272.3180103,
+    "ast_hash": "e3026f7aa112e382c093ac188fe5f8c7",
     "semantic_hash": ""
   },
   ".mcp.json": {
@@ -155,114 +155,6 @@
     "ast_hash": "6e6189e2b177b3d014321edad68fd73c",
     "semantic_hash": ""
   },
-  "KaucJuz_web_server/server/admin.js": {
-    "mtime": 1796318314.8808143,
-    "seen": 1796320908.0420258,
-    "ast_hash": "44cd72a4333952fc87e4677e28e1a44d",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/admin_proby.js": {
-    "mtime": 1794521605.5554895,
-    "seen": 1795653658.178634,
-    "ast_hash": "073f2affb8563b4e4ecd43c717ad9af2",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/admin_wspolne.js": {
-    "mtime": 1794521411.223608,
-    "seen": 1795653658.178634,
-    "ast_hash": "f1db5282e6221a6b396365319944fc3e",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/admin_wydania.js": {
-    "mtime": 1794521483.6069992,
-    "seen": 1795653658.178634,
-    "ast_hash": "cc1e5c9c0290e1730279e10296a20390",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/admin_zip.js": {
-    "mtime": 1794521398.1670165,
-    "seen": 1795653658.178634,
-    "ast_hash": "5d3f57269acc2dc16f0cbe0e900f60f2",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/bony.js": {
-    "mtime": 1796165805.0912635,
-    "seen": 1796316212.7103345,
-    "ast_hash": "7066248cf39fd94bb9817cfde4f19108",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/czlonkostwo.js": {
-    "mtime": 1796319324.4125268,
-    "seen": 1796320908.0420258,
-    "ast_hash": "cb35bbf7a530c9ec9105b071d4622f02",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/db.js": {
-    "mtime": 1796318237.1737022,
-    "seen": 1796320908.0420258,
-    "ast_hash": "b6523879d1a6b0ab2e6b16d97f7f9349",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/grupy.js": {
-    "mtime": 1796319325.075534,
-    "seen": 1796320908.0420258,
-    "ast_hash": "a2e31d1db0a00ad0bf3300ab392154f8",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/konta.js": {
-    "mtime": 1796318286.7757595,
-    "seen": 1796320908.0420258,
-    "ast_hash": "a9d449453ffaa6cdefe3eb9742a2b7f3",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/krypto.js": {
-    "mtime": 1796318231.8264918,
-    "seen": 1796320908.0420258,
-    "ast_hash": "4b04f0196fcf899488e93d74f6f84e8b",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/publiczne.js": {
-    "mtime": 1794522311.7729278,
-    "seen": 1795653658.178634,
-    "ast_hash": "db85e9f2414d9aa4ccf1f79e44f94cae",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/server.js": {
-    "mtime": 1796318327.74544,
-    "seen": 1796320908.0420258,
-    "ast_hash": "3e9cc18234c3afc3d3686e0830eb89e3",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/sieci.js": {
-    "mtime": 1794345244.6662369,
-    "seen": 1795653658.178634,
-    "ast_hash": "0e42d3a631e2452a4c866852ddeefe79",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/udostepnienia.js": {
-    "mtime": 1796317517.6812196,
-    "seen": 1796320908.0420258,
-    "ast_hash": "74a8194a4830f07d57bf565fe4b512c5",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/wspolne.js": {
-    "mtime": 1794400089.6791973,
-    "seen": 1795653658.178634,
-    "ast_hash": "d0bdf2ff3f99a2572ead62cb92747cb7",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/zgloszenia.js": {
-    "mtime": 1796319326.6677442,
-    "seen": 1796320908.0420258,
-    "ast_hash": "c011216f2f261b2c45dd9df2b215ca0c",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/znajomi.js": {
-    "mtime": 1796317545.1668985,
-    "seen": 1796320908.0420258,
-    "ast_hash": "3bd9c229eb8e5fd00e425a192bfd6c86",
-    "semantic_hash": ""
-  },
   "KaucJuz_web_server/test/md.test.js": {
     "mtime": 1794521390.5567503,
     "seen": 1795653658.178634,
@@ -270,21 +162,21 @@
     "semantic_hash": ""
   },
   "KaucJuz_web_server/test/smoke-0.3.js": {
-    "mtime": 1796318720.715046,
-    "seen": 1796320908.0420258,
-    "ast_hash": "ae67e3b2fcfbcbe1e81ebeed11b6312b",
+    "mtime": 1796385341.8344936,
+    "seen": 1796387272.3180103,
+    "ast_hash": "8c8e7c3a78c0e1662bb653acea30d959",
     "semantic_hash": ""
   },
   "KaucJuz_web_server/test/smoke-0.4.js": {
-    "mtime": 1796318720.71605,
-    "seen": 1796320908.0420258,
-    "ast_hash": "17007e97e8547f26a251f0716a9dff56",
+    "mtime": 1796385341.8359952,
+    "seen": 1796387272.3180103,
+    "ast_hash": "b5d919fcbd275b47fd8ed17cd6ce3844",
     "semantic_hash": ""
   },
   "KaucJuz_web_server/test/smoke-admin.js": {
-    "mtime": 1794521710.75348,
-    "seen": 1795653658.178634,
-    "ast_hash": "c8099427e8c7698e92bd305618be2dc5",
+    "mtime": 1796385341.838555,
+    "seen": 1796387272.3180103,
+    "ast_hash": "0858364ca53bd466e6ae7b680bf05488",
     "semantic_hash": ""
   },
   "Prezentacje/prezentacja2/animacja/KaucJuzLoader.kt": {
@@ -1140,9 +1032,9 @@
     "semantic_hash": ""
   },
   "KaucJuz_web_server/README.md": {
-    "mtime": 1796318356.6162755,
-    "seen": 1796320908.0425227,
-    "ast_hash": "b590ef539c83fd79619d6450c7e1ccfc",
+    "mtime": 1796386810.5696292,
+    "seen": 1796387272.3185124,
+    "ast_hash": "c1492781dac2c1e8057c9facfa79c83a",
     "semantic_hash": ""
   },
   "KaucJuz_web_server/public/admin/index.html": {
@@ -2124,9 +2016,9 @@
     "semantic_hash": ""
   },
   "KaucJuz_web_server/test/smoke-0.4.5.js": {
-    "mtime": 1796165805.4471302,
-    "seen": 1796316212.7103345,
-    "ast_hash": "8c83c8ca10868c6ef45962a88d35b92f",
+    "mtime": 1796385341.8354957,
+    "seen": 1796387272.3180103,
+    "ast_hash": "4d7185dea3df1804a91f6c81443ff3d6",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/data/session/AvatarStore.kt": {
@@ -2141,22 +2033,10 @@
     "ast_hash": "0c04a42e035a83972db8fd7edf5a1378",
     "semantic_hash": ""
   },
-  "KaucJuz_web_server/server/zalaczniki.js": {
-    "mtime": 1796319325.636253,
-    "seen": 1796320908.0420258,
-    "ast_hash": "307cb935972c12e63c522defc76f0b6e",
-    "semantic_hash": ""
-  },
-  "KaucJuz_web_server/server/zaproszenia.js": {
-    "mtime": 1796317571.6056657,
-    "seen": 1796320908.0420258,
-    "ast_hash": "0c449ce31f5e06f70369ba33d376ab67",
-    "semantic_hash": ""
-  },
   "KaucJuz_web_server/test/smoke-0.5.js": {
-    "mtime": 1796319383.648466,
-    "seen": 1796320908.0420258,
-    "ast_hash": "3b804f153ee54f4de403dec3283b8269",
+    "mtime": 1796385341.8375072,
+    "seen": 1796387272.3180103,
+    "ast_hash": "4bad3b951d75760f6baf18e9b95f2edd",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/data/notifications/NotificationCenterRepository.kt": {
@@ -2253,6 +2133,144 @@
     "mtime": 1796317444.7722368,
     "seen": 1796320908.0425227,
     "ast_hash": "7b1387959fcef5f641cde05de302ca35",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/Cargo.toml": {
+    "mtime": 1796385398.8256264,
+    "seen": 1796387272.3180103,
+    "ast_hash": "6efebc354c41f4287828aedb920a6ec3",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/admin.rs": {
+    "mtime": 1796387104.303024,
+    "seen": 1796387272.3180103,
+    "ast_hash": "3f40e8571feb7b658acfe60a07d316bb",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/admin_proby.rs": {
+    "mtime": 1796387104.3020198,
+    "seen": 1796387272.3180103,
+    "ast_hash": "410aaede106d0f04e7648eece39af103",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/admin_wspolne.rs": {
+    "mtime": 1796386029.5528932,
+    "seen": 1796387272.3180103,
+    "ast_hash": "70da64cea0aa0260fed26492ca02041a",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/admin_wydania.rs": {
+    "mtime": 1796385982.932129,
+    "seen": 1796387272.3180103,
+    "ast_hash": "594ba7478031882512e73253858f2ef3",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/admin_zip.rs": {
+    "mtime": 1796386375.3469615,
+    "seen": 1796387272.3180103,
+    "ast_hash": "d0c4b8280873545b9c03aeaa43fcf492",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/app.rs": {
+    "mtime": 1796386708.689379,
+    "seen": 1796387272.3180103,
+    "ast_hash": "6e638e1d81aa57dcb6d7e26dd0049351",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/bony.rs": {
+    "mtime": 1796386708.6560712,
+    "seen": 1796387272.3180103,
+    "ast_hash": "cb33f20ea7c3d9888169362bcd9d6f1a",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/czlonkostwo.rs": {
+    "mtime": 1796385293.3592753,
+    "seen": 1796387272.3180103,
+    "ast_hash": "db00ce35fe26097e21c24fb26c46fafd",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/db.rs": {
+    "mtime": 1796387104.3050199,
+    "seen": 1796387272.3180103,
+    "ast_hash": "510cd40cabae866b73239674f91b9134",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/grupy.rs": {
+    "mtime": 1796386569.3884635,
+    "seen": 1796387272.3180103,
+    "ast_hash": "0dfe8b24fd06527fb91509dbc38a1e82",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/konta.rs": {
+    "mtime": 1796386728.1952536,
+    "seen": 1796387272.3180103,
+    "ast_hash": "0f1a56bb7e809f0f12cf3a419b63e12a",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/krypto.rs": {
+    "mtime": 1796385138.4817824,
+    "seen": 1796387272.3180103,
+    "ast_hash": "18aea6b9c54cad15eb490d1fb56fc168",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/main.rs": {
+    "mtime": 1796387104.3045182,
+    "seen": 1796387272.3180103,
+    "ast_hash": "aed0ea42f9abc5a6b3afab31d41f25f4",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/publiczne.rs": {
+    "mtime": 1796385835.3373322,
+    "seen": 1796387272.3180103,
+    "ast_hash": "5fa009a3d7483f009e1d0803689ea059",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/sieci.rs": {
+    "mtime": 1796385293.619323,
+    "seen": 1796387272.3180103,
+    "ast_hash": "f2e5cc943075999889371de44ddc89a3",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/strona.rs": {
+    "mtime": 1796387104.2434344,
+    "seen": 1796387272.3180103,
+    "ast_hash": "ba03beb390f7acb6094d3955b8f051d6",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/udostepnienia.rs": {
+    "mtime": 1796386390.4714646,
+    "seen": 1796387272.3180103,
+    "ast_hash": "7a3d33b1c8d2b0c9a6161bac3660f790",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/wspolne.rs": {
+    "mtime": 1796387104.2444377,
+    "seen": 1796387272.3180103,
+    "ast_hash": "5cc04a88ef71e3f7f6205e4d198fe6dc",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/zalaczniki.rs": {
+    "mtime": 1796386733.981913,
+    "seen": 1796387272.3180103,
+    "ast_hash": "9f682d358e5b1e334a02e1c66a9ae45d",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/zaproszenia.rs": {
+    "mtime": 1796387104.3035178,
+    "seen": 1796387272.3180103,
+    "ast_hash": "76a3a968f91ff6f2cefad864b32b9a81",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/zgloszenia.rs": {
+    "mtime": 1796385835.2615788,
+    "seen": 1796387272.3180103,
+    "ast_hash": "bc1bdc264ca5e211ec54739e8e29260b",
+    "semantic_hash": ""
+  },
+  "KaucJuz_web_server/src/znajomi.rs": {
+    "mtime": 1796386588.3865194,
+    "seen": 1796387272.3180103,
+    "ast_hash": "fb5afa6cbd3eb1b47aedda5d8dedac08",
     "semantic_hash": ""
   }
 }

@@ -1,0 +1,33 @@
+[package]
+name = "kaucjuz-web"
+version = "0.5.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-graceful", "http1"] }
+http-body-util = "0.1"
+bytes = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+aes-gcm = "0.10"
+hkdf = "0.12"
+hmac = "0.12"
+sha2 = "0.10"
+scrypt = { version = "0.11", default-features = false }
+base64 = "0.22"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+percent-encoding = "2"
+regex = "1"
+crc32fast = "1"
+
+[profile.release]
+strip = true
+lto = "thin"

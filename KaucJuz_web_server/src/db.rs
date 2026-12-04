@@ -1,10 +1,9 @@
-'use strict';
-// KaucJuż – baza SQLite (node:sqlite): schemat i sieci startowe.
+//! Baza SQLite: schemat, migracje (PRAGMA user_version), licznik wersji bonów, sieci startowe.
 
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+use rusqlite::{params, Connection, OptionalExtension};
+use std::path::Path;
 
-const SCHEMAT = `
+const SCHEMAT: &str = r#"
 CREATE TABLE IF NOT EXISTS uzytkownicy (
   id TEXT PRIMARY KEY,
   email_hmac BLOB NOT NULL UNIQUE,
@@ -68,66 +67,8 @@ CREATE TABLE IF NOT EXISTS udostepnienia_bony (
   bon_id TEXT NOT NULL REFERENCES bony(id) ON DELETE CASCADE,
   PRIMARY KEY (udostepnienie_id, bon_id)
 );
-`;
-
-const SIECI_STARTOWE = [
-  ['biedronka', 'Biedronka', 'B', '#E30613', 0],
-  ['lidl', 'Lidl', 'L', '#0050AA', 0],
-  ['kaufland', 'Kaufland', 'K', '#E10915', 0],
-  ['zabka', 'Żabka', 'Ż', '#00843D', 0],
-  ['auchan', 'Auchan', 'A', '#E0001A', 0],
-  ['carrefour', 'Carrefour', 'C', '#004E9F', 0],
-  ['dino', 'Dino', 'D', '#D6001C', 0],
-  ['netto', 'Netto', 'N', '#B38F00', 0],
-  ['aldi', 'Aldi', 'A', '#00005F', 0],
-  ['stokrotka', 'Stokrotka', 'S', '#D4007A', 0],
-  ['inna', 'Inna', 'I', '#587066', 1],
-];
-
-// transakcja synchroniczna; fn zwraca wynik, wyjątek cofa zmiany
-function transakcja(db, fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const wynik = fn();
-    db.exec('COMMIT');
-    return wynik;
-  } catch (e) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      /* transakcja mogła już zostać zakończona */
-    }
-    throw e;
-  }
-}
-
-function maKolumne(db, tabela, kolumna) {
-  return db.prepare(`PRAGMA table_info(${tabela})`).all().some((k) => k.name === kolumna);
-}
-
-function dodajKolumne(db, tabela, kolumna, definicja) {
-  if (!maKolumne(db, tabela, kolumna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${kolumna} ${definicja}`);
-}
-
-// Migracje wersjonowane przez PRAGMA user_version. Świeża baza przechodzi przez te same kroki co stara,
-// więc schemat końcowy jest identyczny. Każdy krok jest idempotentny i wykonywany w jednej transakcji.
-function migruj(db) {
-  const { user_version: v } = db.prepare('PRAGMA user_version').get();
-  if (v < 2) {
-    transakcja(db, () => {
-      // profil użytkownika (imię, nazwisko, data urodzenia szyfrowane; płeć i rok urodzenia jawnie do statystyk)
-      dodajKolumne(db, 'uzytkownicy', 'imie_szyfr', 'BLOB');
-      dodajKolumne(db, 'uzytkownicy', 'nazwisko_szyfr', 'BLOB');
-      dodajKolumne(db, 'uzytkownicy', 'data_urodzenia_szyfr', 'BLOB');
-      dodajKolumne(db, 'uzytkownicy', 'plec', 'TEXT');
-      dodajKolumne(db, 'uzytkownicy', 'rok_urodzenia', 'INTEGER');
-      // członkostwo w grupie rodzinnej (maks. 1 grupa na użytkownika)
-      dodajKolumne(db, 'uzytkownicy', 'grupa_id', 'TEXT');
-      dodajKolumne(db, 'uzytkownicy', 'dolaczyl_do_grupy', 'INTEGER');
-      // bony rodzinne i kopie powiązane
-      dodajKolumne(db, 'bony', 'rodzinny', 'INTEGER NOT NULL DEFAULT 0');
-      dodajKolumne(db, 'bony', 'zrodlo_id', 'TEXT');
-      db.exec(`
+"#;
+const MIGRACJA_2: &str = r#"
         CREATE TABLE IF NOT EXISTS grupy (
           id TEXT PRIMARY KEY,
           nazwa_szyfr BLOB NOT NULL,
@@ -148,21 +89,8 @@ function migruj(db) {
         CREATE INDEX IF NOT EXISTS idx_bony_zrodlo ON bony(zrodlo_id);
         CREATE INDEX IF NOT EXISTS idx_uzytkownicy_grupa ON uzytkownicy(grupa_id);
         CREATE INDEX IF NOT EXISTS idx_bony_wersja ON bony(wersja);
-      `);
-      // globalny licznik wersji bonów
-      db.prepare(
-        "INSERT OR IGNORE INTO ustawienia (klucz, wartosc) VALUES ('wersja_globalna', CAST((SELECT COALESCE(MAX(wersja), 0) FROM bony) AS TEXT))"
-      ).run();
-      db.exec('PRAGMA user_version = 2');
-    });
-  }
-  if (v < 3) {
-    transakcja(db, () => {
-      // ranga konta: user | admin | owner (owner wyznacza zmienna OWNER_EMAIL)
-      dodajKolumne(db, 'uzytkownicy', 'ranga', "TEXT NOT NULL DEFAULT 'user'");
-      // udostępnienie skierowane do znajomego (NULL = zwykły link)
-      dodajKolumne(db, 'udostepnienia', 'dla_id', 'TEXT');
-      db.exec(`
+      "#;
+const MIGRACJA_3: &str = r#"
         -- znajomość jest symetryczna: dwa wiersze (a,b) i (b,a)
         CREATE TABLE IF NOT EXISTS znajomi (
           a_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
@@ -223,18 +151,11 @@ function migruj(db) {
         );
         CREATE INDEX IF NOT EXISTS idx_proby_status ON proby_nauki(status, utworzono);
         INSERT OR IGNORE INTO regulamin (wersja, md, utworzono, autor_id)
-          VALUES (1, '# Regulamin\n\nTreść regulaminu zostanie uzupełniona w panelu administratora.', 0, NULL);
-      `);
-      db.exec('PRAGMA user_version = 3');
-    });
-  }
-  if (v < 4) {
-    db.exec('PRAGMA foreign_keys = OFF');
-    try {
-      transakcja(db, () => {
-        // Przebudowa tabeli bony: usunięcie ograniczeń NOT NULL z kolumn siec, kwota_gr, termin.
-        // Zachowujemy wszystkie dane, klucze obce oraz indeksy.
-        db.exec(`
+          VALUES (1, '# Regulamin
+
+Treść regulaminu zostanie uzupełniona w panelu administratora.', 0, NULL);
+      "#;
+const MIGRACJA_4: &str = r#"
           CREATE TABLE bony_nowa (
             id TEXT PRIMARY KEY,
             uzytkownik_id TEXT NOT NULL REFERENCES uzytkownicy(id) ON DELETE CASCADE,
@@ -273,16 +194,8 @@ function migruj(db) {
           CREATE INDEX IF NOT EXISTS idx_bony_zrodlo ON bony(zrodlo_id);
           CREATE INDEX IF NOT EXISTS idx_bony_wersja ON bony(wersja);
           PRAGMA user_version = 4;
-        `);
-      });
-    } finally {
-      db.exec('PRAGMA foreign_keys = ON');
-    }
-  }
-  if (v < 5) {
-    transakcja(db, () => {
-      db.prepare('UPDATE zaproszenia_znajomych SET wygasa = ?').run(4102444800000);
-      db.exec(`
+        "#;
+const MIGRACJA_5: &str = r#"
         CREATE TABLE IF NOT EXISTS zaproszenia_bezposrednie (
           id TEXT PRIMARY KEY,
           typ TEXT NOT NULL,
@@ -296,12 +209,8 @@ function migruj(db) {
         CREATE INDEX IF NOT EXISTS idx_zaproszenia_do ON zaproszenia_bezposrednie(do_id, wygasa);
         CREATE INDEX IF NOT EXISTS idx_zaproszenia_od ON zaproszenia_bezposrednie(od_id, wygasa);
         PRAGMA user_version = 5;
-      `);
-    });
-  }
-  if (v < 6) {
-    transakcja(db, () => {
-      db.exec(`
+      "#;
+const MIGRACJA_6: &str = r#"
         CREATE TABLE IF NOT EXISTS zgloszenia_zalaczniki (
           id TEXT PRIMARY KEY,
           zgloszenie_id TEXT NOT NULL REFERENCES zgloszenia(id) ON DELETE CASCADE,
@@ -312,53 +221,145 @@ function migruj(db) {
         );
         CREATE INDEX IF NOT EXISTS idx_zgloszenia_zalaczniki_zgloszenie ON zgloszenia_zalaczniki(zgloszenie_id, utworzono);
         PRAGMA user_version = 6;
-      `);
-    });
-  }
-}
+      "#;
 
-// Globalny licznik wersji bonów. Wołać TYLKO wewnątrz transakcji, przy każdym zapisie bonu
-// (i przy zdarzeniach zmieniających widoczność bonów w grupie).
-const cacheLicznika = new WeakMap();
-function nastepnaWersja(db) {
-  let q = cacheLicznika.get(db);
-  if (!q) {
-    q = {
-      zwieksz: db.prepare(
-        "UPDATE ustawienia SET wartosc = CAST(CAST(wartosc AS INTEGER) + 1 AS TEXT) WHERE klucz = 'wersja_globalna'"
-      ),
-      odczyt: db.prepare("SELECT wartosc FROM ustawienia WHERE klucz = 'wersja_globalna'"),
-    };
-    cacheLicznika.set(db, q);
-  }
-  q.zwieksz.run();
-  return Number(q.odczyt.get().wartosc);
-}
+const SIECI_STARTOWE: [(&str, &str, &str, &str, i64); 11] = [
+  ("biedronka", "Biedronka", "B", "#E30613", 0),
+  ("lidl", "Lidl", "L", "#0050AA", 0),
+  ("kaufland", "Kaufland", "K", "#E10915", 0),
+  ("zabka", "Żabka", "Ż", "#00843D", 0),
+  ("auchan", "Auchan", "A", "#E0001A", 0),
+  ("carrefour", "Carrefour", "C", "#004E9F", 0),
+  ("dino", "Dino", "D", "#D6001C", 0),
+  ("netto", "Netto", "N", "#B38F00", 0),
+  ("aldi", "Aldi", "A", "#00005F", 0),
+  ("stokrotka", "Stokrotka", "S", "#D4007A", 0),
+  ("inna", "Inna", "I", "#587066", 1),
+];
 
-function aktualnaWersja(db) {
-  const w = db.prepare("SELECT wartosc FROM ustawienia WHERE klucz = 'wersja_globalna'").get();
-  return w ? Number(w.wartosc) : 0;
-}
-
-function otworz(DATA_DIR) {
-  const db = new DatabaseSync(path.join(DATA_DIR, 'kaucjuz.db'));
-  db.exec('PRAGMA journal_mode = WAL');
-  db.exec('PRAGMA foreign_keys = ON');
-  db.exec('PRAGMA busy_timeout = 5000');
-  db.exec(SCHEMAT);
-  migruj(db);
-
-  transakcja(db, () => {
-    const { n } = db.prepare('SELECT COUNT(*) AS n FROM sieci').get();
-    if (n === 0) {
-      const wstaw = db.prepare(
-        'INSERT INTO sieci (id, nazwa, litera, kolor, tylko_placowka, aktywna, kolejnosc) VALUES (?, ?, ?, ?, ?, 1, ?)'
-      );
-      SIECI_STARTOWE.forEach((s, i) => wstaw.run(s[0], s[1], s[2], s[3], s[4], i + 1));
-      db.prepare("INSERT OR REPLACE INTO ustawienia (klucz, wartosc) VALUES ('wersja_sieci', '1')").run();
+/// Transakcja BEGIN IMMEDIATE; Err z domknięcia cofa zmiany.
+pub fn transakcja<T, E: From<rusqlite::Error>>(db: &Connection, f: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    struct Cofnij<'a>(&'a Connection);
+    impl Drop for Cofnij<'_> {
+        fn drop(&mut self) {
+            // po udanym COMMIT połączenie jest w autocommit; w innym razie (błąd, panika) cofamy
+            if !self.0.is_autocommit() {
+                let _ = self.0.execute_batch("ROLLBACK");
+            }
+        }
     }
-  });
-  return db;
+    db.execute_batch("BEGIN IMMEDIATE")?;
+    let _straznik = Cofnij(db);
+    let wynik = f()?;
+    db.execute_batch("COMMIT")?;
+    Ok(wynik)
 }
 
-module.exports = { otworz, transakcja, nastepnaWersja, aktualnaWersja };
+fn dodaj_kolumne(db: &Connection, tabela: &str, kolumna: &str, definicja: &str) -> rusqlite::Result<()> {
+    let kolumny = db
+        .prepare(&format!("PRAGMA table_info({tabela})"))?
+        .query_map([], |r| r.get::<_, String>("name"))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    if !kolumny.iter().any(|n| n == kolumna) {
+        db.execute_batch(&format!("ALTER TABLE {tabela} ADD COLUMN {kolumna} {definicja}"))?;
+    }
+    Ok(())
+}
+
+fn migruj(db: &Connection) -> rusqlite::Result<()> {
+    let v: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if v < 2 {
+        transakcja::<_, rusqlite::Error>(db, || {
+            for (tabela, kolumna, definicja) in [
+                ("uzytkownicy", "imie_szyfr", "BLOB"),
+                ("uzytkownicy", "nazwisko_szyfr", "BLOB"),
+                ("uzytkownicy", "data_urodzenia_szyfr", "BLOB"),
+                ("uzytkownicy", "plec", "TEXT"),
+                ("uzytkownicy", "rok_urodzenia", "INTEGER"),
+                ("uzytkownicy", "grupa_id", "TEXT"),
+                ("uzytkownicy", "dolaczyl_do_grupy", "INTEGER"),
+                ("bony", "rodzinny", "INTEGER NOT NULL DEFAULT 0"),
+                ("bony", "zrodlo_id", "TEXT"),
+            ] {
+                dodaj_kolumne(db, tabela, kolumna, definicja)?;
+            }
+            db.execute_batch(MIGRACJA_2)?;
+            db.execute(
+                "INSERT OR IGNORE INTO ustawienia (klucz, wartosc) VALUES ('wersja_globalna', CAST((SELECT COALESCE(MAX(wersja), 0) FROM bony) AS TEXT))",
+                [],
+            )?;
+            db.execute_batch("PRAGMA user_version = 2")
+        })?;
+    }
+    if v < 3 {
+        transakcja::<_, rusqlite::Error>(db, || {
+            dodaj_kolumne(db, "uzytkownicy", "ranga", "TEXT NOT NULL DEFAULT 'user'")?;
+            dodaj_kolumne(db, "udostepnienia", "dla_id", "TEXT")?;
+            db.execute_batch(MIGRACJA_3)?;
+            db.execute_batch("PRAGMA user_version = 3")
+        })?;
+    }
+    if v < 4 {
+        db.execute_batch("PRAGMA foreign_keys = OFF")?;
+        let wynik = transakcja::<_, rusqlite::Error>(db, || db.execute_batch(MIGRACJA_4));
+        db.execute_batch("PRAGMA foreign_keys = ON")?;
+        wynik?;
+    }
+    if v < 5 {
+        transakcja::<_, rusqlite::Error>(db, || {
+            db.execute("UPDATE zaproszenia_znajomych SET wygasa = ?", [4102444800000_i64])?;
+            db.execute_batch(MIGRACJA_5)
+        })?;
+    }
+    if v < 6 {
+        transakcja::<_, rusqlite::Error>(db, || db.execute_batch(MIGRACJA_6))?;
+    }
+    Ok(())
+}
+
+/// Globalny licznik wersji bonów. Wołać TYLKO wewnątrz transakcji.
+pub fn nastepna_wersja(db: &Connection) -> rusqlite::Result<i64> {
+    db.execute(
+        "UPDATE ustawienia SET wartosc = CAST(CAST(wartosc AS INTEGER) + 1 AS TEXT) WHERE klucz = 'wersja_globalna'",
+        [],
+    )?;
+    aktualna_wersja(db)
+}
+
+pub fn aktualna_wersja(db: &Connection) -> rusqlite::Result<i64> {
+    Ok(ustawienie(db, "wersja_globalna")?.and_then(|w| w.parse().ok()).unwrap_or(0))
+}
+
+pub fn ustawienie(db: &Connection, klucz: &str) -> rusqlite::Result<Option<String>> {
+    db.query_row("SELECT wartosc FROM ustawienia WHERE klucz = ?", [klucz], |r| r.get(0)).optional()
+}
+
+pub fn ustaw_ustawienie(db: &Connection, klucz: &str, wartosc: &str) -> rusqlite::Result<()> {
+    db.execute(
+        "INSERT INTO ustawienia (klucz, wartosc) VALUES (?, ?) ON CONFLICT(klucz) DO UPDATE SET wartosc = excluded.wartosc",
+        [klucz, wartosc],
+    )?;
+    Ok(())
+}
+
+pub fn otworz(data_dir: &Path) -> rusqlite::Result<Connection> {
+    let db = Connection::open(data_dir.join("kaucjuz.db"))?;
+    db.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")?;
+    db.set_prepared_statement_cache_capacity(200);
+    db.execute_batch(SCHEMAT)?;
+    migruj(&db)?;
+    transakcja::<_, rusqlite::Error>(&db, || {
+        let n: i64 = db.query_row("SELECT COUNT(*) FROM sieci", [], |r| r.get(0))?;
+        if n == 0 {
+            for (i, s) in SIECI_STARTOWE.iter().enumerate() {
+                db.execute(
+                    "INSERT INTO sieci (id, nazwa, litera, kolor, tylko_placowka, aktywna, kolejnosc) VALUES (?, ?, ?, ?, ?, 1, ?)",
+                    params![s.0, s.1, s.2, s.3, s.4, i as i64 + 1],
+                )?;
+            }
+            db.execute("INSERT OR REPLACE INTO ustawienia (klucz, wartosc) VALUES ('wersja_sieci', '1')", [])?;
+        }
+        Ok(())
+    })?;
+    Ok(db)
+}

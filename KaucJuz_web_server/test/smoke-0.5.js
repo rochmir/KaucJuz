@@ -10,8 +10,9 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { otworz: otworzBaze } = require('../server/db');
 
+// binarka serwera Rust (cargo build --release); inną wskaż zmienną KAUCJUZ_SERWER
+const SERWER = process.env.KAUCJUZ_SERWER || require('node:path').join(__dirname, '..', 'target', 'release', 'kaucjuz-web');
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 const BAZA = `http://127.0.0.1:${PORT}`;
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kaucjuz-smoke-05-'));
@@ -117,7 +118,23 @@ async function zaprzyjaznij(a, b) {
   assert.equal(d.status, 201, d.tekst);
 }
 
-function testMigracjiV4DoV5() {
+// uruchamia serwer na starej bazie (migracje przy starcie) i zatrzymuje go
+async function migrujSerwerem(katalog) {
+  const p = spawn(SERWER, [], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(PORT + 1), DATA_DIR: katalog, OWNER_EMAIL: '' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const wyjscie = new Promise((r) => p.once('exit', r));
+  await new Promise((resolve, reject) => {
+    p.stdout.on('data', (d) => String(d).includes('Serwer działa') && resolve());
+    p.once('exit', (kod) => reject(new Error('Serwer padł przy migracji, kod ' + kod)));
+  });
+  p.kill('SIGTERM');
+  await wyjscie;
+}
+
+async function testMigracjiV4DoV5() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaucjuz-mig-v5-'));
   try {
     const dbFile = path.join(tmpDir, 'kaucjuz.db');
@@ -146,7 +163,8 @@ function testMigracjiV4DoV5() {
     `);
     stara.close();
 
-    const zmigrowana = otworzBaze(tmpDir);
+    await migrujSerwerem(tmpDir);
+    const zmigrowana = new DatabaseSync(dbFile);
     assert.equal(zmigrowana.prepare('PRAGMA user_version').get().user_version, 6);
     assert.equal(zmigrowana.prepare('SELECT wygasa FROM zaproszenia_znajomych WHERE uzytkownik_id = ?').get('u1').wygasa, STALE_WYGASA);
     const tabela = zmigrowana.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='zaproszenia_bezposrednie'").get();
@@ -160,7 +178,7 @@ function testMigracjiV4DoV5() {
 }
 
 async function testy() {
-  testMigracjiV4DoV5();
+  await testMigracjiV4DoV5();
   const db = new DatabaseSync(path.join(DATA_DIR, 'kaucjuz.db'));
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, 6);
   krok('migracja v5/v6: user_version=6, zaproszenia_bezposrednie i zgloszenia_zalaczniki');
@@ -822,7 +840,8 @@ async function testy() {
 }
 
 async function main() {
-  proces = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
+  proces = spawn(SERWER, [], {
+    cwd: path.join(__dirname, '..'),
     env: { ...process.env, PORT: String(PORT), DATA_DIR, OWNER_EMAIL: 'wlasciciel@example.com', NODE_ENV: 'test' },
     stdio: ['ignore', 'inherit', 'inherit'],
   });

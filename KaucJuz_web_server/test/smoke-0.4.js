@@ -18,6 +18,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
+// binarka serwera Rust (cargo build --release); inną wskaż zmienną KAUCJUZ_SERWER
+const SERWER = process.env.KAUCJUZ_SERWER || require('node:path').join(__dirname, '..', 'target', 'release', 'kaucjuz-web');
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 const BAZA = `http://127.0.0.1:${PORT}`;
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kaucjuz-smoke-04-'));
@@ -337,7 +339,8 @@ async function testy() {
 }
 
 async function main() {
-  proces = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
+  proces = spawn(SERWER, [], {
+    cwd: path.join(__dirname, '..'),
     env: { ...process.env, PORT: String(PORT), DATA_DIR, OWNER_EMAIL, NODE_ENV: 'test' },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
