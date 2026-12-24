@@ -40,6 +40,7 @@
     const p = d.proby || {};
     const zn = d.znajomi || {};
     const g = d.grupy || {};
+    const o = d.opakowania || {};
     const w = d.wersja || null;
     const n = (x) => KJ.liczba(x || 0);
     const bon = (o) => KJ.zl((o || {}).sumaGr || 0);
@@ -63,6 +64,11 @@
       kafel('Kończące się (≤ 7 dni)', bon(b.konczace), [['Liczba sztuk', bonSzt(b.konczace), 'ostrzezenie']]),
       kafel('Wykorzystane bony', bon(b.wykorzystane), [['Liczba sztuk', bonSzt(b.wykorzystane), 'szary']]),
       kafel('Przeterminowane bony', bon(b.przeterminowane), [['Liczba sztuk', bonSzt(b.przeterminowane), 'czerwony']]),
+      kafel('Zebrane opakowania', n((o.puszki || 0) + (o.butelki || 0)), [
+        ['Puszki', n(o.puszki)],
+        ['Butelki', n(o.butelki)],
+        ['Bony z podaną liczbą', n(o.bonow), 'szary']
+      ]),
       kafel('Zgłoszenia od użytkowników', n(zg.nowe) + ' nowych', [
         ['Przyjęte', n(zg.przyjete), 'niebieski', idzZgl('przyjete')],
         ['Zrobione', n(zg.zrobione), 'zielony', idzZgl('zrobione')],

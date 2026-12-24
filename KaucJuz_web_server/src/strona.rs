@@ -1,7 +1,7 @@
 //! Ruch spoza /api/v1/: healthz, zdjęcia bonów, zapisy na testy, strony i pliki statyczne.
 //! Nie logujemy ścieżek żądań, e-maili ani adresów IP.
 
-use crate::admin_proby::waliduj_pola;
+use crate::admin_proby::{waliduj_pola, wylicz_termin};
 use crate::app::App;
 use crate::publiczne;
 use crate::wspolne::*;
@@ -46,10 +46,10 @@ async fn odrzuc(req: &mut Zadanie, status: u16, tekst: &str) -> Odp {
 }
 
 // ---------- dane do nauki: walidacja X-Dane i wymiary JPEG ----------
-// Zwraca wyłącznie 4 zatwierdzone pola i ich ramki; błędne pomija po cichu. Nic poza nimi nigdy nie jest zapisywane.
+// Zwraca wyłącznie pola z listy poniżej i ich ramki; błędne pomija po cichu. Nic poza nimi nigdy nie jest zapisywane.
 fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value>, Option<Value>)> {
     static WZOR: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new("^[A-Za-z0-9_-]+={0,2}$").unwrap());
-    if naglowek.len() > 1400 || !WZOR.is_match(naglowek) {
+    if naglowek.len() > 4096 || !WZOR.is_match(naglowek) {
         return None;
     }
     // tolerancyjnie jak Buffer.from(.., 'base64url')
@@ -64,7 +64,7 @@ fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value
             .with_decode_padding_mode(DecodePaddingMode::Indifferent),
     );
     let bufor = silnik.decode(kod).ok()?;
-    if bufor.len() > 1024 {
+    if bufor.len() > 3072 {
         return None;
     }
     let d: Value = serde_json::from_str(&String::from_utf8_lossy(&bufor)).ok()?;
@@ -83,6 +83,18 @@ fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value
             wynik.insert(pole.into(), data.into());
         }
     }
+    for (pole, zakres) in [("puszki", 0..=1000), ("butelki", 0..=1000), ("dniWaznosci", 1..=730)] {
+        if let Some(n) = d.get(pole).and_then(calkowita).filter(|n| zakres.contains(n)) {
+            wynik.insert(pole.into(), n.into());
+        }
+    }
+    if let Some(adres) = d.get("adres").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty() && dl(s) <= 200) {
+        wynik.insert("adres".into(), adres.into());
+    }
+    if let Some(tylko) = d.get("tylkoPlacowka").and_then(Value::as_bool) {
+        wynik.insert("tylkoPlacowka".into(), tylko.into());
+    }
+    wylicz_termin(&mut wynik);
     let ramki = d.get("pola").and_then(|p| waliduj_pola(p).ok()).filter(|p| p.as_array().is_some_and(|l| !l.is_empty()));
     Some((wynik, ramki))
 }

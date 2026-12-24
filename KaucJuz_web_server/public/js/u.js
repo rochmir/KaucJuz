@@ -415,13 +415,16 @@
 
     // Placówka
     if (placowkaDiv && placowkaTekstEl) {
-      if (bon.adres) {
-        placowkaDiv.style.display = '';
-        placowkaTekstEl.textContent = 'Ważny tylko w placówce: ' + bon.adres;
-      } else {
-        placowkaDiv.style.display = 'none';
-        placowkaTekstEl.textContent = '';
+      let tekst = '';
+      if (bon.tylkoPlacowka) {
+        tekst = bon.adres
+          ? 'Ważny tylko w placówce: ' + bon.adres
+          : 'Ważny tylko w placówce, która go wydała';
+      } else if (bon.adres) {
+        tekst = 'Sklep: ' + bon.adres;
       }
+      placowkaDiv.style.display = tekst ? '' : 'none';
+      placowkaTekstEl.textContent = tekst;
     }
 
     // Pigułka statusu w karcie kodu

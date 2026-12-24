@@ -61,11 +61,20 @@ body.weryfikacja-otwarta { overflow: hidden; }
 .wer-ladowanie[hidden] { display: none; }
 .wer-panel { overflow-y: auto; padding: 16px; background: var(--pow); border-left: 1px solid var(--linia); display: flex; flex-direction: column; gap: 10px; }
 .wer-h { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .3px; color: var(--pom); margin-top: 6px; }
-.wer-pola-siatka { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wer-panel .siatka-dwa-pola { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.wer-termin { border: 0; padding: 0; margin: 0; min-width: 0; }
+.wer-termin legend { margin-bottom: 6px; }
+.wer-termin .pole-grupa[hidden] { display: none; }
+.wer-tryby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.wer-tryb { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 2px solid var(--linia); border-radius: var(--radius-elementu); background: var(--pole); font-size: 13px; font-weight: 700; cursor: pointer; }
+.wer-tryb:focus-within { outline: 3px solid var(--zielen-tekst); outline-offset: 2px; }
+.wer-tryb input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--zielen-tekst); }
+.wer-pola-siatka { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.wer-pole-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .wer-pole-btn { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 2px solid var(--linia); border-radius: var(--radius-elementu); background: var(--pole); color: var(--tusz); font-size: 13px; font-weight: 700; text-align: left; min-height: 44px; }
 .wer-pole-btn:hover { background: var(--pole-hover); }
 .wer-pole-btn.aktywny { border-color: var(--tusz); background: var(--pow); box-shadow: 0 0 0 3px rgba(22, 214, 122, .25); }
-.wer-pole-btn .wer-pole-nazwa { flex: 1; }
+.wer-pole-btn .wer-pole-nazwa { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .wer-pole-btn kbd { font-size: 10px; }
 .wer-pole-kolor { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; display: inline-block; }
 .wer-ramki { list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -181,7 +190,7 @@ a.btn-tabela { text-decoration: none; display: inline-flex; align-items: center;
   .btn, .btn-tabela, .pole-tekstowe { min-height: 38px; }
   .btn-tabela { padding: 6px 10px; }
 
-  .wer-tresc { grid-template-columns: 1fr; grid-template-rows: 58vh auto; overflow-y: auto; }
+  .wer-tresc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58vh auto; overflow-y: auto; }
   .wer-panel { border-left: 0; border-top: 1px solid var(--linia); overflow: visible; }
   .wer-gora { padding: 8px 12px; gap: 8px; }
 }

@@ -25,6 +25,7 @@ Adres produkcyjny: `https://kaucjuz.pl`. Wszystkie ścieżki poniżej zaczynają
 | kod bonu, typ kodu, adres placówki | AES-256-GCM |
 | token linku | SHA-256 do wyszukiwania + AES-256-GCM (żeby właściciel mógł odczytać link ponownie) |
 | sieć, kwota, termin, status, daty | jawnie (potrzebne do statystyk) |
+| liczba puszek i butelek, znacznik `tylkoPlacowka` | jawnie (statystyki opakowań) |
 | adres IP | tylko w pamięci, do limitów; nigdy na dysk ani do logów |
 
 Klucz: zmienna `KLUCZ_DANYCH` (64 znaki hex). Gdy jej brak, serwer generuje klucz do `/data/klucz_danych.hex` (prawa 600) i wypisuje ostrzeżenie. Podklucze (szyfrowanie, HMAC) powstają przez HKDF-SHA256.
@@ -81,6 +82,9 @@ Obiekt bonu:
   "kod": "5901234123457",
   "typKodu": "EAN_13",
   "adres": "ul. Przykładowa 1, Wrocław",
+  "puszki": 2,
+  "butelki": 1,
+  "tylkoPlacowka": false,
   "uzyty": false,
   "uzytyKiedy": null,
   "usuniety": false,
@@ -90,6 +94,7 @@ Obiekt bonu:
 ```
 
 - `dataWydania`, `kod`, `typKodu`, `adres`, `uzytyKiedy` mogą być `null`. `kod`: maks. 512 znaków. `adres`: maks. 200 znaków.
+- `puszki`, `butelki` – liczba całkowita 0–1000 albo `null` (`0` to nie to samo co `null`). `tylkoPlacowka` – `true`, `false` albo `null`; `null` znaczy „jak w ustawieniu sieci” (patrz `GET /sieci`). W `POST /bony/sync` brak klucza = bez zmiany wartości, jawny `null` = wyczyść. Odpowiedzi `GET /bony` i `POST /bony/sync` zwracają wartości surowe, także `null`. Stara aplikacja (0.6.0) tych pól nie wysyła.
 - `rodzinny` (boolean, domyślnie `false`) – bon widoczny dla pozostałych członków grupy właściciela. Zmienia go tylko właściciel (traktowany jak pole treści: wygrywa nowsze `zmieniono`); brak pola w żądaniu = bez zmiany.
 - Tylko w odpowiedziach: `wlasciciel` (`{"id": "uuid", "imie": "Anna K."}` – imię i pierwsza litera nazwiska z kropką; dla kont bez profilu „Użytkownik”) oraz `zrodloId` (`uuid` albo `null` – id bonu oryginalnego dla kopii powiązanej, patrz `POST /udostepnienia/dodaj`).
 - `typKodu`: `EAN_13`, `EAN_8`, `CODE_128`, `CODE_39`, `ITF`, `QR_CODE`, `DATA_MATRIX`, `PDF_417` albo `null`.
@@ -109,7 +114,7 @@ Odpowiedź: `{"ok": true, "bony": [...], "wersja": 12, "grupaId": "uuid" | null}
 Reguły scalania dla każdego bonu:
 1. Nieznany `id` – wstawienie.
 2. Znany `id` bonu innego konta – pominięcie (odpowiedź w `odrzucone`). Wyjątek: bon `rodzinny` (nieusunięty) właściciela z tej samej grupy – uwzględniane jest wyłącznie `uzyty: true` (+ `uzytyKiedy`), pozostałe pola są ignorowane, bon nie trafia do `odrzucone`, a w odpowiedzi wraca jego aktualny stan. Członek grupy nie może go usunąć, edytować ani przywrócić.
-3. Pola treści (sieć, kwota, termin, data wydania, kod, typ, adres): wygrywa nowsze `zmieniono`.
+3. Pola treści (sieć, kwota, termin, data wydania, kod, typ, adres, puszki, butelki, tylkoPlacowka): wygrywa nowsze `zmieniono`. Brak klucza w żądaniu = bez zmiany.
 4. `usuniety: true` jest ostateczne.
 5. `uzyty`: pierwsze oznaczenie wygrywa. Jeśli serwer ma `uzyty: true`, przesłane `uzyty: false` jest ignorowane, chyba że bon ma też pole `"przywroc": true` (świadome „Przywróć jako niewykorzystany” przez właściciela) i `zmieniono` późniejsze niż `uzytyKiedy` na serwerze. Pole `przywroc` jest opcjonalne, domyślnie `false`, i nie jest zapisywane ani zwracane; klient wysyła je tylko w pierwszej synchronizacji po przywróceniu.
    Propagacja „wykorzystany”: gdy bon staje się `uzyty` (sync, link `/pub/u/.../uzyj`, członek grupy), wszystkie nieusunięte bony z jego „rodziny kopii” (oryginał, czyli `zrodloId = null`, oraz wszystkie kopie z `zrodloId` = oryginał) dostają `uzyty = true`, ten sam `uzytyKiedy` i nową wersję. „Przywróć” działa tylko na bonie właściciela i nie propaguje się.
@@ -129,7 +134,7 @@ Adres bazowy linku: zmienna `ADRES_PUBLICZNY` (domyślnie `https://kaucjuz.pl`).
 ### `POST /udostepnienia/dodaj` (wymaga tokenu)
 Kopia powiązana: odbiorca linku dodaje bon do własnego konta.
 Żądanie: `{"token": "<token linku>", "bonId": "uuid bonu z linku", "id": "uuid nowego bonu (generuje klient)", "rodzinny": false}`.
-Serwer tworzy bon użytkownika z danymi oryginału (sieć, kwota, termin, data wydania, kod, typ kodu, adres), `zrodloId` = oryginał (jeśli `bonId` sam jest kopią – jego oryginał), `uzyty` jak oryginał, `rodzinny` z żądania (domyślnie `false`). Status „wykorzystany” jest potem wspólny z oryginałem, linkiem webowym i wszystkimi kopiami.
+Serwer tworzy bon użytkownika z danymi oryginału (sieć, kwota, termin, data wydania, kod, typ kodu, adres, puszki, butelki, tylkoPlacowka), `zrodloId` = oryginał (jeśli `bonId` sam jest kopią – jego oryginał), `uzyty` jak oryginał, `rodzinny` z żądania (domyślnie `false`). Status „wykorzystany” jest potem wspólny z oryginałem, linkiem webowym i wszystkimi kopiami.
 Odpowiedź 201: `{"ok": true, "bon": {<obiekt bonu>}}`. Błędy: 410 `LINK_NIEAKTYWNY` (link nieznany, wygasły, unieważniony), 404 `NIE_ZNALEZIONO` (bon nie należy do linku albo jest usunięty), 409 `JUZ_DODANY` (użytkownik ma już nieusunięty bon z tej rodziny kopii, także gdy jest właścicielem oryginału), 400 `NIEPOPRAWNE_DANE` (m.in. `id` już istnieje, limity konta jak przy sync: 500 / 5000), 429 `ZA_DUZO_PROB` (60 na godzinę z IP).
 
 ### `GET /udostepnienia` (wymaga tokenu)
@@ -148,11 +153,13 @@ Odpowiedź 200:
   "bony": [
     {"id": "uuid", "siec": {"id": "biedronka", "nazwa": "Biedronka", "litera": "B", "kolor": "#E30613"},
      "kwotaGr": 600, "termin": "2026-12-31", "kod": "590...", "typKodu": "EAN_13", "adres": null,
+     "tylkoPlacowka": false,
      "uzyty": false, "uzytyKiedy": null}
   ]
 }
 ```
 
+`tylkoPlacowka` to bool = wartość bonu, a gdy ta jest `null` – ustawienie sieci (`COALESCE`, brak = `false`). Liczby puszek i butelek ta odpowiedź nie zawiera.
 Bony usunięte przez właściciela znikają z odpowiedzi. Link nieznany, wygasły lub unieważniony: 410 `LINK_NIEAKTYWNY` (bez rozróżniania przyczyn).
 
 ### `POST /pub/u/:token/bony/:id/uzyj` (publiczne, limit 30 na minutę z IP)
@@ -208,10 +215,10 @@ Logowanie kontem aplikacji (e-mail + hasło) z rangą `admin` albo `owner`; wła
 
 Kształty odpowiedzi (wiążące dla serwera i `public/admin/admin.js`):
 
-- `GET /admin/pulpit`: `{"ok":true, "konta":{"wszystkie","nowe7","nowe30","aktywne30"}, "bony":{"aktywne":{"liczba","sumaGr"},"konczace":{...},"wykorzystane":{...},"przeterminowane":{...}}, "wgSieci":[{"id","nazwa","litera","kolor","liczba","sumaGr"}], "dziennie":[{"dzien":"RRRR-MM-DD","liczba"}] (30 dni, także dni z zerem), "linki":{"aktywne","uzyciaPrzezLink"}, "zdjecia":{"liczba","bajty"}, "testerzy":{"liczba"}}`. Liczone tylko z bonów nieusuniętych; „kończące” = aktywne z terminem ≤ 7 dni (nie wliczają się do „aktywne”).
+- `GET /admin/pulpit`: `{"ok":true, "konta":{"wszystkie","nowe7","nowe30","aktywne30"}, "bony":{"aktywne":{"liczba","sumaGr"},"konczace":{...},"wykorzystane":{...},"przeterminowane":{...}}, "wgSieci":[{"id","nazwa","litera","kolor","liczba","sumaGr"}], "dziennie":[{"dzien":"RRRR-MM-DD","liczba"}] (30 dni, także dni z zerem), "linki":{"aktywne","uzyciaPrzezLink"}, "zdjecia":{"liczba","bajty"}, "testerzy":{"liczba"}, "opakowania":{"puszki","butelki","bonow"}}`. Liczone tylko z bonów nieusuniętych; „kończące” = aktywne z terminem ≤ 7 dni (nie wliczają się do „aktywne”). `opakowania`: liczba puszek i butelek oraz bony z podaną co najmniej jedną z tych liczb; kopie z udostępnień (`zrodloId` ≠ `null`) pomijane, żeby nie liczyć tych samych opakowań dwa razy.
 - `GET /admin/uzytkownicy`: `{"ok":true, "strona", "stron", "razem", "uzytkownicy":[{"id","emailMaska","utworzono","ostatnioAktywny","zablokowany","bonow","aktywnychGr","udostepnien"}]}`.
 - `GET /admin/sieci`: `{"ok":true, "wersja", "sieci":[{"id","nazwa","litera","kolor","tylkoPlacowka","aktywna","kolejnosc"}]}`; `POST` przyjmuje wszystkie pola, `PUT` wszystkie poza `id`; każda zmiana podbija `wersja_sieci`.
 - `GET /admin/zdjecia`: bez `dzien` → `{"ok":true, "dni":[{"dzien","liczba","bajty"}]}` (od najnowszego); z `dzien` → `{"ok":true, "pliki":[{"nazwa","bajty"}]}`.
 - `GET /admin/testerzy`: `{"ok":true, "testerzy":[{"email","android","data"}]}`; `DELETE /admin/testerzy` `{"email"}`.
 
-`GET /admin/pulpit` zwraca: liczbę kont (wszystkie, nowe z 7 i 30 dni, aktywne w 30 dni), liczbę bonów i sumy kwot według statusu (aktywne, kończące się, wykorzystane, przeterminowane), rozkład według sieci (liczba, suma), bony dodane dziennie z ostatnich 30 dni, liczbę aktywnych linków, liczbę oznaczeń „wykorzystany” przez link, liczbę zdjęć do nauki i zajęte miejsce, liczbę testerów.
+`GET /admin/pulpit` zwraca: liczbę kont (wszystkie, nowe z 7 i 30 dni, aktywne w 30 dni), liczbę bonów i sumy kwot według statusu (aktywne, kończące się, wykorzystane, przeterminowane), rozkład według sieci (liczba, suma), bony dodane dziennie z ostatnich 30 dni, liczbę aktywnych linków, liczbę oznaczeń „wykorzystany” przez link, liczbę zdjęć do nauki i zajęte miejsce, liczbę testerów, liczbę opakowań (puszki, butelki, bony).

@@ -314,6 +314,18 @@ fn migruj(db: &Connection) -> rusqlite::Result<()> {
     if v < 6 {
         transakcja::<_, rusqlite::Error>(db, || db.execute_batch(MIGRACJA_6))?;
     }
+    if v < 7 {
+        transakcja::<_, rusqlite::Error>(db, || {
+            for kolumna in ["puszki", "butelki", "tylko_placowka"] {
+                dodaj_kolumne(db, "bony", kolumna, "INTEGER")?;
+            }
+            // doszły nowe pola do oznaczenia, więc zweryfikowane zdjęcia wracają do weryfikacji (dane i ramki zostają)
+            db.execute_batch(
+                "UPDATE proby_nauki SET status = 'nowe', zweryfikowano = NULL WHERE status = 'zweryfikowane';
+                 PRAGMA user_version = 7",
+            )
+        })?;
+    }
     Ok(())
 }
 

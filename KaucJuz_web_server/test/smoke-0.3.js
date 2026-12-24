@@ -331,6 +331,35 @@ async function testy() {
   assert.equal(nowe[2].pola, null); // ramka poza zdjęciem
   krok('zdjęcie: X-Dane (walidacja, wymiary SOF, bez konta/IP), brak X-Dane');
 
+  // duży X-Dane: wszystkie pola, 9 ramek i adres 200 znaków z polskimi literami
+  const wyslijDane = async (obiekt) => {
+    const n = Buffer.from(JSON.stringify(obiekt)).toString('base64url');
+    const odp = await zapytaj('POST', '/api/zdjecia', { body: jpeg, naglowki: { 'Content-Type': 'image/jpeg', 'X-Zgoda': 'tak', 'X-Dane': n } });
+    assert.equal(odp.status, 200, odp.tekst);
+    const w = db.prepare('SELECT dane, pola FROM proby_nauki ORDER BY rowid DESC LIMIT 1').get();
+    return { dlugosc: n.length, dane: JSON.parse(w.dane), pola: JSON.parse(w.pola) };
+  };
+  const pelneDane = {
+    siec: 'biedronka',
+    kwotaGr: 600,
+    dataWydania: '2026-12-15',
+    puszki: 1000,
+    butelki: 0,
+    adres: 'ąę'.repeat(100),
+    tylkoPlacowka: true,
+    dniWaznosci: 30,
+  };
+  const ramki = ['siec', 'kwota', 'dataWydania', 'termin', 'kod', 'puszki', 'butelki', 'adres', 'tylkoPlacowka'].map((pole, i) => ({ pole, x: 0.1234, y: i / 10, w: 0.5123, h: 0.0512 }));
+  const duze = await wyslijDane({ ...pelneDane, termin: '2026-12-31', pola: ramki });
+  assert.ok(duze.dlugosc > 1400);
+  assert.deepEqual(duze.dane, { ...pelneDane, termin: '2027-01-14' });
+  assert.deepEqual(duze.pola, ramki);
+  // błędne pojedyncze pola są pomijane, reszta zostaje
+  const czesciowe = await wyslijDane({ kwotaGr: 500, puszki: -1, butelki: 5, adres: 'x'.repeat(201), tylkoPlacowka: 'tak', dniWaznosci: 731, termin: '2026-12-31' });
+  assert.deepEqual(czesciowe.dane, { kwotaGr: 500, butelki: 5, termin: '2026-12-31' });
+  assert.equal(czesciowe.pola, null);
+  krok('zdjęcie: duży X-Dane, termin z dni ważności, błędne pola pomijane');
+
   db.close();
 }
 

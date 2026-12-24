@@ -2,7 +2,7 @@
 //! Zdjęcia są anonimowe (bez konta); dane i ramki są wyłącznie z opt-in „Pomagam uczyć KaucJuż”.
 
 use futures_util::{StreamExt, TryStreamExt};
-use crate::admin_wspolne::{numer_strony, paginacja, zakres_dat, NA_STRONE};
+use crate::admin_wspolne::{dodaj_dni, numer_strony, paginacja, zakres_dat, NA_STRONE};
 use crate::admin_zip::Zip;
 use crate::app::App;
 use crate::wspolne::*;
@@ -17,8 +17,9 @@ use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 const STATUSY: [&str; 3] = ["nowe", "zweryfikowane", "odrzucone"];
-const POLA: [&str; 5] = ["siec", "kwota", "dataWydania", "termin", "kod"]; // kolejność = id kategorii COCO (od 1)
-const MAX_RAMEK: usize = 10;
+// kolejność = id kategorii COCO (od 1); nowe pola dopisujemy tylko na końcu
+const POLA: [&str; 9] = ["siec", "kwota", "dataWydania", "termin", "kod", "puszki", "butelki", "adres", "tylkoPlacowka"];
+const MAX_RAMEK: usize = 20;
 const MAX_ZDJEC_W_ZIP: i64 = 20_000;
 const BUFOR_WYMIAROW: usize = 1024 * 1024;
 
@@ -35,9 +36,14 @@ Opis annotations.json:
                width, height (w pikselach)
   annotations  lista ramek: id, image_id, category_id, bbox [x, y, szerokość, wysokość] w pikselach
                (lewy górny róg), area, iscrowd = 0 oraz attributes.wartosc – wartość pola
-               zatwierdzona przez użytkownika (kwota w groszach, daty RRRR-MM-DD, identyfikator sieci);
-               dla pola \"kod\" wartości nie ma (kodów bonów nie zbieramy)
-  categories   pola na bonie: 1 siec, 2 kwota, 3 dataWydania, 4 termin, 5 kod
+               zatwierdzona przez użytkownika (kwota w groszach, daty RRRR-MM-DD, identyfikator sieci,
+               puszki i butelki jako liczba sztuk, adres jako tekst, tylkoPlacowka jako true/false);
+               dla pola \"kod\" wartości nie ma (kodów bonów nie zbieramy).
+               Dla pola \"termin\" bywa też attributes.dniWaznosci – liczba dni ważności od daty wydania
+               (bez daty wydania nie ma wtedy wartosc)
+  categories   pola na bonie: 1 siec, 2 kwota, 3 dataWydania, 4 termin, 5 kod, 6 puszki, 7 butelki,
+               8 adres, 9 tylkoPlacowka
+  To samo pole może mieć na zdjęciu kilka ramek.
 
 Wczytanie w PyTorch (torchvision), po rozpakowaniu archiwum do bieżącego katalogu:
 
@@ -383,7 +389,48 @@ fn waliduj_dane(db: &Connection, dane: &Value) -> Result<Value, Blad> {
             wynik.insert(klucz.into(), Value::String(s.to_string()));
         }
     }
+    for (klucz, zakres) in [("puszki", 0..=1000), ("butelki", 0..=1000), ("dniWaznosci", 1..=730)] {
+        if let Some(v) = obj.get(klucz).filter(|v| !v.is_null()) {
+            let Some(n) = calkowita(v).filter(|n| zakres.contains(n)) else {
+                return Err(Blad::dane(format!(
+                    "Pole \"{klucz}\" musi być liczbą całkowitą z zakresu {}-{}.",
+                    zakres.start(),
+                    zakres.end()
+                )));
+            };
+            wynik.insert(klucz.into(), json!(n));
+        }
+    }
+    if let Some(v) = obj.get("adres").filter(|v| !v.is_null()) {
+        let Some(s) = v.as_str().map(str::trim).filter(|s| dl(s) <= 200) else {
+            return Err(Blad::dane("Adres musi być tekstem o długości do 200 znaków."));
+        };
+        if !s.is_empty() {
+            wynik.insert("adres".into(), Value::String(s.to_string()));
+        }
+    }
+    if let Some(v) = obj.get("tylkoPlacowka").filter(|v| !v.is_null()) {
+        let Some(b) = v.as_bool() else {
+            return Err(Blad::dane("Pole \"tylkoPlacowka\" musi być wartością logiczną (true/false)."));
+        };
+        wynik.insert("tylkoPlacowka".into(), Value::Bool(b));
+    }
+    wylicz_termin(&mut wynik);
     Ok(Value::Object(wynik))
+}
+
+/// Gdy podano dni ważności, termin liczy serwer (dataWydania + dni); bez daty wydania terminu nie zapisujemy.
+pub fn wylicz_termin(dane: &mut Map<String, Value>) {
+    let Some(dni) = dane.get("dniWaznosci").and_then(Value::as_i64) else { return };
+    let termin = dane.get("dataWydania").and_then(Value::as_str).map(|d| dodaj_dni(d, dni));
+    match termin {
+        Some(t) => {
+            dane.insert("termin".into(), Value::String(t));
+        }
+        None => {
+            dane.remove("termin");
+        }
+    }
 }
 
 fn czy_liczba_01(v: Option<&Value>) -> Option<f64> {
@@ -574,11 +621,20 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
                 "kwota" => Some("kwotaGr"),
                 "dataWydania" => Some("dataWydania"),
                 "termin" => Some("termin"),
+                "puszki" => Some("puszki"),
+                "butelki" => Some("butelki"),
+                "adres" => Some("adres"),
+                "tylkoPlacowka" => Some("tylkoPlacowka"),
                 _ => None,
             };
             if let Some(klucz) = klucz {
                 if let Some(wartosc) = dane.get(klucz).filter(|v| !v.is_null()) {
                     attributes.insert("wartosc".into(), wartosc.clone());
+                }
+            }
+            if pole == "termin" {
+                if let Some(dni) = dane.get("dniWaznosci") {
+                    attributes.insert("dniWaznosci".into(), dni.clone());
                 }
             }
             adnotacje.push(json!({
