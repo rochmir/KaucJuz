@@ -42,8 +42,9 @@ object Routes {
     const val ARG_SCAN_SUCCESS = "scanSuccess"
     const val ARG_SCAN_ATTEMPTED = "scanAttempted"
     const val ARG_VOUCHER_ID = "voucherId"
+    const val ARG_SCAN_ID = "scanId"
 
-    const val VOUCHER_FORM_ROUTE = "voucherForm?code={code}&codeType={codeType}&scanSuccess={scanSuccess}&scanAttempted={scanAttempted}&voucherId={voucherId}"
+    const val VOUCHER_FORM_ROUTE = "voucherForm?code={code}&codeType={codeType}&scanSuccess={scanSuccess}&scanAttempted={scanAttempted}&voucherId={voucherId}&scanId={scanId}"
 
     fun voucher(id: String) = "voucher/$id"
     fun share(id: String) = "share/$id"
@@ -60,6 +61,7 @@ object Routes {
         scanSuccess: Boolean = false,
         scanAttempted: Boolean = false,
         voucherId: String? = null,
+        scanId: String? = null,
     ): String {
         val params = mutableListOf<String>()
         if (!code.isNullOrEmpty()) params.add("code=${Uri.encode(code)}")
@@ -67,6 +69,7 @@ object Routes {
         if (scanSuccess) params.add("scanSuccess=true")
         if (scanAttempted) params.add("scanAttempted=true")
         if (!voucherId.isNullOrEmpty()) params.add("voucherId=${Uri.encode(voucherId)}")
+        if (scanId != null) params.add("scanId=$scanId")
         return if (params.isEmpty()) VOUCHER_FORM else "$VOUCHER_FORM?${params.joinToString("&")}"
     }
 }

@@ -1,0 +1,5 @@
+torch==2.15.0
+torchvision==0.29.2
+executorch==1.5.1  # ta sama wersja co executorch-android w libs.versions.toml
+numpy
+pillow

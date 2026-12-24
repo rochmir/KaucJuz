@@ -294,6 +294,7 @@ async function testy() {
     dataWydania: '2026-02-30', // niepoprawna data – odrzucona po cichu
     kod: '5901234123457', // pole spoza kontraktu – nigdy nie zapisywane
     email: 'x@example.com',
+    pola: [{ pole: 'kwota', x: 0.1, y: 0.2, w: 0.3, h: 0.05, tekst: '5901234123457' }, { pole: 'kod', x: 0, y: 0.7, w: 1, h: 0.2 }],
   };
   const naglowek = Buffer.from(JSON.stringify(dane)).toString('base64url');
   const zd = await zapytaj('POST', '/api/zdjecia', {
@@ -305,6 +306,7 @@ async function testy() {
   const wiersze = db.prepare('SELECT * FROM proby_nauki').all();
   assert.equal(wiersze.length, 1);
   assert.deepEqual(JSON.parse(wiersze[0].dane), { siec: 'biedronka', kwotaGr: 600, termin: '2026-12-31' });
+  assert.deepEqual(JSON.parse(wiersze[0].pola), [{ pole: 'kwota', x: 0.1, y: 0.2, w: 0.3, h: 0.05 }, { pole: 'kod', x: 0, y: 0.7, w: 1, h: 0.2 }]);
   assert.equal(wiersze[0].szerokosc, 640);
   assert.equal(wiersze[0].wysokosc, 480);
   assert.equal(wiersze[0].status, 'nowe');
@@ -318,14 +320,15 @@ async function testy() {
     naglowki: {
       'Content-Type': 'image/jpeg',
       'X-Zgoda': 'tak',
-      'X-Dane': Buffer.from(JSON.stringify({ siec: 'nieistnieje', kwotaGr: 0 })).toString('base64url'),
+      'X-Dane': Buffer.from(JSON.stringify({ siec: 'nieistnieje', kwotaGr: 0, pola: [{ pole: 'kwota', x: 0.9, y: 0, w: 0.5, h: 0.1 }] })).toString('base64url'),
     },
   });
   assert.equal(zd3.status, 200);
-  const nowe = db.prepare('SELECT dane FROM proby_nauki ORDER BY utworzono').all();
+  const nowe = db.prepare('SELECT dane, pola FROM proby_nauki ORDER BY utworzono').all();
   assert.equal(nowe.length, 3);
   assert.equal(nowe[1].dane, null);
   assert.equal(nowe[2].dane, null);
+  assert.equal(nowe[2].pola, null); // ramka poza zdjęciem
   krok('zdjęcie: X-Dane (walidacja, wymiary SOF, bez konta/IP), brak X-Dane');
 
   db.close();

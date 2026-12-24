@@ -59,6 +59,7 @@ import pl.kaucjuz.app.ui.screens.profile.ProfileScreen
 import pl.kaucjuz.app.ui.screens.register.RegisterScreen
 import pl.kaucjuz.app.ui.screens.scan.ScanScreen
 import pl.kaucjuz.app.ui.screens.settings.SettingsScreen
+import pl.kaucjuz.app.ui.screens.settings.TrainingConsentDialog
 import pl.kaucjuz.app.ui.screens.share.ShareScreen
 import pl.kaucjuz.app.ui.screens.shared.FriendsScreen
 import pl.kaucjuz.app.ui.screens.shared.GroupScreen
@@ -489,6 +490,11 @@ fun AppNavHost(
                             nullable = true
                             defaultValue = null
                         },
+                        navArgument(Routes.ARG_SCAN_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
                 ) { entry ->
                     val editVoucherId = entry.arguments?.getString(Routes.ARG_VOUCHER_ID)
@@ -561,13 +567,14 @@ fun AppNavHost(
                     shutter = shutter,
                     onBack = { scanOpen = false },
                     onManualEntry = { navController.navigate(Routes.voucherForm(scanAttempted = false)) },
-                    onScanned = { code, codeType, success ->
+                    onScanned = { code, codeType, success, scanId ->
                         navController.navigate(
                             Routes.voucherForm(
                                 code = code,
                                 codeType = codeType,
                                 scanSuccess = success,
                                 scanAttempted = true,
+                                scanId = scanId,
                             ),
                         )
                     },
@@ -601,6 +608,15 @@ fun AppNavHost(
                 bottomPadding = if (hasBottomBar) 84.dp else 16.dp,
             )
         }
+    }
+
+    val needsNewTrainingConsent by mainViewModel.needsNewTrainingConsent.collectAsStateWithLifecycle()
+    if (needsNewTrainingConsent && session != null && activeTab != null && !scanVisible) {
+        TrainingConsentDialog(
+            onDismiss = { mainViewModel.answerTrainingConsent(false) },
+            onConfirm = { mainViewModel.answerTrainingConsent(true) },
+            renewed = true,
+        )
     }
 
     // Bramka profilu i deep link. Czeka na zalogowanie (ekrany LOGIN/REGISTER same przejda na WALLET,

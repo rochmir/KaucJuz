@@ -59,6 +59,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { updatePreferences.setNotificationsEnabled(enabled) }
     }
 
+    val trainingWifiOnly: StateFlow<Boolean> = trainingPreferences.wifiOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setTrainingWifiOnly(wifiOnly: Boolean) {
+        viewModelScope.launch { trainingQueue.setWifiOnly(wifiOnly) }
+    }
+
     fun onTrainingToggle(enable: Boolean) {
         viewModelScope.launch {
             if (enable) {

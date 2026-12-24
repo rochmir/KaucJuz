@@ -145,7 +145,12 @@
     <string name="voucher_form_title">Sprawdź dane</string>
     <string name="voucher_form_scanned_success_title">Odczytano kod ze zdjęcia</string>
     <string name="voucher_form_scanned_success_desc">&#160;– uzupełnij resztę danych</string>
+    <string name="voucher_form_scanned_success_reading_desc">&#160;– odczytuję pozostałe dane…</string>
+    <string name="voucher_form_scanned_success_filled_desc">&#160;– sprawdź dane odczytane ze zdjęcia i uzupełnij brakujące</string>
     <string name="voucher_form_scanned_failed">Nie udało się odczytać kodu – możesz wpisać go ręcznie</string>
+    <string name="voucher_form_scanned_failed_reading">Nie udało się odczytać kodu – wpisz go ręcznie. Odczytuję pozostałe dane…</string>
+    <string name="voucher_form_scanned_failed_filled">Nie udało się odczytać kodu – wpisz go ręcznie. Część danych odczytano ze zdjęcia, sprawdź je.</string>
+    <string name="voucher_form_uncertain">Sprawdź – odczyt niepewny</string>
     <string name="voucher_form_field_network">Sieć</string>
     <string name="voucher_form_select_network">Wybierz sieć…</string>
     <string name="voucher_form_sheet_title">Wybierz sieć sklepów</string>

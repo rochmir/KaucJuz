@@ -84,6 +84,7 @@ fun SettingsScreen(
     val userEmail by viewModel.userEmail.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
     val trainingEnabled by viewModel.trainingEnabled.collectAsStateWithLifecycle()
+    val trainingWifiOnly by viewModel.trainingWifiOnly.collectAsStateWithLifecycle()
     val updateNotifications by viewModel.updateNotifications.collectAsStateWithLifecycle()
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
@@ -232,12 +233,23 @@ fun SettingsScreen(
                     .clip(KaucShapes.Card)
                     .background(c.pow),
             ) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_training_title),
-                    description = stringResource(R.string.settings_training_desc),
-                    checked = trainingEnabled,
-                    onCheckedChange = viewModel::onTrainingToggle,
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_training_title),
+                        description = stringResource(R.string.settings_training_desc),
+                        checked = trainingEnabled,
+                        onCheckedChange = viewModel::onTrainingToggle,
+                    )
+                    if (trainingEnabled) {
+                        HorizontalDivider(color = c.linia, thickness = 1.dp)
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.settings_training_wifi_title),
+                            description = stringResource(R.string.settings_training_wifi_desc),
+                            checked = trainingWifiOnly,
+                            onCheckedChange = viewModel::setTrainingWifiOnly,
+                        )
+                    }
+                }
             }
 
             // Sekcja „O aplikacji”
@@ -482,12 +494,13 @@ private fun SettingsSwitchRow(
 }
 
 @Composable
-private fun TrainingConsentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun TrainingConsentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit, renewed: Boolean = false) {
     val c = KaucTheme.colors
     val uriHandler = LocalUriHandler.current
     val url = stringResource(R.string.community_privacy_url)
     AlertDialog(
-        onDismissRequest = onDismiss,
+        // Ponowne pytanie wymaga wyboru: przypadkowe dotknięcie obok nie może wyłączyć funkcji.
+        onDismissRequest = { if (!renewed) onDismiss() },
         shape = KaucShapes.Card,
         containerColor = c.pow,
         title = {
@@ -499,6 +512,13 @@ private fun TrainingConsentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) 
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (renewed) {
+                    Text(
+                        text = stringResource(R.string.settings_training_dialog_renewed),
+                        color = c.tusz,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                }
                 Text(
                     text = stringResource(R.string.settings_training_dialog_text),
                     color = c.pom,
@@ -522,7 +542,7 @@ private fun TrainingConsentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) 
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel), color = c.pom)
+                Text(stringResource(if (renewed) R.string.settings_training_refuse else R.string.action_cancel), color = c.pom)
             }
         },
     )

@@ -567,7 +567,7 @@ Ramka 360x800. **KaucTopBar** „Ustawienia” (bez Wstecz). Dolny pasek widoczn
    - „**Archiwum**” (ikona Archive; strzałka w prawo **18 dp**, `pom`);
    - „**Zgłoś problem lub pomysł**” (ikona Feedback; strzałka).
 4. Etykieta sekcji „**Prywatność i nauka**” – `labelLarge` (14 sp Bold), `pom`, wcięcie 4, odstęp góra 4.
-5. **Karta przełącznika**: wiersz z przełącznikiem (padding 16/14): tytuł „**Pomagam uczyć KaucJuż**” (`bodyLarge` SemiBold `tusz`), opis „Wysyłamy zdjęcie bonu i dane, które zatwierdzisz w formularzu: sieć, kwotę oraz daty. Anonimowo, bez kodu bonu i bez konta. Tylko przez Wi-Fi.” (`bodyMedium` `pom`); **przełącznik** Material 3 – włączony: ścieżka `zielen`.
+5. **Karta przełącznika**: wiersz z przełącznikiem (padding 16/14): tytuł „**Pomagam uczyć KaucJuż**” (`bodyLarge` SemiBold `tusz`), opis „Wysyłamy zdjęcie bonu, dane zatwierdzone w formularzu (sieć, kwotę i daty) oraz ich miejsce na zdjęciu. Bez informacji o Twoim koncie.” (`bodyMedium` `pom`); **przełącznik** Material 3 – włączony: ścieżka `zielen`. Gdy włączony: separator i drugi przełącznik „**Tylko przez Wi-Fi**” (domyślnie wyłączony) z opisem „Gdy wyłączone, zdjęcia wysyłamy też przez dane komórkowe.”
 6. Etykieta „**O aplikacji**” (jak wyżej).
 7. **Karta „O aplikacji”**:
    - „**Wersja 1.x.x**” (+ gdy dostępna aktualizacja: „ · dostępna aktualizacja”), ikona Info, strzałka; klik → ekran Wersja;
@@ -576,7 +576,8 @@ Ramka 360x800. **KaucTopBar** „Ustawienia” (bez Wstecz). Dolny pasek widoczn
 8. Odstęp końcowy 16.
 
 Okna:
-- **Zgoda na naukę** (przy pierwszym włączeniu): tytuł „Pomóż uczyć KaucJuż” (`headlineSmall` `tusz`); treść: „Po zapisaniu bonu zeskanowanego aparatem wyślemy jego zdjęcie oraz dane zatwierdzone w formularzu (sieć, kwota, termin ważności, data wydania). Wysyłka jest anonimowa: bez kodu bonu i bez Twojego konta, tylko przez Wi-Fi. Służy do uczenia modelu rozpoznawania bonów. Zgodę możesz cofnąć w każdej chwili.” + link „Polityka prywatności” (podkreślony, `zielenTekst`); przyciski „**Zgadzam się**” (`zielenTekst` Bold) i „Anuluj” (`pom`).
+- **Zgoda na naukę** (przy pierwszym włączeniu): tytuł „Pomóż uczyć KaucJuż” (`headlineSmall` `tusz`); treść: „Po zapisaniu bonu dodanego ze zdjęcia wyślemy to zdjęcie, dane zatwierdzone w formularzu (sieć, kwotę, termin ważności, datę wydania) oraz miejsca tych danych i kodu na zdjęciu. Na zdjęciu widać cały bon, także jego kod. Nie dołączamy informacji o Twoim koncie. Służy to wyłącznie do uczenia rozpoznawania bonów. Wysyłamy przez Wi-Fi lub dane komórkowe. W ustawieniach możesz wybrać tylko Wi-Fi albo w każdej chwili wyłączyć wysyłanie.” + link „Polityka prywatności” (podkreślony, `zielenTekst`); przyciski „**Zgadzam się**” (`zielenTekst` Bold) i „Anuluj” (`pom`).
+- **Ponowna zgoda na naukę** (raz, na głównych ekranach, gdy funkcja była włączona za zgodą na starszą treść): to samo okno z pierwszym akapitem „Zmieniliśmy treść zgody, dlatego pytamy ponownie. Dopóki się nie zgodzisz, nie wysyłamy zdjęć.” (SemiBold `tusz`) i przyciskami „**Zgadzam się**” / „Nie zgadzam się”; dotknięcie obok nie zamyka.
 - **Wylogowanie**: tytuł „Wylogowanie” (`tusz`), treść „Czy na pewno chcesz się wylogować z aplikacji?”, „**Wyloguj**” (koral Bold) / „Anuluj” (w trakcie – spinner 16 dp).
 - **Usunięcie konta**: tytuł „Usunięcie konta” (`koral`); treść „Ta operacja jest nieodwracalna. Wszystkie Twoje dane i przypisane bony zostaną trwale usunięte. Aby potwierdzić, podaj swoje hasło:”; pole „Hasło” (ukryte, placeholder ••••••••, błąd z serwera); „**Usuń konto**” (koral Bold; spinner w trakcie) / „Anuluj”.
 

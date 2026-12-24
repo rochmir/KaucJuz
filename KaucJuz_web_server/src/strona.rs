@@ -1,6 +1,7 @@
 //! Ruch spoza /api/v1/: healthz, zdjęcia bonów, zapisy na testy, strony i pliki statyczne.
 //! Nie logujemy ścieżek żądań, e-maili ani adresów IP.
 
+use crate::admin_proby::waliduj_pola;
 use crate::app::App;
 use crate::publiczne;
 use crate::wspolne::*;
@@ -45,8 +46,8 @@ async fn odrzuc(req: &mut Zadanie, status: u16, tekst: &str) -> Odp {
 }
 
 // ---------- dane do nauki: walidacja X-Dane i wymiary JPEG ----------
-// Zwraca wyłącznie 4 zatwierdzone pola; błędne pomija po cichu. Nic poza nimi nigdy nie jest zapisywane.
-fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<Map<String, Value>> {
+// Zwraca wyłącznie 4 zatwierdzone pola i ich ramki; błędne pomija po cichu. Nic poza nimi nigdy nie jest zapisywane.
+fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value>, Option<Value>)> {
     static WZOR: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new("^[A-Za-z0-9_-]+={0,2}$").unwrap());
     if naglowek.len() > 1400 || !WZOR.is_match(naglowek) {
         return None;
@@ -82,7 +83,8 @@ fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<Map<String, Value>
             wynik.insert(pole.into(), data.into());
         }
     }
-    (!wynik.is_empty()).then_some(wynik)
+    let ramki = d.get("pola").and_then(|p| waliduj_pola(p).ok()).filter(|p| p.as_array().is_some_and(|l| !l.is_empty()));
+    Some((wynik, ramki))
 }
 
 /// (szerokość, wysokość) z markera SOF; None, gdy nie uda się odczytać
@@ -164,7 +166,7 @@ async fn obsluz_zdjecie(app: &App, req: &mut Zadanie) -> Odp {
         return odrzuc(req, 507, BRAK_MIEJSCA).await;
     }
 
-    let dane = req.naglowek("x-dane").and_then(|n| dane_z_naglowka(&app.db(), n));
+    let (dane, ramki) = req.naglowek("x-dane").and_then(|n| dane_z_naglowka(&app.db(), n)).unwrap_or_default();
     let tmp = PlikTmp(app.tmp_dir().join(format!("{}.part", uuid::Uuid::new_v4())));
     let Ok(mut plik) = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&tmp.0).await else {
         return odrzuc(req, 500, NIE_ZAPISANO).await;
@@ -223,12 +225,13 @@ async fn obsluz_zdjecie(app: &App, req: &mut Zadanie) -> Odp {
         .map_or(0, |d| d.and_utc().timestamp_millis());
     // wiersz bez identyfikatora konta i adresu IP
     let wstawiono = app.db().execute(
-        "INSERT INTO proby_nauki (id, dzien, dane, szerokosc, wysokosc, status, utworzono)
-         VALUES (?, ?, ?, ?, ?, 'nowe', ?)",
+        "INSERT INTO proby_nauki (id, dzien, dane, pola, szerokosc, wysokosc, status, utworzono)
+         VALUES (?, ?, ?, ?, ?, ?, 'nowe', ?)",
         params![
             id,
             dzien,
-            dane.map(|d| Value::Object(d).to_string()),
+            (!dane.is_empty()).then(|| Value::Object(dane).to_string()),
+            ramki.map(|r| r.to_string()),
             wymiary.map(|w| w.0),
             wymiary.map(|w| w.1),
             polnoc

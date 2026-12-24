@@ -21,6 +21,14 @@ object Money {
         return format(grosze.toInt())
     }
 
+    /** Kwota w postaci do pola formularza, np. 600 -> "6", 650 -> "6,50"; null -> "". */
+    fun formatInput(grosze: Int?): String {
+        if (grosze == null) return ""
+        val zl = grosze / 100
+        val rem = grosze % 100
+        return if (rem == 0) "$zl" else "%d,%02d".format(zl, rem)
+    }
+
     /**
      * Parsuje wpisany przez użytkownika ciąg znaków na kwotę w groszach.
      * Akceptuje m.in.: "6,5", "6.50", "6", "0,5", "0.05".

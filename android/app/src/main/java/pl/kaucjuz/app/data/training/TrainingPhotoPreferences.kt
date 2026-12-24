@@ -18,15 +18,28 @@ class TrainingPhotoPreferences @Inject constructor(
 ) {
     companion object {
         val KEY_ENABLED = booleanPreferencesKey("training_photos_enabled")
-        val KEY_CONSENT_AT = longPreferencesKey("training_photos_consent_at")
+        val KEY_WIFI_ONLY = booleanPreferencesKey("training_photos_wifi_only")
+
+        /** Nowa treść zgody = nowy klucz: kto zgodził się na poprzednią, zostanie zapytany ponownie. */
+        val KEY_CONSENT_AT = longPreferencesKey("training_photos_consent_v2_at")
     }
 
-    /** Przełącznik włączony (zgoda udzielona i nie cofnięta). */
-    val enabled: Flow<Boolean> = dataStore.data.map { it[KEY_ENABLED] ?: false }
+    /** Przełącznik włączony (zgoda na obecną treść udzielona i nie cofnięta). */
+    val enabled: Flow<Boolean> = dataStore.data.map { it[KEY_ENABLED] == true && it[KEY_CONSENT_AT] != null }
+
+    /** Włączone za zgodą na starszą treść: trzeba zapytać ponownie, a do tego czasu nic nie wysyłamy. */
+    val needsNewConsent: Flow<Boolean> = dataStore.data.map { it[KEY_ENABLED] == true && it[KEY_CONSENT_AT] == null }
+
+    /** Wysyłka tylko przez Wi-Fi; domyślnie także przez dane komórkowe. */
+    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[KEY_WIFI_ONLY] ?: false }
+
+    suspend fun setWifiOnly(wifiOnly: Boolean) {
+        dataStore.edit { it[KEY_WIFI_ONLY] = wifiOnly }
+    }
 
     suspend fun isEnabled(): Boolean = enabled.first()
 
-    /** Czy użytkownik kiedykolwiek udzielił zgody (UI pokazuje okno zgody tylko za pierwszym razem). */
+    /** Czy użytkownik kiedykolwiek udzielił zgody na obecną treść (UI pokazuje okno zgody tylko za pierwszym razem). */
     suspend fun hasConsented(): Boolean = dataStore.data.map { it[KEY_CONSENT_AT] != null }.first()
 
     /** Włączenie zapisuje moment zgody; wyłączenie tylko wyłącza przełącznik. */
