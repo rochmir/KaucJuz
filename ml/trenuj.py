@@ -24,13 +24,14 @@ from PIL import Image
 import cechy as ce
 
 KAT = pathlib.Path(__file__).parent
-DANE = KAT / "dane" / "paczka1"
+DANE = KAT / "dane" / "paczka2"
 ASSETS = KAT.parent / "android/app/src/main/assets/bony"
 SIECI = ["biedronka", "lidl", "kaufland", "spolem", "inna"]  # reszta sklepów tylko ze słownika
 NAZWY = {"biedronka": "Biedronka", "lidl": "Lidl", "kaufland": "Kaufland", "zabka": "Żabka", "auchan": "Auchan", "carrefour": "Carrefour",
          "dino": "Dino", "netto": "Netto", "aldi": "Aldi", "stokrotka": "Stokrotka", "spolem": "Społem", "inna": "Inna"}
 DZIS = date(2026, 12, 23)  # dzień eksportu paczki = "dzień skanu" przy ocenie; w nauce losowany
 POLA = ["siec", "kwota", "dataWydania", "termin"]
+LICZNIKI = ("puszki", "butelki", "opakowaniaInne")
 IGN = -100
 
 
@@ -95,7 +96,15 @@ def wczytaj():
         s = o["w"] / im["width"]
         ramki = [(kat[a["category_id"]], [v * s for v in a["bbox"]], a["attributes"].get("wartosc")) for a in ann["annotations"] if a["image_id"] == im["id"]]
         prawda = {k: v for k, _, v in ramki if k in POLA and v is not None} | {k: v for k, v in p.items() if k in POLA}
-        yield im["id"], nazwa, im["file_name"], o, ramki, prawda, p
+        # opakowania i placówkę czytają same reguły: prawda służy tylko do oceny
+        at = {kat[a["category_id"]]: a["attributes"] for a in ann["annotations"] if a["image_id"] == im["id"]}
+        op = at.get("opakowania", {})
+        op = {k: op[k] for k in LICZNIKI if op.get(k)} if op else {k: at[k]["wartosc"] for k in LICZNIKI if at.get(k, {}).get("wartosc")}
+        op = {k: v for k, v in (op | {k: p[k] for k in LICZNIKI if k in p}).items() if v}
+        dod = {"opakowania": op, "tylkoPlacowka": p.get("tylkoPlacowka", at.get("tylkoPlacowka", {}).get("wartosc", False))}
+        if "adres" in at or "adres" in p:
+            dod["adres"] = p.get("adres") or at["adres"].get("wartosc")
+        yield im["id"], nazwa, im["file_name"], o, ramki, prawda, p, dod
 
 
 def etykiety(linie, ramki, prawda):
@@ -125,6 +134,8 @@ def etykiety(linie, ramki, prawda):
             y[i] = IGN
         elif dn and "TERAZ" not in t:
             y[i] = 4
+    if "dataWydania" in R and 3 not in y:  # data w ramce nieczytelna dla OCR: nie ucz, że to zwykły tekst
+        y = [IGN if e == 0 and w(l, "dataWydania") and any(c.isdigit() for c in l["t"]) else e for e, l in zip(y, linie)]
     if any(e == 4 and ce.data(l["t"]) for e, l in zip(y, linie)):  # jest data ważności: "120 DNI" to tylko reklama
         y = [0 if e == 4 and not ce.data(l["t"]) else e for e, l in zip(y, linie)]
     return y
@@ -132,7 +143,7 @@ def etykiety(linie, ramki, prawda):
 
 def przygotuj():
     zb = []
-    for id_, nazwa, plik, o, ramki, prawda, p in wczytaj():
+    for id_, nazwa, plik, o, ramki, prawda, p, dod in wczytaj():
         img = Image.open(DANE / plik).convert("RGB")
         if img.size != (o["w"], o["h"]):
             img = img.resize((o["w"], o["h"]), Image.BILINEAR)
@@ -143,7 +154,7 @@ def przygotuj():
         tomra = prawda.get("siec") == "biedronka" and any("BON WA" in ce.uprosc(l["t"]) or "PLN" in ce.uprosc(l["t"]) for l in linie)
         wzor = ("biedronka-tomra" if tomra else prawda.get("siec", "?"))
         zb.append(dict(id=id_, nazwa=nazwa, x=[torch.from_numpy(np.asarray(v)) for v in (W, Z, G, M, H)], y=torch.tensor(y + [IGN] * (ce.L - len(y))),
-                       linie=linie, wszystkie=o["lines"], prawda=prawda, wzor=wzor, grupa="tomra" if tomra else kod, pomin=p.get("pomin")))
+                       linie=linie, wszystkie=o["lines"], prawda=prawda, dodatkowe=dod, wzor=wzor, grupa="tomra" if tomra else kod, pomin=p.get("pomin")))
         print(id_, wzor, len(o["lines"]), {c: y.count(c) for c in (1, 2, 3, 4)}, {k: prawda.get(k) for k in POLA}, p.get("pomin", "")[:20])
     torch.save(zb, KAT / "dane/cechy.pt")
 
@@ -284,6 +295,11 @@ def ocena(wyniki, tytul):
         fn = sum(k in p["prawda"] and w.get(k) != p["prawda"][k] for p, w, *_ in wyniki)
         cichy = sum(k in w and w[k] != p["prawda"].get(k) and k not in n for p, w, n, *_ in wyniki)
         print(f"  {k:12} F1 {2 * tp / max(1, 2 * tp + fp + fn):.3f}  dobrze {tp}, źle {fp} (w tym bez ostrzeżenia {cichy}), brak lub źle {fn}")
+    for k in ("opakowania", "tylkoPlacowka"):
+        zle = [(p["id"], p["dodatkowe"][k], w.get(k)) for p, w, *_ in wyniki if (w.get(k) or None) != (p["dodatkowe"][k] or None)]
+        print(f"  {k:13} (same reguły) dobrze {len(wyniki) - len(zle)}/{len(wyniki)}", *zle)
+    ad = [(p["dodatkowe"].get("adres"), w.get("adres")) for p, w, *_ in wyniki if "adres" in p["dodatkowe"] or "adres" in w]
+    print(f"  adres         (same reguły) odczytany na {sum(b is not None for _, b in ad)} z {len(ad)} bonów z adresem placówki")
     ok = sum(all(w.get(k) == p["prawda"].get(k) for k in POLA) for p, w, *_ in wyniki)
     print(f"  wszystkie pola dobrze: {ok}/{len(wyniki)}")
     for p, w, n, *_ in wyniki[:99]:
@@ -409,7 +425,10 @@ def wzorzec():
     teksty = ["Biedronka", "DATA WYDRUKU: 2026-12-07 15.10", "10 x Butelka 0.5 5,00zł", "PLN 1, S0", "PLN:8.10", "Suma: 15,00zł", "Suma:19,50zł",
               "650 zł", "PLN 26. 90", "BON WAŻNY DO DNIA:", "06-KUI-20 27", "15:45:37 07-GRLJ-20 26", "11:27 38 25-LIS-202e", "pt., 18.12.2026 - 11:48:00",
               "31-LUT-2026", "Kupon jest ważny 1o0 dni", "TERAZ AŻ 120 DNI", "606657-90390000-07940-00", "NIP: 7811897358", "9860854648241179665842000500",
-              "Żółć ĄĘ ßŁó", "", "WARTOŚĆ KUPONU:", "650zł", "PLN 2., 50", "500,01", "0,00 PLN", "01-GRU-2O26", "2026-02-30", "LiDL", "Kaufiand Polska", "Auchan 226"]
+              "Żółć ĄĘ ßŁó", "", "WARTOŚĆ KUPONU:", "650zł", "PLN 2., 50", "500,01", "0,00 PLN", "01-GRU-2O26", "2026-02-30", "LiDL", "Kaufiand Polska", "Auchan 226",
+              "19* Bute lka kaucja", "lx But. bez kaucji", "7% 20663588 Puszka", "0x0, 50 Puszka ALU", "Zx Puszka kaUcja", "13x Opakowania jednorazowe", "24x 20 176896 PET",
+              "Kupon Nàżiy wyłaznie w sklepie. w", "wyłącznie raz.", "Kupon możesz zrealizować w kasie skl", "na gotówkę w kasie sklepu.",
+              "62-025 Kostrzyn", "ul. Zebrzydowicka 67, 44-210 Rybnik", "Sklep Nr 16, AL. Wyszyńskiego 13", "ul. Poznańska 48,"]
     przyp = []
     for kod in (True, False):
         H, W = 400, 300
@@ -428,14 +447,17 @@ def wzorzec():
                               dzis=dzis.isoformat(), W=b64(cW[:6]), Z=Z.flatten().tolist(), G=b64(G), M=b64(M), H=b64(cH), P=b64(P), sklep=sk, pola=w, niepewne=sorted(n)))
     # układ jak na prawdziwym bonie, żeby sprawdzić składanie pól
     for tt, pp in (((["ALDI", "6,50 zł", "Kupon jest ważny 90 dni", "2026-11-07"]), (1, 2, 4, 3)), ((["Społem?", "PLN 1, S0", "BON WAZNY DO DNIA", "06-KWI-2027"]), (1, 2, 0, 4)),
-                   ((["Continente", "€ 0.70", "0.70"]), (1, 2, 2)), ((["sklep", "5,00 PLN", "2026-12-01"]), (0, 0, 0)), ((["x", "PLN 4.00", "2027-04-06", "2026-12-07"]), (0, 2, 3, 4))):
+                   ((["Continente", "€ 0.70", "0.70"]), (1, 2, 2)), ((["sklep", "5,00 PLN", "2026-12-01"]), (0, 0, 0)),
+                   ((["Społem", "7,50 PLN", "10 x 0,50 Butelka PET", "5x0,50 Puszka ALU", "zrealizować w kasie sklepu", "Sklep Nr 16, AL. Wyszyńskiego 13"]), (1, 2, 0, 0, 0, 0)),
+                   ((["ul. Rajska 8, 80-850 Gdańsk", "6,00 PLN", "13x Opakowania jednorazowe", "1x But. bez kaucji"]), (0, 2, 0, 0)), ((["x", "PLN 4.00", "2027-04-06", "2026-12-07"]), (0, 2, 3, 4)),
+                   ((["Biedronka", "PLN 1.50", "BOH WAZHY DO DNIA:", "14-GRU-2026"]), (1, 2, 0, 3))):
         linie = [dict(t=t, b=[10, 20 * i, 90, 20 * i + 15]) for i, t in enumerate(tt)]
         P = np.array([[.9 if k == c else .025 for k in range(5)] for c in pp])
         w, n = ce.zloz(linie, P, np.array([.02, .02, .02, .9, .04]), SIECI, NAZWY, dzis)
         przyp.append(dict(linie=linie, dzis=dzis.isoformat(), P=b64(P), sklep=[.02, .02, .02, .9, .04], pola=w, niepewne=sorted(n)))
     d = lambda v: v and [v[0].isoformat(), v[1]]
     teksty += ["€ 0.70", "0,70 EUR"]
-    out = dict(nazwy=NAZWY, teksty=[dict(t=t, kwota=ce.kwota(t), data=d(ce.data(t)), dni=ce.dni(t), znaki=ce.znaki(t)) for t in teksty], przypadki=przyp)
+    out = dict(nazwy=NAZWY, teksty=[dict(t=t, kwota=ce.kwota(t), data=d(ce.data(t)), dni=ce.dni(t), opakowania=ce.opakowania(t), placowka=ce.placowka([dict(t=t)]) is not None, adres=ce.adres([dict(t=t)]) is not None, znaki=ce.znaki(t)) for t in teksty], przypadki=przyp)
     cel = KAT.parent / "android/app/src/test/resources/wzorzec_bony.json.gz"
     cel.parent.mkdir(parents=True, exist_ok=True)
     cel.write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode(), mtime=0))
@@ -451,7 +473,10 @@ if __name__ == "__main__":
         cv(sys.argv[2].split(","), int(sys.argv[3]))
     elif k == "reguly":
         zb = dane()
-        ocena([(p, ce.reguly(p["wszystkie"], NAZWY, DZIS), set()) for p in zb], "same reguły")
+        wyn = [(p, ce.reguly(p["wszystkie"], NAZWY, DZIS), set()) for p in zb]
+        for p, w, n in wyn:
+            ce.dodatki(p["wszystkie"], w, n)
+        ocena(wyn, "same reguły")
     elif k == "eksport":
         eksport()
     elif k == "wzorzec":

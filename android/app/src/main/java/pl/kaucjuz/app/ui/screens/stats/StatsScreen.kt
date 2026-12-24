@@ -210,6 +210,9 @@ fun StatsScreen(
             }
 
             DetailCard(state)
+
+            SectionTitle(stringResource(R.string.stats_packages_title))
+            PackagesCard(state.packages)
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -268,6 +271,47 @@ private fun DetailCard(state: StatsUiState) {
             Text("Kwota: ${Money.format(d.amountGr)}", color = c.tusz, style = MaterialTheme.typography.bodyLarge)
             Text("Liczba bonów: ${d.count}", color = c.pom, style = MaterialTheme.typography.bodyMedium)
             if (d.count > 0) Text("Średnio: ${Money.format(d.amountGr / d.count)}", color = c.pom, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** „Moje opakowania”: same liczby z opisami (bez kodowania kolorem); każdy wiersz czytany w całości. */
+@Composable
+private fun PackagesCard(stats: PackageStats) {
+    val c = KaucTheme.colors
+    Text(
+        stringResource(R.string.stats_packages_by_issue_date),
+        color = c.pom,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(start = 4.dp),
+    )
+    if (stats.vouchers == 0) {
+        Text(stringResource(R.string.stats_packages_empty), color = c.pom, style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    KaucCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOfNotNull(
+                R.string.packages_total to stats.total,
+                R.string.packages_cans to stats.cans,
+                R.string.packages_bottles to stats.bottles,
+                (R.string.packages_other to stats.other).takeIf { stats.other > 0 },
+                R.string.stats_packages_vouchers to stats.vouchers,
+            ).forEach { (label, value) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(label), color = c.pom, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        value.toString(),
+                        color = c.tusz,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+            }
         }
     }
 }

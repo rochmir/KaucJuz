@@ -7,6 +7,7 @@ import org.junit.Test
 import pl.kaucjuz.app.data.recognition.Box
 import pl.kaucjuz.app.data.recognition.GrayImage
 import pl.kaucjuz.app.data.recognition.OcrLine
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.VoucherFeatures
 import pl.kaucjuz.app.data.recognition.VoucherField
 import pl.kaucjuz.app.data.recognition.VoucherText
@@ -38,6 +39,13 @@ class VoucherFeaturesTest {
             assertEquals(t, amount, VoucherText.amount(t)?.let { it.value to it.corrected })
             assertEquals(t, date, VoucherText.date(t)?.let { it.value.toString() to it.corrected })
             assertEquals(t, e["dni"]!!.jsonPrimitive.intOrNull, VoucherText.days(t))
+            val packages = (e["opakowania"] as? JsonArray)?.map { it.jsonPrimitive.content }
+            val kinds = mapOf("CANS" to "puszki", "BOTTLES" to "butelki", "OTHER" to "opakowaniaInne")
+            assertEquals(t, packages, VoucherText.packages(t)?.let {
+                listOf(kinds.getValue(it.kind.name), "${it.count}", "${it.corrected}", "${it.valueGr != it.count * 50}")
+            })
+            assertEquals(t, e["placowka"]!!.jsonPrimitive.boolean, VoucherText.isStoreOnly(t))
+            assertEquals(t, e["adres"]!!.jsonPrimitive.boolean, VoucherText.addressLine(listOf(t)) != null)
             assertEquals(t, e["znaki"]!!.jsonArray.map { it.jsonPrimitive.long }, VoucherFeatures.encode(t).toList())
         }
     }
@@ -62,12 +70,18 @@ class VoucherFeaturesTest {
             }
             val store = c["sklep"]!!.jsonArray.map { it.jsonPrimitive.float }.toFloatArray()
             val r = VoucherFeatures.assemble(lines, all, c.floats("P"), store, networks, today)
-            val f = c["pola"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }
+            val extra = c["pola"]!!.jsonObject
+            val counts = (extra["opakowania"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int }
+            assertEquals(counts?.let { PackageCounts(it["puszki"], it["butelki"], it["opakowaniaInne"]) }, r.packages)
+            assertEquals("tylkoPlacowka" in extra, r.storeOnly)
+            assertEquals(extra["adres"]?.jsonPrimitive?.content, r.address)
+            val f = extra.filterKeys { it != "opakowania" }.mapValues { it.value.jsonPrimitive.content }
             assertEquals(f["siec"], r.networkId)
             assertEquals(f["kwota"]?.toInt(), r.amountGr)
             assertEquals(f["dataWydania"], r.issueDate)
             assertEquals(f["termin"], r.expiry)
-            val names = mapOf("siec" to VoucherField.NETWORK, "kwota" to VoucherField.AMOUNT, "dataWydania" to VoucherField.ISSUE_DATE, "termin" to VoucherField.EXPIRY)
+            val names = mapOf("siec" to VoucherField.NETWORK, "kwota" to VoucherField.AMOUNT, "dataWydania" to VoucherField.ISSUE_DATE, "termin" to VoucherField.EXPIRY,
+                "opakowania" to VoucherField.PACKAGES, "adres" to VoucherField.ADDRESS)
             assertEquals(c["niepewne"]!!.jsonArray.map { names.getValue(it.jsonPrimitive.content) }.toSet(), r.uncertain)
         }
     }

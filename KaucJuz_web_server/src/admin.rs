@@ -434,11 +434,14 @@ async fn pulpit(app: &App) -> Wynik {
     let grupy = liczba(&db, "SELECT COUNT(*) AS n FROM grupy", [])?;
     // bez kopii z udostępnień, żeby nie liczyć tych samych opakowań dwa razy
     let opakowania = db.query_row(
-        "SELECT COALESCE(SUM(puszki), 0), COALESCE(SUM(butelki), 0),
-                COUNT(CASE WHEN puszki IS NOT NULL OR butelki IS NOT NULL THEN 1 END)
+        "SELECT COALESCE(SUM(puszki), 0), COALESCE(SUM(butelki), 0), COALESCE(SUM(opakowania_inne), 0),
+                COUNT(COALESCE(puszki, butelki, opakowania_inne))
          FROM bony WHERE usuniety = 0 AND zrodlo_id IS NULL",
         [],
-        |r| Ok(json!({"puszki": r.get::<_, i64>(0)?, "butelki": r.get::<_, i64>(1)?, "bonow": r.get::<_, i64>(2)?})),
+        |r| {
+            let (puszki, butelki, inne): (i64, i64, i64) = (r.get(0)?, r.get(1)?, r.get(2)?);
+            Ok(json!({"puszki": puszki, "butelki": butelki, "inne": inne, "razem": puszki + butelki + inne, "bonow": r.get::<_, i64>(3)?}))
+        },
     )?;
     let wersja = db
         .query_row("SELECT kod, nazwa FROM wydania ORDER BY kod DESC LIMIT 1", [], |r| {

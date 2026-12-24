@@ -29,7 +29,13 @@ data class Voucher(
     val sourceId: String? = null,
     // true, gdy bon należy do zalogowanego użytkownika (ustawiane przez repozytorium)
     val isOwn: Boolean = true,
-    val status: VoucherStatus = calculateStatus(used, expiry)
+    val status: VoucherStatus = calculateStatus(used, expiry),
+    // liczba opakowań na bonie (rozłączne liczniki); otherPackages = bon bez podziału na puszki i butelki
+    val cans: Int? = null,
+    val bottles: Int? = null,
+    val otherPackages: Int? = null,
+    // ważny tylko w placówce wydania; null = stary bon, decyduje ustawienie sieci
+    val storeOnly: Boolean? = null
 ) {
     val codeKind: CodeKind get() = CodeKind.fromApi(codeType)
 

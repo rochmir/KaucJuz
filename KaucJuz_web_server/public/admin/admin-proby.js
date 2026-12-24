@@ -15,11 +15,12 @@
     { id: 'dataWydania', etykieta: 'Data wydania', kolor: '#FFC22E', tekstNaKolorze: '#0C2419' },
     { id: 'termin', etykieta: 'Termin', kolor: '#FF5C5C', tekstNaKolorze: '#0C2419' },
     { id: 'kod', etykieta: 'Kod', kolor: '#A855F7', tekstNaKolorze: '#FFFFFF' },
-    { id: 'puszki', etykieta: 'Puszki', kolor: '#00CFE8', tekstNaKolorze: '#0C2419' },
-    { id: 'butelki', etykieta: 'Butelki', kolor: '#C0187A', tekstNaKolorze: '#FFFFFF' },
+    { id: 'opakowania', etykieta: 'Opakowania', kolor: '#C0187A', tekstNaKolorze: '#FFFFFF' },
     { id: 'adres', etykieta: 'Adres sklepu', kolor: '#8B4A1F', tekstNaKolorze: '#FFFFFF' },
     { id: 'tylkoPlacowka', etykieta: 'Tylko ta placówka', kolor: '#55606E', tekstNaKolorze: '#FFFFFF' }
   ];
+  // dawne ramki osobnych linii opakowań
+  const DAWNE_POLA = { puszki: 'opakowania', butelki: 'opakowania' };
   const POLE_PO_ID = Object.fromEntries(POLA.map((p) => [p.id, p]));
   const STATUSY = { nowe: ['Do weryfikacji', 'ostrzezenie'], zweryfikowane: ['Zweryfikowane', 'zielony'], odrzucone: ['Odrzucone', 'szary'] };
   const UCHWYTY = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -106,20 +107,43 @@
     w.siec = el('select', { className: 'pole-tekstowe', id: 'wer-siec', onChange: oznaczZmiane });
     w.kwota = el('input', { type: 'text', inputmode: 'decimal', className: 'pole-tekstowe', id: 'wer-kwota', placeholder: 'np. 6,00', autocomplete: 'off', onInput: oznaczZmiane });
     const zmianaZPodgladem = () => { oznaczZmiane(); odswiezZalezne(); };
-    w.siec.addEventListener('change', odswiezZalezne);
     w.dataWyd = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-data-wyd', onInput: zmianaZPodgladem, onChange: zmianaZPodgladem });
     w.termin = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-termin', onChange: oznaczZmiane });
     w.dni = el('input', { type: 'number', min: '1', max: '730', step: '1', inputmode: 'numeric', className: 'pole-tekstowe', id: 'wer-dni', onInput: zmianaZPodgladem });
-    const liczba = (id) => el('input', { type: 'number', min: '0', max: '1000', step: '1', inputmode: 'numeric', className: 'pole-tekstowe', id, onInput: oznaczZmiane });
+    const liczba = (id) => el('input', { type: 'number', min: '0', max: '1000', step: '1', inputmode: 'numeric', className: 'pole-tekstowe', id, onInput: () => { oznaczZmiane(); odswiezRazem(); } });
     w.puszki = liczba('wer-puszki');
     w.butelki = liczba('wer-butelki');
+    w.opakowaniaInne = liczba('wer-opakowania-inne');
+    w.razem = el('p', { className: 'wer-razem', 'aria-live': 'polite' });
     w.adres = el('input', { type: 'text', maxlength: '200', className: 'pole-tekstowe', id: 'wer-adres', autocomplete: 'off', onInput: oznaczZmiane });
-    w.tylkoPlacowka = el('select', { className: 'pole-tekstowe', id: 'wer-tylko-placowka', 'aria-describedby': 'wer-placowka-podp', onChange: zmianaZPodgladem },
-      el('option', { value: '' }, '— nie określono —'),
-      el('option', { value: 'tak' }, 'Tak'),
-      el('option', { value: 'nie' }, 'Nie'));
-    w.placowkaPodp = el('p', { className: 'pole-podpowiedz', id: 'wer-placowka-podp' });
-    const grupa = (et, input, ...reszta) => el('div', { className: 'pole-grupa' }, el('label', { className: 'etykieta-pola', htmlFor: input.id }, et), input, reszta);
+    w.tylkoPlacowka = el('select', { className: 'pole-tekstowe', id: 'wer-tylko-placowka', onChange: oznaczZmiane },
+      el('option', { value: 'nie' }, 'Nie'),
+      el('option', { value: 'tak' }, 'Tak'));
+    const etykieta = (et, input) => el('label', { className: 'etykieta-pola', htmlFor: input.id }, et);
+    const grupa = (et, input, ...reszta) => el('div', { className: 'pole-grupa' }, etykieta(et, input), input, reszta);
+
+    // przyciski zaznaczania ramek – każdy stoi przy nazwie swojego pola
+    w.przyciskiPol = {};
+    w.licznikiRamek = {};
+    const przycisk = (id) => {
+      const i = POLA.findIndex((p) => p.id === id);
+      const p = POLA[i];
+      w.licznikiRamek[id] = el('span', { className: 'wer-pole-ile' });
+      w.przyciskiPol[id] = el('button', {
+        type: 'button',
+        className: 'wer-pole-btn',
+        'aria-pressed': 'false',
+        'aria-label': `Zaznacz na zdjęciu: ${p.etykieta}`,
+        onClick: () => wybierzNarzedzie(id)
+      },
+        el('span', { className: 'wer-pole-kolor', style: { backgroundColor: p.kolor }, 'aria-hidden': 'true' }),
+        el('span', { className: 'wer-pole-tekst' }, 'Zaznacz'),
+        w.licznikiRamek[id],
+        el('kbd', {}, String(i + 1)));
+      return w.przyciskiPol[id];
+    };
+    const poleZRamka = (id, et, input) => el('div', { className: 'pole-grupa' },
+      el('div', { className: 'wer-naglowek' }, etykieta(et, input), przycisk(id)), input);
 
     // termin: data wprost albo liczba dni od wydania
     const radio = () => el('input', { type: 'radio', name: 'wer-tryb-terminu', onChange: zmianaZPodgladem });
@@ -128,28 +152,31 @@
     w.grupaTermin = grupa('Data ważności', w.termin);
     w.podgladTerminu = el('p', { className: 'pole-podpowiedz', 'aria-live': 'polite' });
     w.grupaDni = grupa('Liczba dni (1–730)', w.dni);
-    const termin = el('fieldset', { className: 'wer-termin' },
-      el('legend', { className: 'etykieta-pola' }, 'Termin ważności'),
+    // legend i przycisk w jednym rzędzie (przycisk poza legend, żeby nie trafił do nazwy grupy)
+    const zestaw = (klasa, id, nazwa, ...tresc) => el('fieldset', { className: klasa ? 'wer-zestaw ' + klasa : 'wer-zestaw' },
+      el('legend', { className: 'etykieta-pola' }, nazwa),
+      przycisk(id),
+      el('div', { className: 'wer-zestaw-tresc' }, tresc));
+    const siec = poleZRamka('siec', 'Sieć', w.siec);
+    const kwota = poleZRamka('kwota', 'Kwota (zł)', w.kwota);
+    const dataWyd = poleZRamka('dataWydania', 'Data wydania', w.dataWyd);
+    const termin = zestaw('wer-termin', 'termin', 'Termin ważności',
       el('div', { className: 'wer-tryby' },
         el('label', { className: 'wer-tryb' }, w.trybData, 'Data'),
         el('label', { className: 'wer-tryb' }, w.trybDni, 'Dni od wydania')),
       w.grupaTermin, w.grupaDni, w.podgladTerminu);
+    // kodu nie zbieramy – tylko ramka
+    const kod = el('div', { className: 'pole-grupa' },
+      el('div', { className: 'wer-naglowek' }, el('span', { className: 'etykieta-pola' }, 'Kod'), przycisk('kod')),
+      el('p', { className: 'pole-podpowiedz' }, 'Treści kodu nie zbieramy – zaznacz tylko miejsce na zdjęciu.'));
+    const opakowania = zestaw('', 'opakowania', 'Opakowania',
+      el('div', { className: 'wer-liczniki' },
+        grupa('Puszki', w.puszki), grupa('Butelki', w.butelki), grupa('Bez podziału', w.opakowaniaInne)),
+      w.razem,
+      el('p', { className: 'pole-podpowiedz' }, 'Jedna ramka obejmuje wszystkie linie opakowań. „Bez podziału” wypełnij tylko wtedy, gdy na bonie jest samo „Opakowania jednorazowe”.'));
+    const adres = poleZRamka('adres', 'Adres sklepu', w.adres);
+    const tylkoPlacowka = poleZRamka('tylkoPlacowka', 'Ważny tylko w tej placówce', w.tylkoPlacowka);
 
-    // narzędzia mapowania
-    w.przyciskiPol = POLA.map((p, i) => {
-      const b = el('button', {
-        type: 'button',
-        className: 'wer-pole-btn',
-        'aria-pressed': 'false',
-        title: `Zaznacz pole „${p.etykieta}” (${i + 1})`,
-        onClick: () => wybierzNarzedzie(p.id)
-      },
-        el('span', { className: 'wer-pole-kolor', style: { backgroundColor: p.kolor }, 'aria-hidden': 'true' }),
-        el('span', { className: 'wer-pole-nazwa' }, p.etykieta),
-        el('kbd', {}, String(i + 1)));
-      b.dataset.pole = p.id;
-      return b;
-    });
     w.listaRamek = el('ul', { className: 'wer-ramki' });
 
     w.btnZatwierdz = el('button', { type: 'button', className: 'btn btn-glowny', onClick: () => zapisz('zweryfikowane') }, 'Zatwierdź');
@@ -161,16 +188,10 @@
 
     w.panel = el('div', { className: 'wer-panel' },
       el('h3', { className: 'wer-h' }, 'Dane od użytkownika'),
-      el('p', { className: 'pole-podpowiedz' }, 'Popraw, jeśli na zdjęciu widać co innego.'),
-      grupa('Sieć', w.siec),
-      el('div', { className: 'siatka-dwa-pola' }, grupa('Kwota (zł)', w.kwota), grupa('Data wydania', w.dataWyd)),
-      termin,
-      el('div', { className: 'siatka-dwa-pola' }, grupa('Puszki', w.puszki), grupa('Butelki', w.butelki)),
-      grupa('Adres sklepu', w.adres),
-      grupa('Ważny tylko w tej placówce', w.tylkoPlacowka, w.placowkaPodp),
-      el('h3', { className: 'wer-h' }, 'Mapowanie pól na zdjęciu'),
-      el('p', { className: 'pole-podpowiedz' }, `Wybierz pole (klawisze 1–${POLA.length}) i przeciągnij prostokąt na zdjęciu. To samo pole można zaznaczyć kilka razy (np. kilka linii z butelkami). Ramkę można zaznaczyć, przesunąć, zmienić jej rozmiar uchwytami albo usunąć (Delete).`),
-      el('div', { className: 'wer-pola-siatka' }, w.przyciskiPol),
+      el('p', { className: 'pole-podpowiedz' }, `Popraw, jeśli na zdjęciu widać co innego. Aby oznaczyć pole na zdjęciu, naciśnij „Zaznacz” przy jego nazwie (klawisze 1–${POLA.length}) i przeciągnij prostokąt. To samo pole można zaznaczyć kilka razy.`),
+      siec, kwota, dataWyd, termin, kod, opakowania, adres, tylkoPlacowka,
+      el('h3', { className: 'wer-h' }, 'Ramki na zdjęciu'),
+      el('p', { className: 'pole-podpowiedz' }, 'Wybraną ramkę przesuń lub zmień uchwytami; Delete ją usuwa.'),
       w.listaRamek,
       el('div', { className: 'wer-akcje' }, w.btnZatwierdz, w.btnOdrzuc, w.btnZapisz),
       w.podpowiedz,
@@ -235,7 +256,7 @@
     W.idx = idx;
     W.rekord = W.elementy[idx];
     const p = W.rekord;
-    W.pola = (p.pola || []).map((r) => ({ pole: r.pole, x: +r.x, y: +r.y, w: +r.w, h: +r.h }))
+    W.pola = (p.pola || []).map((r) => ({ pole: DAWNE_POLA[r.pole] || r.pole, x: +r.x, y: +r.y, w: +r.w, h: +r.h }))
       .filter((r) => POLE_PO_ID[r.pole] && [r.x, r.y, r.w, r.h].every(isFinite));
     W.zaznaczona = -1;
     W.brudny = false;
@@ -254,10 +275,10 @@
     w.dni.value = maDni ? String(dane.dniWaznosci) : '';
     w.trybDni.checked = maDni;
     w.trybData.checked = !maDni;
-    w.puszki.value = typeof dane.puszki === 'number' ? String(dane.puszki) : '';
-    w.butelki.value = typeof dane.butelki === 'number' ? String(dane.butelki) : '';
+    for (const k of ['puszki', 'butelki', 'opakowaniaInne']) w[k].value = typeof dane[k] === 'number' ? String(dane[k]) : '';
+    odswiezRazem();
     w.adres.value = dane.adres || '';
-    w.tylkoPlacowka.value = dane.tylkoPlacowka === true ? 'tak' : dane.tylkoPlacowka === false ? 'nie' : '';
+    w.tylkoPlacowka.value = dane.tylkoPlacowka === true ? 'tak' : 'nie';
     odswiezZalezne();
 
     w.licznik.textContent = `${idx + 1} z ${W.elementy.length}`;
@@ -312,7 +333,15 @@
 
   function oznaczZmiane() { W.brudny = true; }
 
-  // Widoczność trybu terminu, podgląd wyliczonej daty i podpowiedź o sieci.
+  // Suma trzech liczników opakowań – tylko do podglądu, nigdzie nie zapisywana.
+  function odswiezRazem() {
+    const w = W.wezly;
+    const suma = [w.puszki, w.butelki, w.opakowaniaInne].reduce((s, p) => s + (Number(p.value) || 0), 0);
+    const tekst = `Razem: ${suma}`;
+    if (w.razem.textContent !== tekst) w.razem.textContent = tekst;
+  }
+
+  // Widoczność trybu terminu i podgląd wyliczonej daty.
   function odswiezZalezne() {
     const w = W.wezly;
     const trybDni = w.trybDni.checked;
@@ -332,21 +361,27 @@
     }
     // bez zmiany tekstu nie ruszamy węzła, żeby czytnik ekranu nie powtarzał komunikatu
     if (w.podgladTerminu.textContent !== podglad) w.podgladTerminu.textContent = podglad;
-    const siec = siecSlownik.find((s) => s.id === w.siec.value);
-    const domyslnie = !!(siec && siec.tylkoPlacowka && !w.tylkoPlacowka.value);
-    // sam hidden nie wystarczy: aria-describedby czyta też ukryty tekst
-    w.placowkaPodp.textContent = domyslnie ? 'Domyślnie dla tej sieci: tylko placówka wydania' : '';
-    w.placowkaPodp.hidden = !domyslnie;
   }
 
   // ----- narzędzia i lista ramek -----
   function wybierzNarzedzie(id) {
     W.narzedzie = id;
-    W.wezly.przyciskiPol.forEach((b) => {
-      const aktywny = b.dataset.pole === id;
+    for (const [pole, b] of Object.entries(W.wezly.przyciskiPol)) {
+      const aktywny = pole === id;
       b.classList.toggle('aktywny', aktywny);
       b.setAttribute('aria-pressed', String(aktywny));
+      b.querySelector('.wer-pole-tekst').textContent = aktywny ? '✓ Zaznaczasz' : 'Zaznacz';
+    }
+  }
+
+  // bez przebudowy listy, żeby nie zgubić fokusu klawiatury
+  function wybierzRamke(i) {
+    W.zaznaczona = i;
+    [...W.wezly.listaRamek.children].forEach((li, n) => {
+      li.classList.toggle('zaznaczona', n === i);
+      li.firstChild.setAttribute('aria-pressed', String(n === i));
     });
+    rysuj();
   }
 
   function odswiezRamki() {
@@ -357,33 +392,40 @@
     }
     W.pola.forEach((r, i) => {
       const def = POLE_PO_ID[r.pole];
-      const wybor = el('select', {
-        className: 'pole-tekstowe wer-ramka-pole',
-        'aria-label': `Pole ramki ${i + 1}`,
-        onChange: (e) => { r.pole = e.target.value; oznaczZmiane(); odswiezRamki(); rysuj(); }
-      }, POLA.map((p) => el('option', { value: p.id, selected: p.id === r.pole }, p.etykieta)));
-      wybor.value = r.pole;
-      w.listaRamek.appendChild(el('li', {
-        className: 'wer-ramka' + (i === W.zaznaczona ? ' zaznaczona' : ''),
-        onClick: () => { W.zaznaczona = i; odswiezRamki(); rysuj(); }
-      },
-        el('span', { className: 'wer-pole-kolor', style: { backgroundColor: def.kolor }, 'aria-hidden': 'true' }),
-        wybor,
+      w.listaRamek.appendChild(el('li', { className: 'wer-ramka' + (i === W.zaznaczona ? ' zaznaczona' : '') },
         el('button', {
-          type: 'button', className: 'btn-tabela koral', 'aria-label': `Usuń ramkę ${i + 1}`,
-          onClick: (e) => { e.stopPropagation(); usunRamke(i); }
+          type: 'button', className: 'wer-ramka-wybor', 'aria-pressed': String(i === W.zaznaczona),
+          onClick: () => wybierzRamke(i)
+        },
+          el('span', { className: 'wer-pole-kolor', style: { backgroundColor: def.kolor }, 'aria-hidden': 'true' }),
+          def.etykieta),
+        el('button', {
+          type: 'button', className: 'btn-tabela koral wer-ramka-usun', 'aria-label': `Usuń ramkę ${i + 1}: ${def.etykieta}`,
+          onClick: () => usunRamke(i)
         }, 'Usuń')));
     });
+    for (const p of POLA) {
+      const ile = W.pola.filter((r) => r.pole === p.id).length;
+      w.licznikiRamek[p.id].textContent = ile ? `×${ile}` : '';
+      w.przyciskiPol[p.id].title = `Ramek na zdjęciu: ${ile}`;
+    }
     odswiezPrzyciski();
   }
 
   function usunRamke(i) {
     if (i < 0 || i >= W.pola.length) return;
-    W.pola.splice(i, 1);
+    const w = W.wezly;
+    const fokusNaLiscie = w.listaRamek.contains(document.activeElement);
+    const [usunieta] = W.pola.splice(i, 1);
     W.zaznaczona = -1;
     oznaczZmiane();
     odswiezRamki();
     rysuj();
+    if (fokusNaLiscie) {
+      // fokus na sąsiednią ramkę, a gdy nie ma żadnej – na przycisk zaznaczania tego pola
+      const li = w.listaRamek.children[Math.min(i, W.pola.length - 1)];
+      (W.pola.length ? li.firstChild : w.przyciskiPol[usunieta.pole]).focus();
+    }
   }
 
   // ----- rozmiar i rysowanie -----
@@ -440,18 +482,9 @@
       ctx.strokeStyle = def.kolor;
       ctx.lineWidth = sel ? 3 : 2;
       ctx.strokeRect(x, y, w, h);
-
-      // etykieta
-      ctx.font = '700 12px system-ui, sans-serif';
-      const tekst = def.etykieta;
-      const tw = ctx.measureText(tekst).width + 10;
-      const ly = y >= 18 ? y - 18 : y;
-      ctx.fillStyle = def.kolor;
-      ctx.fillRect(x, ly, tw, 18);
-      ctx.fillStyle = def.tekstNaKolorze;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tekst, x + 5, ly + 9);
     });
+    // etykiety po wszystkich ramkach, żeby wypełnienia ich nie przykrywały
+    W.pola.forEach(rysujEtykiete);
 
     if (W.zaznaczona >= 0 && W.pola[W.zaznaczona]) {
       const r = W.pola[W.zaznaczona];
@@ -468,6 +501,34 @@
         ctx.stroke();
       });
     }
+  }
+
+  // Nazwa pola w lewym górnym rogu ramki, a gdy się nie mieści – nad nią (lub pod nią).
+  function rysujEtykiete(r) {
+    const def = POLE_PO_ID[r.pole];
+    const ctx = W.wezly.canvas.getContext('2d');
+    const x = r.x * W.cw;
+    const y = r.y * W.ch;
+    const h = r.h * W.ch;
+    const H = 18;
+    const M = 6; // odstęp od krawędzi ramki – uchwyt w rogu nie zasłania tekstu
+    ctx.font = '700 12px system-ui, sans-serif';
+    const tw = ctx.measureText(def.etykieta).width + 10;
+    let lx = x;
+    let ly;
+    if (tw + 2 * M <= r.w * W.cw && H + 2 * M <= h) {
+      lx = x + M;
+      ly = y + M;
+    } else {
+      ly = y >= H ? y - H : y + h;
+    }
+    lx = Math.max(0, Math.min(lx, W.cw - tw));
+    ly = Math.max(0, Math.min(ly, W.ch - H));
+    ctx.fillStyle = def.kolor;
+    ctx.fillRect(lx, ly, tw, H);
+    ctx.fillStyle = def.tekstNaKolorze;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.etykieta, lx + 5, ly + H / 2);
   }
 
   // ----- obsługa myszy / dotyku (Pointer Events) -----
@@ -579,6 +640,8 @@
           W.pola.splice(W.zaznaczona, 1);
           W.zaznaczona = -1;
         } else {
+          // ramka obejmuje zdanie „tylko w tym sklepie”, więc odpowiedź brzmi Tak
+          if (r.pole === 'tylkoPlacowka') W.wezly.tylkoPlacowka.value = 'tak';
           oznaczZmiane();
         }
       } else if (ak.typ === 'ruch') {
@@ -606,7 +669,8 @@
       dane.kwotaGr = Math.round(n * 100);
     }
     if (w.dataWyd.value) dane.dataWydania = w.dataWyd.value;
-    const liczby = [['puszki', w.puszki, 0, 1000, 'Puszki'], ['butelki', w.butelki, 0, 1000, 'Butelki']];
+    const liczby = [['puszki', w.puszki, 0, 1000, 'Puszki'], ['butelki', w.butelki, 0, 1000, 'Butelki'],
+      ['opakowaniaInne', w.opakowaniaInne, 0, 1000, 'Bez podziału']];
     if (w.trybDni.checked) liczby.push(['dniWaznosci', w.dni, 1, 730, 'Liczba dni']);
     else if (w.termin.value) dane.termin = w.termin.value;
     for (const [klucz, pole, min, max, nazwa] of liczby) {
@@ -620,7 +684,7 @@
     }
     const adres = w.adres.value.trim();
     if (adres) dane.adres = adres;
-    if (w.tylkoPlacowka.value) dane.tylkoPlacowka = w.tylkoPlacowka.value === 'tak';
+    dane.tylkoPlacowka = w.tylkoPlacowka.value === 'tak';
     return { dane };
   }
 

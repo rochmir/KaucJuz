@@ -266,6 +266,30 @@ fn dodaj_kolumne(db: &Connection, tabela: &str, kolumna: &str, definicja: &str) 
     Ok(())
 }
 
+/// Poprawki etykiet zdjęć: {"<uuid zdjęcia>": {częściowe dane}}. Stosowane tylko raz, w migracji 8.
+const POPRAWKI_ZDJEC: &str = include_str!("poprawki-zdjec.json");
+
+/// Trzeci licznik opakowań (bez podziału), jedna ramka „opakowania” zamiast „puszki”/„butelki” i poprawki etykiet.
+/// Statusy zdjęć zostają.
+fn migracja_8(db: &Connection, poprawki: &str) -> rusqlite::Result<()> {
+    dodaj_kolumne(db, "bony", "opakowania_inne", "INTEGER")?;
+    // ramki są zapisane jako zwarty JSON; NULL i uszkodzony tekst przechodzą bez zmian
+    db.execute_batch(
+        r#"UPDATE proby_nauki
+           SET pola = replace(replace(pola, '"pole":"puszki"', '"pole":"opakowania"'), '"pole":"butelki"', '"pole":"opakowania"')"#,
+    )?;
+    let poprawki: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(poprawki).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    for (id, latka) in poprawki {
+        // json_patch: null w poprawce usuwa klucz
+        db.execute(
+            "UPDATE proby_nauki SET dane = json_patch(CASE WHEN json_valid(dane) THEN dane ELSE '{}' END, ?) WHERE id = ?",
+            [latka.to_string(), id],
+        )?;
+    }
+    db.execute_batch("PRAGMA user_version = 8")
+}
+
 fn migruj(db: &Connection) -> rusqlite::Result<()> {
     let v: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     if v < 2 {
@@ -325,6 +349,9 @@ fn migruj(db: &Connection) -> rusqlite::Result<()> {
                  PRAGMA user_version = 7",
             )
         })?;
+    }
+    if v < 8 {
+        transakcja::<_, rusqlite::Error>(db, || migracja_8(db, POPRAWKI_ZDJEC))?;
     }
     Ok(())
 }

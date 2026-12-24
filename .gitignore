@@ -71,6 +71,7 @@ KaucJuz_web_server/target/
 
 # --- Nauka sieci (ml/): zdjęcia z opt-inu i środowisko nigdy nie trafiają do repo ---
 zdjecia_oznaczone*.zip
+kaucjuz-proby-*.zip
 ml/.venv/
 ml/dane/
 ml/runs/

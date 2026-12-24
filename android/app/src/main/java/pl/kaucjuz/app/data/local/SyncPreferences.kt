@@ -15,7 +15,8 @@ class SyncPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
     companion object {
-        val KEY_SYNC_CURSOR = longPreferencesKey("sync_cursor")
+        // nowy klucz = po aktualizacji jedno pełne pobranie, by edycja z tego telefonu nie wyczyściła pól ustawionych na innym
+        val KEY_SYNC_CURSOR = longPreferencesKey("sync_cursor_v2")
         val KEY_GROUP_ID = stringPreferencesKey("sync_group_id")
     }
 

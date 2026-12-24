@@ -12,6 +12,7 @@ import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toEntity
 import pl.kaucjuz.app.data.mapper.toSyncDto
 import pl.kaucjuz.app.data.remote.ApiErrorType
+import pl.kaucjuz.app.data.remote.dto.SyncVoucherItemDto
 import pl.kaucjuz.app.data.remote.dto.VoucherDto
 import pl.kaucjuz.app.data.repository.shouldResetForGroupChange
 import pl.kaucjuz.app.data.training.TrainingPhotoQueue
@@ -90,6 +91,36 @@ class VoucherMapperGroupTest {
     @Test
     fun toSyncDto_includesFamily() {
         assertEquals(true, entity(family = true).toSyncDto().rodzinny)
+    }
+
+    @Test
+    fun packagesAndStoreOnly_roundtrip() {
+        val e = entity().copy(cans = 3, bottles = 0, otherPackages = 2, storeOnly = true)
+        assertEquals(e, e.toDomain().toEntity())
+        val dto = VoucherDto(id = "v1", puszki = 3, butelki = 0, opakowaniaInne = 2, tylkoPlacowka = true)
+        val fromServer = dto.toEntity()
+        assertEquals(listOf(3, 0, 2), listOf(fromServer.cans, fromServer.bottles, fromServer.otherPackages))
+        assertEquals(true, fromServer.storeOnly)
+        assertEquals(2, dto.toDomain().otherPackages)
+        assertEquals(true, dto.toDomain().storeOnly)
+    }
+
+    @Test
+    fun toSyncDto_sendsExplicitNullOnlyWhenClearing() {
+        // ta sama konfiguracja co w NetworkModule
+        val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
+        val keys = listOf("puszki", "butelki", "opakowaniaInne", "tylkoPlacowka")
+
+        val cleared = json.encodeToString(SyncVoucherItemDto.serializer(), entity().toSyncDto())
+        keys.forEach { assertTrue(cleared, cleared.contains("\"$it\":null")) }
+        assertFalse(cleared.contains("przywroc"))
+
+        val beforeFirstPull = json.encodeToString(SyncVoucherItemDto.serializer(), entity().toSyncDto(clearMissing = false))
+        keys.forEach { assertFalse(beforeFirstPull, beforeFirstPull.contains(it)) }
+
+        val filled = json.encodeToString(SyncVoucherItemDto.serializer(), entity().copy(cans = 4, storeOnly = false).toSyncDto(false))
+        assertTrue(filled, filled.contains("\"puszki\":4"))
+        assertTrue(filled, filled.contains("\"tylkoPlacowka\":false"))
     }
 
     @Test

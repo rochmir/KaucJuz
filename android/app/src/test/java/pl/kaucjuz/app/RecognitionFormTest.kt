@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.PhotoScan
 import pl.kaucjuz.app.data.recognition.RecognizedVoucher
 import pl.kaucjuz.app.data.recognition.VoucherField
@@ -20,7 +21,7 @@ import pl.kaucjuz.app.util.Money
 class RecognitionFormTest {
 
     private val lidl = Network(id = "lidl", name = "Lidl", letter = "L", color = "#0050AA")
-    private val photo = RecognizedVoucher("lidl", 650, "2026-01-02", "2026-12-31", setOf(VoucherField.AMOUNT, VoucherField.EXPIRY))
+    private val photo = RecognizedVoucher("lidl", 650, "2026-01-02", "2026-12-31", uncertain = setOf(VoucherField.AMOUNT, VoucherField.EXPIRY))
     private val reading = VoucherFormUiState(networks = listOf(lidl), isReadingPhoto = true)
 
     @Test
@@ -45,6 +46,48 @@ class RecognitionFormTest {
         assertEquals(setOf(VoucherField.EXPIRY), s.uncertainFields)
         assertEquals("", reading.copy(isSaving = true).withPhoto(photo).amountText)
         assertEquals(reading.copy(isReadingPhoto = false), reading.withPhoto(null))
+    }
+
+    @Test
+    fun `odczyt wypelnia opakowania, przelacznik i adres`() {
+        val s = reading.withPhoto(
+            photo.copy(
+                packages = PackageCounts(cans = 3, bottles = 2),
+                storeOnly = true,
+                address = "ul. Długa 1",
+                uncertain = setOf(VoucherField.PACKAGES, VoucherField.ADDRESS),
+            ),
+        )
+        assertEquals("3", s.cansText)
+        assertEquals("2", s.bottlesText)
+        assertEquals("", s.otherText)
+        assertEquals(5, s.packagesTotal)
+        assertTrue(s.storeOnly)
+        assertEquals("ul. Długa 1", s.address)
+        assertEquals(setOf(VoucherField.PACKAGES, VoucherField.ADDRESS), s.uncertainFields)
+    }
+
+    @Test
+    fun `odczyt nie rusza opakowan ani wylaczonego przelacznika`() {
+        val s = reading.copy(
+            cansText = "7",
+            storeOnlyChoice = false,
+            touchedFields = setOf(VoucherField.PACKAGES, VoucherField.STORE_ONLY),
+        ).withPhoto(photo.copy(packages = PackageCounts(bottles = 2), storeOnly = true, address = "ul. Długa 1"))
+        assertEquals("7", s.cansText)
+        assertEquals("", s.bottlesText)
+        assertFalse(s.storeOnly)
+        assertEquals("", s.address)
+    }
+
+    @Test
+    fun `przelacznik domyslnie idzie za siecia`() {
+        val onlyHere = lidl.copy(id = "inna", onlyIssuingStore = true)
+        assertFalse(VoucherFormUiState(selectedNetwork = lidl).storeOnly)
+        assertTrue(VoucherFormUiState(selectedNetwork = onlyHere).storeOnly)
+        assertFalse(VoucherFormUiState(selectedNetwork = onlyHere, storeOnlyChoice = false).storeOnly)
+        // zdjęcie bez takiej informacji nie wyłącza domyślnego „tak”
+        assertTrue(reading.copy(networks = listOf(onlyHere)).withPhoto(photo.copy(networkId = "inna")).storeOnly)
     }
 
     @Test

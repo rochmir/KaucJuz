@@ -1,5 +1,6 @@
 package pl.kaucjuz.app.ui.screens.voucherform
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -508,23 +512,88 @@ fun VoucherFormScreen(
                 }
             }
 
-            // 6. Pole: Adres placówki (tylko gdy sieć jest wybrana i ma onlyIssuingStore == true)
-            if (state.selectedNetwork?.onlyIssuingStore == true) {
-                val isAddressEmpty = state.address.isBlank()
+            // 6. Opakowania (opcjonalnie)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.packages_title),
+                    color = c.pom,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PackageField(R.string.packages_cans, state.cansText, viewModel::updateCans, Modifier.weight(1f))
+                    PackageField(R.string.packages_bottles, state.bottlesText, viewModel::updateBottles, Modifier.weight(1f))
+                }
+                PackageField(R.string.packages_other, state.otherText, viewModel::updateOtherPackages)
+                Text(
+                    text = stringResource(R.string.voucher_form_packages_other_hint),
+                    color = c.pom,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                state.packagesTotal?.let { total ->
+                    Text(
+                        text = stringResource(R.string.voucher_form_packages_total, total),
+                        color = c.tusz,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+                if (VoucherField.PACKAGES in state.uncertainFields) {
+                    UncertainHint()
+                }
+            }
+
+            // 7. Ważność tylko w placówce wydania i jej adres
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .kaucShadow(KaucShapes.Field)
+                        .clip(KaucShapes.Field)
+                        .background(c.pow)
+                        .toggleable(value = state.storeOnly, role = Role.Switch, onValueChange = viewModel::setStoreOnly)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.voucher_form_store_only),
+                        color = c.tusz,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = state.storeOnly,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(checkedTrackColor = c.zielen),
+                    )
+                }
+                if (VoucherField.STORE_ONLY in state.uncertainFields) {
+                    UncertainHint()
+                }
+            }
+
+            if (state.storeOnly || state.address.isNotBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     KaucTextField(
                         label = stringResource(R.string.voucher_form_field_address),
                         value = state.address,
                         onValueChange = viewModel::updateAddress,
-                        warning = isAddressEmpty,
+                        warning = state.storeOnly && state.address.isBlank(),
                         placeholder = stringResource(R.string.voucher_form_field_address_placeholder),
                     )
-                    Text(
-                        text = stringResource(R.string.voucher_form_address_desc),
-                        color = c.pom,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+                    if (state.storeOnly && state.selectedNetwork?.onlyIssuingStore == true) {
+                        Text(
+                            text = stringResource(R.string.voucher_form_address_desc),
+                            color = c.pom,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                    if (VoucherField.ADDRESS in state.uncertainFields) {
+                        UncertainHint()
+                    }
                 }
             }
 
@@ -672,6 +741,25 @@ fun VoucherFormScreen(
             onDismiss = { showIssueDatePicker = false },
         )
     }
+}
+
+/** Jeden licznik opakowań (0–1000, pusty = nie podano). */
+@Composable
+private fun PackageField(
+    @StringRes label: Int,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    KaucTextField(
+        label = stringResource(label),
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        error = if ((value.toIntOrNull() ?: 0) > MAX_PACKAGES) stringResource(R.string.voucher_form_packages_error) else null,
+        placeholder = "–",
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
 }
 
 /** Podpowiedź przy polu, którego odczyt ze zdjęcia jest niepewny. */

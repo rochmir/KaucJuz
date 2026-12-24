@@ -168,7 +168,7 @@ async function testMigracjiV4DoV5() {
 
     await migrujSerwerem(tmpDir);
     const zmigrowana = new DatabaseSync(dbFile);
-    assert.equal(zmigrowana.prepare('PRAGMA user_version').get().user_version, 7);
+    assert.equal(zmigrowana.prepare('PRAGMA user_version').get().user_version, 8);
     assert.equal(zmigrowana.prepare('SELECT wygasa FROM zaproszenia_znajomych WHERE uzytkownik_id = ?').get('u1').wygasa, STALE_WYGASA);
     const tabela = zmigrowana.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='zaproszenia_bezposrednie'").get();
     const tabelaZal = zmigrowana.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='zgloszenia_zalaczniki'").get();
@@ -183,8 +183,8 @@ async function testMigracjiV4DoV5() {
 async function testy() {
   await testMigracjiV4DoV5();
   const db = new DatabaseSync(path.join(DATA_DIR, 'kaucjuz.db'));
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 7);
-  krok('migracja v5–v7: user_version=7, zaproszenia_bezposrednie i zgloszenia_zalaczniki');
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 8);
+  krok('migracja v5–v8: user_version=8, zaproszenia_bezposrednie i zgloszenia_zalaczniki');
 
   const ania = await zarejestruj('ania05@example.com', 'Ania', 'Kowalska');
   const bartek = await zarejestruj('bartek05@example.com', 'Bartek', 'Nowak');

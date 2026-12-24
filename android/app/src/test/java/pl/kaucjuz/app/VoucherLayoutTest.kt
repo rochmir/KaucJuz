@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pl.kaucjuz.app.data.recognition.Box
 import pl.kaucjuz.app.data.recognition.OcrLine
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.VoucherFeatures
 import pl.kaucjuz.app.data.recognition.VoucherLayout
 import pl.kaucjuz.app.data.training.TrainingMetadata
@@ -27,7 +28,7 @@ class VoucherLayoutTest {
 
     /** Numer linii, w której leży ramka. */
     private fun VoucherLayout.lineOf(network: String, amount: Int, issue: String?, expiry: String) =
-        boxes(network, amount, issue, expiry).filter { it.field != "kod" }.associate { it.field to ((it.y * 1000 - 90) / 100).toInt() }
+        boxes(TrainingMetadata(network, amount, expiry, issue)).filter { it.field != "kod" }.associate { it.field to ((it.y * 1000 - 90) / 100).toInt() }
 
     @Test
     fun confirmedValuesGetTheirLines() = assertEquals(
@@ -51,11 +52,23 @@ class VoucherLayoutTest {
     }
 
     @Test
+    fun packagesAddressAndStoreOnly() {
+        val texts = listOf("ul. Zebrzydowicka 67, 44-210 Rybnik", "8x Puszka 4.00", "2x But. plastikowa 1.00", "wyłącznie w sklepie", "Biedronka")
+        val l = lines.mapIndexed { i, line -> line.copy(text = texts[i]) }
+        val empty = TrainingMetadata("", 0, "")
+        assertEquals(listOf("kod"), layout(l).boxes(empty).map { it.field })
+        val boxes = layout(l).boxes(empty.copy(packages = PackageCounts(8, 2), address = "ul. Zebrzydowicka 67", storeOnly = true)).associateBy { it.field }
+        assertEquals(setOf("kod", "opakowania", "adres", "tylkoPlacowka"), boxes.keys)
+        val p = boxes.getValue("opakowania") // obejmuje obie linie: 200..340
+        assertTrue(p.y in .18..0.2 && p.y + p.h in .34..0.36)
+    }
+
+    @Test
     fun boxesStayInsidePhotoAndHeaderHasNoCode() {
-        val boxes = layout().boxes("biedronka", 600, "2026-11-01", "2026-12-31")
+        val boxes = layout().boxes(TrainingMetadata("biedronka", 600, "2026-12-31", "2026-11-01"))
         assertEquals(5, boxes.size)
         assertTrue(boxes.all { it.x >= 0 && it.y >= 0 && it.w > 0 && it.h > 0 && it.x + it.w <= 1 + 1e-9 && it.y + it.h <= 1 + 1e-9 })
-        val json = TrainingMetadata("biedronka", 600, "2026-12-31", "2026-11-01", boxes).toJson()
+        val json = TrainingMetadata("biedronka", 600, "2026-12-31", "2026-11-01", boxes = boxes).toJson()
         assertFalse(json.contains("5901234123457"))
         assertNotNull(TrainingMetadata.encodeHeader(json))
     }

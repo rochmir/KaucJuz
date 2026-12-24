@@ -77,6 +77,43 @@ object VoucherText {
     fun days(text: String): Int? =
         DAYS.find(fold(text))?.let { digits(it.groupValues[1]).toInt() }?.takeIf { it in 7..730 }
 
+    private val PACKAGES = Regex("^[^0-9A-Z]*([0-9OQILZSB]{1,3})[X*%]?([0-9]{8}|[0-9][.,][0-9]{2})?(PU+[SZ]|BU[TI]|PET|OPAK)")
+    private val STORE_ONLY = Regex("WYL[A-Z]{3,6}EWSKLEPIE|ZREALI[A-Z]{3,6}WKASIESKL")
+    private val POSTCODE = Regex("(?<![0-9-])[0-9]{2}-[0-9]{3} ?[A-Z]")
+    private val STREET = Regex("(?<![A-Z])[UA]L[. ]+[A-Z]{3}.*[0-9]")
+
+    /** Siedziby Biedronki, Lidla, Aldi i Kauflandu: to nie adres sklepu. */
+    private val HEAD_OFFICE = Regex("62-025|62-080|41-506|50-541|ZNIWNA|POZNANSKA 48")
+
+    /** Linia opakowań „8x Puszka 4,00”; [valueGr]: kaucja 0,50 zł, bez kaucji 0,10 zł. */
+    data class PackageLine(val kind: Kind, val count: Int, val corrected: Boolean, val valueGr: Int) {
+        enum class Kind { CANS, BOTTLES, OTHER }
+    }
+
+    fun packages(text: String): PackageLine? {
+        val u = fold(text).replace(SPACES, "")
+        val match = PACKAGES.find(u) ?: return null
+        val raw = match.groupValues[1]
+        val count = digits(raw).toInt()
+        val kind = when (match.groupValues[3].take(2)) {
+            "PU" -> PackageLine.Kind.CANS
+            "OP" -> PackageLine.Kind.OTHER
+            else -> PackageLine.Kind.BOTTLES
+        }
+        return PackageLine(kind, count, digits(raw) != raw, count * if ("BEZ" in u) 10 else 50)
+    }
+
+    /** „wyłącznie w sklepie, w którym był wydany”, „zrealizować w kasie sklepu”; nie „wyłącznie raz” ani „wymienić w kasie sklepu”. */
+    fun isStoreOnly(text: String): Boolean = STORE_ONLY.containsMatchIn(fold(text).filter { it in 'A'..'Z' })
+
+    /** Indeks linii z adresem sklepu: kod pocztowy, a gdy go brak, ulica. */
+    fun addressLine(texts: List<String>): Int? {
+        val folded = texts.map(::fold)
+        return listOf(POSTCODE, STREET).firstNotNullOfOrNull { r ->
+            folded.indexOfFirst { r.containsMatchIn(it) && !HEAD_OFFICE.containsMatchIn(it) }.takeIf { it >= 0 }
+        }
+    }
+
     /** Sieć po nazwie w tekście (1 błąd na 6 liter). [networks]: id -> nazwa. */
     fun network(texts: List<String>, networks: Map<String, String>): String? {
         val patterns = networks.filterKeys { it != "inna" }.map { (id, name) -> fold(name) to id }.toMutableList()

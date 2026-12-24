@@ -1,6 +1,7 @@
 package pl.kaucjuz.app.data.remote.dto
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class OwnerDto(
@@ -26,7 +27,11 @@ data class VoucherDto(
     val wersja: Long? = null,
     val rodzinny: Boolean = false,
     val wlasciciel: OwnerDto? = null,
-    val zrodloId: String? = null
+    val zrodloId: String? = null,
+    val puszki: Int? = null,
+    val butelki: Int? = null,
+    val opakowaniaInne: Int? = null,
+    val tylkoPlacowka: Boolean? = null
 )
 
 @Serializable
@@ -44,7 +49,12 @@ data class SyncVoucherItemDto(
     val usuniety: Boolean = false,
     val zmieniono: Long,
     val rodzinny: Boolean = false,
-    val przywroc: Boolean? = null
+    val przywroc: Boolean? = null,
+    // JsonPrimitive zamiast Int?/Boolean?: przy explicitNulls = false tylko tak da się wysłać jawny null (JsonNull)
+    val puszki: JsonPrimitive? = null,
+    val butelki: JsonPrimitive? = null,
+    val opakowaniaInne: JsonPrimitive? = null,
+    val tylkoPlacowka: JsonPrimitive? = null
 )
 
 @Serializable

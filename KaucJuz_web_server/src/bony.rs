@@ -46,6 +46,7 @@ struct BonWejscie {
     // None = brak klucza (bez zmiany), Some(None) = jawny null (wyczyść)
     puszki: Option<Option<i64>>,
     butelki: Option<Option<i64>>,
+    opakowania_inne: Option<Option<i64>>,
     tylko_placowka: Option<Option<bool>>,
 }
 
@@ -67,6 +68,7 @@ struct BonWiersz {
     rodzinny: i64,
     puszki: Option<i64>,
     butelki: Option<i64>,
+    opakowania_inne: Option<i64>,
     tylko_placowka: Option<bool>,
 }
 
@@ -90,6 +92,7 @@ impl BonWiersz {
             rodzinny: w.get("rodzinny")?,
             puszki: w.get("puszki")?,
             butelki: w.get("butelki")?,
+            opakowania_inne: w.get("opakowania_inne")?,
             tylko_placowka: w.get("tylko_placowka")?,
         })
     }
@@ -238,6 +241,9 @@ fn waliduj_bon_wew(v: &Value, db: &Connection) -> Result<Result<BonWejscie, &'st
     let Ok(butelki) = liczba_opakowan("butelki") else {
         return Ok(Err("pole \"butelki\" musi być liczbą całkowitą z zakresu 0–1000 lub null"));
     };
+    let Ok(opakowania_inne) = liczba_opakowan("opakowaniaInne") else {
+        return Ok(Err("pole \"opakowaniaInne\" musi być liczbą całkowitą z zakresu 0–1000 lub null"));
+    };
 
     let tylko_placowka = match b.get("tylkoPlacowka") {
         None => None,
@@ -263,6 +269,7 @@ fn waliduj_bon_wew(v: &Value, db: &Connection) -> Result<Result<BonWejscie, &'st
         przywroc,
         puszki,
         butelki,
+        opakowania_inne,
         tylko_placowka,
     }))
 }
@@ -505,8 +512,8 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                 db.execute(
                     "INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
                                        uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny,
-                                       puszki, butelki, tylko_placowka, zrodlo_id)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+                                       puszki, butelki, opakowania_inne, tylko_placowka, zrodlo_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
                     params![
                         b.id,
                         u.id,
@@ -527,6 +534,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                         i64::from(b.rodzinny == Some(true)),
                         b.puszki.flatten(),
                         b.butelki.flatten(),
+                        b.opakowania_inne.flatten(),
                         b.tylko_placowka.flatten(),
                     ],
                 )?;
@@ -574,6 +582,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
             let mut nowy_rodzinny = istn.rodzinny;
             let mut nowe_puszki = istn.puszki;
             let mut nowe_butelki = istn.butelki;
+            let mut nowe_opakowania_inne = istn.opakowania_inne;
             let mut nowa_tylko_placowka = istn.tylko_placowka;
 
             if b.zmieniono > istn.zmieniono {
@@ -591,6 +600,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                 // stara aplikacja nie wysyła tych kluczy, więc brak = bez zmiany
                 nowe_puszki = b.puszki.unwrap_or(istn.puszki);
                 nowe_butelki = b.butelki.unwrap_or(istn.butelki);
+                nowe_opakowania_inne = b.opakowania_inne.unwrap_or(istn.opakowania_inne);
                 nowa_tylko_placowka = b.tylko_placowka.unwrap_or(istn.tylko_placowka);
             }
 
@@ -616,6 +626,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                 || nowy_rodzinny != istn.rodzinny
                 || nowe_puszki != istn.puszki
                 || nowe_butelki != istn.butelki
+                || nowe_opakowania_inne != istn.opakowania_inne
                 || nowa_tylko_placowka != istn.tylko_placowka;
 
             if zmienil_sie {
@@ -649,7 +660,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                          kod_szyfr = ?, typ_kodu_szyfr = ?, adres_szyfr = ?,
                          uzyty = ?, uzyty_kiedy = ?, uzyty_przez_link = ?,
                          usuniety = ?, zmieniono = ?, wersja = ?, rodzinny = ?,
-                         puszki = ?, butelki = ?, tylko_placowka = ?
+                         puszki = ?, butelki = ?, opakowania_inne = ?, tylko_placowka = ?
                      WHERE id = ?",
                     params![
                         nowa_siec,
@@ -668,6 +679,7 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                         nowy_rodzinny,
                         nowe_puszki,
                         nowe_butelki,
+                        nowe_opakowania_inne,
                         nowa_tylko_placowka,
                         b.id,
                     ],

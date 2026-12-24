@@ -17,6 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import pl.kaucjuz.app.data.recognition.FieldBox
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.VoucherLayout
 import java.io.File
 import java.util.UUID
@@ -26,15 +27,18 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Metadane zatwierdzone przez użytkownika w formularzu bonu (nigdy kod bonu, adres ani id konta)
+ * Metadane zatwierdzone przez użytkownika w formularzu bonu (nigdy kod bonu ani id konta)
  * i ramki tych pól na zdjęciu; admin już tylko je poprawia.
- * Wysyłane razem ze zdjęciem w nagłówku X-Dane (base64url JSON, do 1 kB).
+ * Wysyłane razem ze zdjęciem w nagłówku X-Dane (base64url JSON, do 4 kB).
  */
 data class TrainingMetadata(
     val network: String,
     val amountGr: Int,
     val expiry: String,
     val issueDate: String? = null,
+    val packages: PackageCounts = PackageCounts(),
+    val address: String? = null,
+    val storeOnly: Boolean = false,
     val boxes: List<FieldBox> = emptyList(),
 ) {
     fun toJson(): String = buildJsonObject {
@@ -42,6 +46,11 @@ data class TrainingMetadata(
         put("kwotaGr", amountGr)
         put("termin", expiry)
         if (!issueDate.isNullOrBlank()) put("dataWydania", issueDate)
+        packages.cans?.let { put("puszki", it) }
+        packages.bottles?.let { put("butelki", it) }
+        packages.other?.let { put("opakowaniaInne", it) }
+        if (!address.isNullOrBlank()) put("adres", address)
+        put("tylkoPlacowka", storeOnly)
         if (boxes.isNotEmpty()) {
             putJsonArray("pola") {
                 boxes.forEach {
@@ -58,7 +67,7 @@ data class TrainingMetadata(
     }.toString()
 
     companion object {
-        const val MAX_HEADER_BYTES = 1000
+        const val MAX_HEADER_BYTES = 4000
 
         /** JSON -> base64url bez dopełnienia; null, gdy wynik przekracza limit nagłówka. */
         fun encodeHeader(json: String): String? {
@@ -135,7 +144,7 @@ class TrainingPhotoQueue @Inject constructor(
             return@withContext
         }
         try {
-            val boxes = photo.layout?.boxes(metadata.network, metadata.amountGr, metadata.issueDate, metadata.expiry)
+            val boxes = photo.layout?.boxes(metadata)
             val tmp = File(dir, "$name.tmp")
             tmp.writeText(metadata.copy(boxes = boxes.orEmpty()).toJson(), Charsets.UTF_8)
             if (!tmp.renameTo(File(dir, "$name.json"))) tmp.delete()

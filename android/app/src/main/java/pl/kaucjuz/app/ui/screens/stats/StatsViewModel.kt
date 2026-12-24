@@ -40,6 +40,11 @@ data class TimeBucket(
     val count: Int,
 )
 
+/** Liczby opakowań z bonów wybranego okresu; [vouchers] = ile bonów ma podane liczniki. */
+data class PackageStats(val cans: Int = 0, val bottles: Int = 0, val other: Int = 0, val vouchers: Int = 0) {
+    val total: Int get() = cans + bottles + other
+}
+
 data class StatsUiState(
     val period: StatsPeriod = StatsPeriod.MONTH,
     val periodLabel: String = "",
@@ -55,6 +60,7 @@ data class StatsUiState(
     val selectedShop: String? = null,
     /** Podsumowanie zaznaczenia (czas, status i/lub sklep); bez zaznaczenia – całość okresu. */
     val detail: StatBarUi = StatBarUi("", "", 0, 0),
+    val packages: PackageStats = PackageStats(),
 )
 
 private const val MAX_YEAR_BUCKETS = 30
@@ -78,6 +84,38 @@ internal fun statDate(v: Voucher, zone: ZoneId = ZoneId.systemDefault()): LocalD
     if (v.used && v.usedAt != null) return Instant.ofEpochMilli(v.usedAt).atZone(zone).toLocalDate()
     v.expiry?.let { e -> runCatching { LocalDate.parse(e) }.getOrNull()?.let { return it } }
     return Instant.ofEpochMilli(v.createdAt).atZone(zone).toLocalDate()
+}
+
+internal fun shopOf(v: Voucher): String = v.networkId ?: "brak"
+
+/**
+ * Opakowania z własnych oryginalnych bonów (bez kopii z linków), także tych bez kwoty.
+ * Inaczej niż w [statDate] liczy się data wydania, a bez niej dzień dodania.
+ */
+internal fun packageStats(
+    vouchers: List<Voucher>,
+    from: LocalDate? = null,
+    to: LocalDate? = null,
+    status: StatGroup? = null,
+    shop: String? = null,
+    zone: ZoneId = ZoneId.systemDefault(),
+): PackageStats {
+    val counted = vouchers.filter { v ->
+        if (!v.isOwn || v.sourceId != null || v.deleted) return@filter false
+        if (v.cans == null && v.bottles == null && v.otherPackages == null) return@filter false
+        val date = v.issueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: Instant.ofEpochMilli(v.createdAt).atZone(zone).toLocalDate()
+        (from == null || !date.isBefore(from)) &&
+            (to == null || !date.isAfter(to)) &&
+            (status == null || statGroup(v) == status) &&
+            (shop == null || shopOf(v) == shop)
+    }
+    return PackageStats(
+        cans = counted.sumOf { it.cans ?: 0 },
+        bottles = counted.sumOf { it.bottles ?: 0 },
+        other = counted.sumOf { it.otherPackages ?: 0 },
+        vouchers = counted.size,
+    )
 }
 
 /** Dobiera podział czasu dla własnego zakresu dat. */
@@ -313,7 +351,6 @@ class StatsViewModel @Inject constructor(
             }
         }
 
-        fun shopOf(v: Voucher) = v.networkId ?: "brak"
         fun bar(key: String, label: String, list: List<Voucher>) =
             StatBarUi(key, label, list.sumOf { it.amountGr ?: 0 }, list.size)
 
@@ -343,6 +380,13 @@ class StatsViewModel @Inject constructor(
             selectedStatus = f.status,
             selectedShop = f.shop,
             detail = bar("", "", selected),
+            packages = packageStats(
+                vouchers = vouchers,
+                from = selectedBucket?.start ?: from,
+                to = selectedBucket?.end ?: to,
+                status = f.status,
+                shop = f.shop,
+            ),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatsUiState())
 
