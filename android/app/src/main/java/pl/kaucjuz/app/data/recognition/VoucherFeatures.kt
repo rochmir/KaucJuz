@@ -188,6 +188,7 @@ object VoucherFeatures {
         if (issue != null && (issue.first < SURE || issue.second.corrected)) uncertain += VoucherField.ISSUE_DATE
 
         var expiry: LocalDate? = null
+        var expiryDays: Int? = null
         val printed = best(EXPIRY) { t -> VoucherText.date(t)?.takeIf { issued == null || it.value > issued } }
         if (printed != null) {
             expiry = printed.second.value
@@ -197,6 +198,7 @@ object VoucherFeatures {
         } else if (issued != null) {
             val days = best(EXPIRY, VoucherText::days)
             if (days != null) {
+                expiryDays = days.second
                 expiry = issued.plusDays(days.second.toLong())
                 if (days.first < SURE || VoucherField.ISSUE_DATE in uncertain) uncertain += VoucherField.EXPIRY
             }
@@ -227,6 +229,7 @@ object VoucherFeatures {
         }
         if (expiry == null && rules.expiry != null && (issueDate == null || rules.expiry > issueDate)) {
             expiry = rules.expiry
+            expiryDays = rules.expiryDays
             uncertain += VoucherField.EXPIRY
         }
         val packageLines = all.mapNotNull { VoucherText.packages(it.text) }.filter { it.count > 0 }
@@ -243,6 +246,7 @@ object VoucherFeatures {
             amountGr = amountGr,
             issueDate = issueDate?.toString(),
             expiry = expiry?.toString(),
+            expiryDays = expiryDays,
             packages = if (packageLines.isEmpty()) null else PackageCounts(
                 cans = count(VoucherText.PackageLine.Kind.CANS),
                 bottles = count(VoucherText.PackageLine.Kind.BOTTLES),
@@ -258,7 +262,7 @@ object VoucherFeatures {
     private fun isUnderValidUntil(lines: List<OcrLine>, i: Int) =
         i > 0 && "DODNIA" in VoucherText.fold(lines[i - 1].text).filterNot { it.isWhitespace() }
 
-    private class Rules(val amount: Int?, val issue: LocalDate?, val expiry: LocalDate?)
+    private class Rules(val amount: Int?, val issue: LocalDate?, val expiry: LocalDate?, val expiryDays: Int? = null)
 
     private fun rules(lines: List<OcrLine>, today: LocalDate): Rules {
         val amount = lines.mapNotNull { l ->
@@ -272,7 +276,7 @@ object VoucherFeatures {
             dates.isEmpty() -> Rules(amount, null, null)
             dates[0] > today || lines.indices.any { VoucherText.date(lines[it].text) != null && isUnderValidUntil(lines, it) } ->
                 Rules(amount, null, dates[0])
-            else -> Rules(amount, dates[0], days?.let { dates[0].plusDays(it.toLong()) })
+            else -> Rules(amount, dates[0], days?.let { dates[0].plusDays(it.toLong()) }, days)
         }
     }
 }

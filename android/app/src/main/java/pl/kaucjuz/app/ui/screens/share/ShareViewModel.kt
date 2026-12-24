@@ -111,6 +111,11 @@ class ShareViewModel @Inject constructor(
     /** Imię znajomego, do którego właśnie wysłano bon. */
     val sent = sentChannel.receiveAsFlow()
 
+    private val linkChannel = Channel<String>(Channel.BUFFERED)
+
+    /** Świeżo utworzony link; ekran od razu otwiera okno udostępniania. */
+    val linkCreated = linkChannel.receiveAsFlow()
+
     init {
         viewModelScope.launch { friendRepository.refresh() }
     }
@@ -143,6 +148,7 @@ class ShareViewModel @Inject constructor(
                 friendRepository.markSent(friend.id)
                 sentChannel.trySend(friend.name)
             }
+            if (r is ApiResult.Success && action == ShareAction.LINK) linkChannel.trySend(r.data.url)
             local.update {
                 when (r) {
                     // Wysyłka znajomemu nie pokazuje linku do udostępnienia systemowego.

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.PhotoScans
 import pl.kaucjuz.app.data.recognition.RecognizedVoucher
@@ -69,8 +70,14 @@ fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState 
     val storeSwitchOn = onlyHere || (storeOnlyChoice ?: ((network ?: selectedNetwork)?.onlyIssuingStore == true))
     val photoAddress = photo.address?.take(MAX_ADDRESS)
         ?.takeIf { it.isNotBlank() && storeSwitchOn && VoucherField.ADDRESS !in touchedFields }
-    val days = daysText.toIntOrNull()?.takeIf { isDaysMode && it in 1..3650 }
-    val newExpiry = expiry ?: if (days != null && issueDate != null) calculateExpiryFromDays(days, issueDate) else expiryIso
+    val photoDays = photo.expiryDays.takeIf { expiry != null }
+    val days = photoDays ?: daysText.toIntOrNull()?.takeIf { isDaysMode && it in 1..3650 }
+    val newExpiry = when {
+        photoDays != null -> calculateExpiryFromDays(photoDays, issueDate ?: issueDateIso)
+        expiry != null -> expiry
+        days != null && issueDate != null -> calculateExpiryFromDays(days, issueDate)
+        else -> expiryIso
+    }
     val filled = buildSet {
         if (network != null) add(VoucherField.NETWORK)
         if (amount != null) add(VoucherField.AMOUNT)
@@ -86,12 +93,13 @@ fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState 
         amountGr = amount ?: amountGr,
         issueDateIso = issueDate ?: issueDateIso,
         expiryIso = newExpiry,
+        isDaysMode = photoDays != null || isDaysMode,
+        daysText = photoDays?.toString() ?: daysText,
         cansText = if (packages != null) packages.cans?.toString().orEmpty() else cansText,
         bottlesText = if (packages != null) packages.bottles?.toString().orEmpty() else bottlesText,
         otherText = if (packages != null) packages.other?.toString().orEmpty() else otherText,
         storeOnlyChoice = if (onlyHere) true else storeOnlyChoice,
         address = photoAddress ?: address,
-        isExpiryPast = if (newExpiry != expiryIso) (Dates.daysUntil(newExpiry) ?: 0) < 0 else isExpiryPast,
         isFilledFromPhoto = filled.isNotEmpty(),
         uncertainFields = photo.uncertain intersect filled,
     )
@@ -109,7 +117,6 @@ data class VoucherFormUiState(
     val daysText: String = "",
     val daysError: String? = null,
     val expiryIso: String = "",
-    val isExpiryPast: Boolean = false,
     val issueDateIso: String = "",
     val code: String = "",
     val codeError: String? = null,
@@ -117,7 +124,7 @@ data class VoucherFormUiState(
     // true, gdy kod pochodzi ze skanera (rodzaj ustalony automatycznie, bez przełącznika)
     val isCodeFromScan: Boolean = false,
     val inGroup: Boolean = false,
-    val family: Boolean = true,
+    val family: Boolean = false,
     val address: String = "",
     val cansText: String = "",
     val bottlesText: String = "",
@@ -127,6 +134,8 @@ data class VoucherFormUiState(
     val isScanAttempted: Boolean = false,
     val isScanSuccess: Boolean = false,
     val isSaving: Boolean = false,
+    // „Zapisz” naciśnięte przed końcem odczytu zdjęcia; zapis ruszy sam po odczycie
+    val isSavePending: Boolean = false,
     val generalError: String? = null,
     // true, gdy choć jedno pole wypełniono ze zdjęcia
     val isFilledFromPhoto: Boolean = false,
@@ -135,6 +144,7 @@ data class VoucherFormUiState(
     val touchedFields: Set<VoucherField> = emptySet(),
     val isReadingPhoto: Boolean = false,
 ) {
+    val isExpiryPast: Boolean get() = (Dates.daysUntil(expiryIso) ?: 0) < 0
     val storeOnly: Boolean get() = storeOnlyChoice ?: (selectedNetwork?.onlyIssuingStore == true)
     val packages: PackageCounts
         get() = PackageCounts(cansText.toIntOrNull(), bottlesText.toIntOrNull(), otherText.toIntOrNull())
@@ -193,7 +203,8 @@ class VoucherFormViewModel @Inject constructor(
         if (scanId != null) {
             viewModelScope.launch {
                 val photo = photoScans.result(scanId)
-                uiState.first { it.networks.isNotEmpty() }
+                // bez listy sieci (pierwsze uruchomienie offline) reszta pól i zapis nie mogą czekać w nieskończoność
+                withTimeoutOrNull(3_000) { uiState.first { it.networks.isNotEmpty() } }
                 _uiState.update { it.withPhoto(photo) }
             }
         }
@@ -208,7 +219,6 @@ class VoucherFormViewModel @Inject constructor(
                             val net = current.networks.find { it.id == voucher.networkId }
                             val amountStr = Money.formatInput(voucher.amountGr)
                             val exp = voucher.expiry.orEmpty()
-                            val past = if (exp.isNotBlank()) (Dates.daysUntil(exp) ?: 0) < 0 else false
                             current.copy(
                                 isEditMode = true,
                                 editVoucherId = editVoucherId,
@@ -216,7 +226,6 @@ class VoucherFormViewModel @Inject constructor(
                                 amountText = amountStr,
                                 amountGr = voucher.amountGr,
                                 expiryIso = exp,
-                                isExpiryPast = past,
                                 issueDateIso = voucher.issueDate.orEmpty(),
                                 code = voucher.code?.let { stripSymbologyPrefix(it) }.orEmpty(),
                                 codeKind = voucher.codeKind,
@@ -325,7 +334,6 @@ class VoucherFormViewModel @Inject constructor(
                 daysText = digits,
                 daysError = error,
                 expiryIso = newExpiry,
-                isExpiryPast = false,
                 generalError = null,
             )
         }
@@ -333,14 +341,14 @@ class VoucherFormViewModel @Inject constructor(
 
     fun updateExpiry(isoDate: String) {
         val trimmed = isoDate.trim()
-        val days = Dates.daysUntil(trimmed)
-        val past = days != null && days < 0
         _uiState.update {
             it.copy(
                 uncertainFields = it.uncertainFields - VoucherField.EXPIRY,
                 touchedFields = it.touchedFields + VoucherField.EXPIRY,
                 expiryIso = trimmed,
-                isExpiryPast = past,
+                // wybrana data unieważnia wpisaną wcześniej liczbę dni
+                daysText = "",
+                daysError = null,
                 generalError = null,
             )
         }
@@ -430,7 +438,14 @@ class VoucherFormViewModel @Inject constructor(
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
     ) {
+        if (_uiState.value.isSaving || _uiState.value.isSavePending) return
         viewModelScope.launch {
+            // Brak kodu zgłaszamy od razu; na resztę danych ze zdjęcia czekamy.
+            if (_uiState.value.isReadingPhoto && stripSymbologyPrefix(_uiState.value.code).isNotBlank()) {
+                _uiState.update { it.copy(isSavePending = true, generalError = null) }
+                uiState.first { !it.isReadingPhoto }
+                _uiState.update { it.copy(isSavePending = false) }
+            }
             val state = _uiState.value
 
             val cleanCode = stripSymbologyPrefix(state.code)
@@ -459,13 +474,6 @@ class VoucherFormViewModel @Inject constructor(
             }
 
             val storeOnly = state.storeOnly
-            if (storeOnly && state.address.isBlank()) {
-                val err = "Podaj adres placówki"
-                _uiState.update { it.copy(generalError = err) }
-                onError(err)
-                return@launch
-            }
-
             _uiState.update { it.copy(isSaving = true, generalError = null) }
 
             val expiry = state.expiryIso.ifBlank { null }

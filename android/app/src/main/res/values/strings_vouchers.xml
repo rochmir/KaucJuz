@@ -20,6 +20,13 @@
     <string name="voucher_form_packages_total">Razem: %1$d</string>
     <string name="voucher_form_packages_error">Od 0 do 1000</string>
     <string name="voucher_form_store_only">Ważny tylko w tej placówce</string>
+    <string name="voucher_form_details">Więcej szczegółów</string>
+    <string name="voucher_form_details_hint">Data wydania, opakowania, placówka</string>
+    <string name="voucher_form_details_expanded">Rozwinięte</string>
+    <string name="voucher_form_details_collapsed">Zwinięte</string>
+    <string name="voucher_form_summary_issued">wydany %1$s</string>
+    <string name="voucher_form_summary_packages">opakowania: %1$d</string>
+    <string name="voucher_form_summary_store_only">tylko w tej placówce</string>
     <string name="voucher_store_only_no_address">Ważny tylko w placówce, w której go wydano</string>
     <string name="voucher_store_address">Placówka: %1$s</string>
 </resources>

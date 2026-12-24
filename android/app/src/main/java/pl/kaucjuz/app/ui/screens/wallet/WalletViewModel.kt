@@ -109,10 +109,12 @@ class WalletViewModel @Inject constructor(
 
         val allSorted = activeAndExpiring + rest
 
-        val filtered = if (filter == "wszystkie") {
+        // po zniknięciu ostatniego bonu sieci jej filtr nie może ukrywać reszty portfela
+        val activeFilter = filter.takeIf { it in presentNetworkIds } ?: "wszystkie"
+        val filtered = if (activeFilter == "wszystkie") {
             allSorted
         } else {
-            allSorted.filter { it.networkId == filter }
+            allSorted.filter { it.networkId == activeFilter }
         }
 
         val items = filtered.map { v ->
@@ -146,7 +148,7 @@ class WalletViewModel @Inject constructor(
                 expiredGr = expiredGr,
             ),
             availableNetworks = availableNetworks,
-            selectedFilter = filter,
+            selectedFilter = activeFilter,
             vouchers = items,
             isRefreshing = refreshing,
             isEmpty = vouchers.isEmpty(),

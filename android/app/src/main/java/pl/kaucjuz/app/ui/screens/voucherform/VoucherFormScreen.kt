@@ -1,18 +1,18 @@
 package pl.kaucjuz.app.ui.screens.voucherform
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -44,17 +45,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -106,6 +113,11 @@ fun VoucherFormScreen(
     var showExpiryPicker by remember { mutableStateOf(false) }
     var showIssueDatePicker by remember { mutableStateOf(false) }
 
+    var showDetails by rememberSaveable { mutableStateOf(state.isEditMode) }
+    // Niepewny odczyt w ukrytych polach sam je pokazuje; po poprawce sekcja zostaje otwarta.
+    val needsReview = state.uncertainFields.any { it in DETAIL_FIELDS }
+    LaunchedEffect(needsReview) { if (needsReview) showDetails = true }
+
     val toastSaved = stringResource(R.string.voucher_form_toast_saved)
     val pageTitle = if (state.isEditMode) "Edytuj bon" else stringResource(R.string.voucher_form_title)
     val saveButtonText = if (state.isEditMode) "Zapisz zmiany" else stringResource(R.string.voucher_form_save)
@@ -117,6 +129,48 @@ fun VoucherFormScreen(
                 onBack = onBack,
             )
         },
+        // Zapis zawsze pod ręką: przyklejony na dole, nad klawiaturą
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.tlo)
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                if (!state.generalError.isNullOrBlank()) {
+                    Text(
+                        text = state.generalError!!,
+                        color = c.koralTekst,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                    )
+                }
+                GradientButton(
+                    text = saveButtonText,
+                    loading = state.isSaving || state.isSavePending,
+                    onClick = {
+                        viewModel.saveVoucher(
+                            onSuccess = {
+                                appHaptics.confirm()
+                                coroutineScope.launch {
+                                    toastHost.showSnackbar(toastSaved)
+                                }
+                                onSaved()
+                            },
+                            onError = {
+                                appHaptics.reject()
+                            },
+                        )
+                    },
+                )
+            }
+        },
         containerColor = c.tlo,
         modifier = modifier.fillMaxSize(),
     ) { paddingValues ->
@@ -124,7 +178,6 @@ fun VoucherFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -370,14 +423,6 @@ fun VoucherFormScreen(
                                     )
                                 }
                             }
-                            if (state.isExpiryPast) {
-                                Text(
-                                    text = stringResource(R.string.voucher_form_expiry_past_warning),
-                                    color = c.sloncTekst,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
                         }
                     }
                 } else {
@@ -393,7 +438,7 @@ fun VoucherFormScreen(
                         )
                         if (state.expiryIso.isNotBlank()) {
                             Text(
-                                text = "Ważny do: ${Dates.formatDisplayDate(state.expiryIso)} (od daty wydania lub dzisiaj)",
+                                text = "Ważny do: ${Dates.formatDisplayDate(state.expiryIso)} (licząc od ${state.issueDateIso.ifBlank { null }?.let(Dates::formatDisplayDate) ?: "dzisiaj"})",
                                 color = c.pom,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(start = 4.dp),
@@ -401,73 +446,16 @@ fun VoucherFormScreen(
                         }
                     }
                 }
+                if (state.isExpiryPast) {
+                    Text(
+                        text = stringResource(R.string.voucher_form_expiry_past_warning),
+                        color = c.sloncTekst,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
                 if (VoucherField.EXPIRY in state.uncertainFields) {
                     UncertainHint()
-                }
-            }
-
-            // 4. Pole: Data wydania (opcjonalnie)
-            val isIssueDateEmpty = state.issueDateIso.isBlank()
-            val issueDateCardModifier = Modifier
-                .fillMaxWidth()
-                .kaucShadow(KaucShapes.Field)
-                .clip(KaucShapes.Field)
-                .background(c.pow)
-                .clickable(role = Role.Button) { showIssueDatePicker = true }
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
-
-            Box(modifier = issueDateCardModifier) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.voucher_form_field_issue_date),
-                        color = c.pom,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        if (!isIssueDateEmpty) {
-                            Text(
-                                text = Dates.formatDisplayDate(state.issueDateIso),
-                                color = c.tusz,
-                                style = TextStyle(
-                                    fontFamily = Lato,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                ),
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.action_cancel),
-                                tint = c.pom,
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clickable { viewModel.updateIssueDate("") },
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.voucher_form_field_issue_date_placeholder),
-                                color = c.pom.copy(alpha = 0.65f),
-                                style = TextStyle(
-                                    fontFamily = Lato,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                ),
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.Event,
-                                contentDescription = null,
-                                tint = c.pom,
-                            )
-                        }
-                    }
-                    if (VoucherField.ISSUE_DATE in state.uncertainFields) {
-                        UncertainHint()
-                    }
                 }
             }
 
@@ -512,127 +500,161 @@ fun VoucherFormScreen(
                 }
             }
 
-            // 6. Opakowania (opcjonalnie)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.packages_title),
-                    color = c.pom,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PackageField(R.string.packages_cans, state.cansText, viewModel::updateCans, Modifier.weight(1f))
-                    PackageField(R.string.packages_bottles, state.bottlesText, viewModel::updateBottles, Modifier.weight(1f))
-                }
-                PackageField(R.string.packages_other, state.otherText, viewModel::updateOtherPackages)
-                Text(
-                    text = stringResource(R.string.voucher_form_packages_other_hint),
-                    color = c.pom,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                state.packagesTotal?.let { total ->
-                    Text(
-                        text = stringResource(R.string.voucher_form_packages_total, total),
-                        color = c.tusz,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
-                if (VoucherField.PACKAGES in state.uncertainFields) {
-                    UncertainHint()
-                }
-            }
-
-            // 7. Ważność tylko w placówce wydania i jej adres
-            Column {
-                Row(
-                    modifier = Modifier
+            // Pola, których zwykle nie trzeba ruszać
+            DetailsHeader(state = state, expanded = showDetails, onClick = { showDetails = !showDetails })
+            AnimatedVisibility(visible = showDetails) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // 4. Pole: Data wydania (opcjonalnie)
+                    val isIssueDateEmpty = state.issueDateIso.isBlank()
+                    val issueDateCardModifier = Modifier
                         .fillMaxWidth()
                         .kaucShadow(KaucShapes.Field)
                         .clip(KaucShapes.Field)
                         .background(c.pow)
-                        .toggleable(value = state.storeOnly, role = Role.Switch, onValueChange = viewModel::setStoreOnly)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.voucher_form_store_only),
-                        color = c.tusz,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = state.storeOnly,
-                        onCheckedChange = null,
-                        colors = SwitchDefaults.colors(checkedTrackColor = c.zielen),
-                    )
-                }
-                if (VoucherField.STORE_ONLY in state.uncertainFields) {
-                    UncertainHint()
-                }
-            }
+                        .clickable(role = Role.Button) { showIssueDatePicker = true }
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
 
-            if (state.storeOnly || state.address.isNotBlank()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    KaucTextField(
-                        label = stringResource(R.string.voucher_form_field_address),
-                        value = state.address,
-                        onValueChange = viewModel::updateAddress,
-                        warning = state.storeOnly && state.address.isBlank(),
-                        placeholder = stringResource(R.string.voucher_form_field_address_placeholder),
-                    )
-                    if (state.storeOnly && state.selectedNetwork?.onlyIssuingStore == true) {
+                    Box(modifier = issueDateCardModifier) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.voucher_form_field_issue_date),
+                                color = c.pom,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                if (!isIssueDateEmpty) {
+                                    Text(
+                                        text = Dates.formatDisplayDate(state.issueDateIso),
+                                        color = c.tusz,
+                                        style = TextStyle(
+                                            fontFamily = Lato,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 20.sp,
+                                        ),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_cancel),
+                                        tint = c.pom,
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clickable { viewModel.updateIssueDate("") },
+                                    )
+                                } else {
+                                    Text(
+                                        text = stringResource(R.string.voucher_form_field_issue_date_placeholder),
+                                        color = c.pom.copy(alpha = 0.65f),
+                                        style = TextStyle(
+                                            fontFamily = Lato,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 20.sp,
+                                        ),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Event,
+                                        contentDescription = null,
+                                        tint = c.pom,
+                                    )
+                                }
+                            }
+                            if (VoucherField.ISSUE_DATE in state.uncertainFields) {
+                                UncertainHint()
+                            }
+                        }
+                    }
+
+                    // 6. Opakowania (opcjonalnie)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.voucher_form_address_desc),
+                            text = stringResource(R.string.packages_title),
+                            color = c.pom,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PackageField(R.string.packages_cans, state.cansText, viewModel::updateCans, Modifier.weight(1f))
+                            PackageField(R.string.packages_bottles, state.bottlesText, viewModel::updateBottles, Modifier.weight(1f))
+                        }
+                        PackageField(R.string.packages_other, state.otherText, viewModel::updateOtherPackages)
+                        Text(
+                            text = stringResource(R.string.voucher_form_packages_other_hint),
                             color = c.pom,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 4.dp),
                         )
+                        state.packagesTotal?.let { total ->
+                            Text(
+                                text = stringResource(R.string.voucher_form_packages_total, total),
+                                color = c.tusz,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(start = 4.dp),
+                            )
+                        }
+                        if (VoucherField.PACKAGES in state.uncertainFields) {
+                            UncertainHint()
+                        }
                     }
-                    if (VoucherField.ADDRESS in state.uncertainFields) {
-                        UncertainHint()
+
+                    // 7. Ważność tylko w placówce wydania i jej adres
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .kaucShadow(KaucShapes.Field)
+                                .clip(KaucShapes.Field)
+                                .background(c.pow)
+                                .toggleable(value = state.storeOnly, role = Role.Switch, onValueChange = viewModel::setStoreOnly)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.voucher_form_store_only),
+                                color = c.tusz,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Switch(
+                                checked = state.storeOnly,
+                                onCheckedChange = null,
+                                colors = SwitchDefaults.colors(checkedTrackColor = c.zielen),
+                            )
+                        }
+                        if (VoucherField.STORE_ONLY in state.uncertainFields) {
+                            UncertainHint()
+                        }
+                    }
+
+                    if (state.storeOnly || state.address.isNotBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            KaucTextField(
+                                label = stringResource(R.string.voucher_form_field_address),
+                                value = state.address,
+                                onValueChange = viewModel::updateAddress,
+                                warning = state.storeOnly && state.address.isBlank(),
+                                placeholder = stringResource(R.string.voucher_form_field_address_placeholder),
+                            )
+                            if (state.storeOnly && state.selectedNetwork?.onlyIssuingStore == true) {
+                                Text(
+                                    text = stringResource(R.string.voucher_form_address_desc),
+                                    color = c.pom,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                            if (VoucherField.ADDRESS in state.uncertainFields) {
+                                UncertainHint()
+                            }
+                        }
                     }
                 }
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Przycisk „Zapisz bon” / „Zapisz zmiany”
-            GradientButton(
-                text = saveButtonText,
-                loading = state.isSaving,
-                onClick = {
-                    viewModel.saveVoucher(
-                        onSuccess = {
-                            appHaptics.confirm()
-                            coroutineScope.launch {
-                                toastHost.showSnackbar(toastSaved)
-                            }
-                            onSaved()
-                        },
-                        onError = {
-                            appHaptics.reject()
-                        },
-                    )
-                },
-            )
-
-            // Komunikat błędu pod przyciskiem
-            if (!state.generalError.isNullOrBlank()) {
-                Text(
-                    text = state.generalError!!,
-                    color = c.koralTekst,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
         }
     }
 
@@ -739,6 +761,47 @@ fun VoucherFormScreen(
             initialDateIso = state.issueDateIso,
             onDateSelected = { viewModel.updateIssueDate(it) },
             onDismiss = { showIssueDatePicker = false },
+        )
+    }
+}
+
+/** Pola pod „Więcej szczegółów”. */
+private val DETAIL_FIELDS =
+    setOf(VoucherField.ISSUE_DATE, VoucherField.PACKAGES, VoucherField.STORE_ONLY, VoucherField.ADDRESS)
+
+/** Nagłówek zwijanych pól; po zwinięciu pokazuje w skrócie, co jest w środku. */
+@Composable
+private fun DetailsHeader(state: VoucherFormUiState, expanded: Boolean, onClick: () -> Unit) {
+    val c = KaucTheme.colors
+    val summary = listOfNotNull(
+        state.issueDateIso.ifBlank { null }?.let { stringResource(R.string.voucher_form_summary_issued, Dates.formatDisplayDate(it)) },
+        state.packagesTotal?.let { stringResource(R.string.voucher_form_summary_packages, it) },
+        if (state.storeOnly) stringResource(R.string.voucher_form_summary_store_only) else null,
+    ).joinToString(" · ").ifEmpty { stringResource(R.string.voucher_form_details_hint) }
+    val stateText = stringResource(if (expanded) R.string.voucher_form_details_expanded else R.string.voucher_form_details_collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(KaucShapes.Field)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { stateDescription = stateText }
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.voucher_form_details),
+                color = c.tusz,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            )
+            if (!expanded) {
+                Text(text = summary, color = c.pom, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Icon(
+            imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = c.pom,
         )
     }
 }

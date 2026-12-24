@@ -505,6 +505,9 @@ fun AppNavHost(
                             if (!editVoucherId.isNullOrEmpty()) {
                                 navController.popBackStack()
                             } else {
+                                // filtr innej sieci nie może schować nowego bonu
+                                runCatching { navController.getBackStackEntry(Routes.WALLET) }.getOrNull()
+                                    ?.savedStateHandle?.set(ARG_WALLET_FILTER, "wszystkie")
                                 navController.popBackStack(Routes.WALLET, inclusive = false)
                             }
                         },

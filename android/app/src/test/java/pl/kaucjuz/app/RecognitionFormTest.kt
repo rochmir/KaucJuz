@@ -97,6 +97,26 @@ class RecognitionFormTest {
     }
 
     @Test
+    fun `termin z liczby dni trafia do rubryki liczba dni`() {
+        val inDays = photo.copy(expiry = "2026-02-01", expiryDays = 30)
+        val s = reading.withPhoto(inDays)
+        assertTrue(s.isDaysMode)
+        assertEquals("30", s.daysText)
+        assertEquals("2026-02-01", s.expiryIso)
+        assertFalse(reading.withPhoto(photo).isDaysMode)
+        // data wydania użytkownika wygrywa z odczytaną
+        val ownDate = reading.copy(issueDateIso = "2026-01-10", touchedFields = setOf(VoucherField.ISSUE_DATE)).withPhoto(inDays)
+        assertEquals("2026-02-09", ownDate.expiryIso)
+        // termin użytkownika zostaje
+        val ownExpiry = reading.copy(expiryIso = "2099-01-01", touchedFields = setOf(VoucherField.EXPIRY)).withPhoto(inDays)
+        assertFalse(ownExpiry.isDaysMode)
+        assertEquals("2099-01-01", ownExpiry.expiryIso)
+    }
+
+    @Test
+    fun `nowy bon jest domyslnie osobisty`() = assertFalse(VoucherFormUiState().family)
+
+    @Test
     fun `zdjecie wychodzi raz i tylko ze swojego skanu`() = runBlocking {
         val sent = mutableListOf<String>()
         val dropped = mutableListOf<String>()

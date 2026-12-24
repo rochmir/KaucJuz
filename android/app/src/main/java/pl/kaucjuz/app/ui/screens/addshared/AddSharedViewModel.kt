@@ -33,7 +33,7 @@ data class AddSharedUiState(
     val loadError: AddSharedError? = null,
     val loadErrorMessage: String? = null,
     val inGroup: Boolean = false,
-    val family: Boolean = true,
+    val family: Boolean = false,
     val adding: Boolean = false,
     /** Błąd dodawania (komunikat pod przyciskiem). */
     val addError: AddSharedError? = null,

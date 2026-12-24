@@ -1,9 +1,5 @@
 package pl.kaucjuz.app.ui.screens.voucher
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +55,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -113,7 +107,6 @@ fun VoucherScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val toastHost = LocalToastHostState.current
 
@@ -123,29 +116,6 @@ fun VoucherScreen(
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-
-    // Rozjaśnienie ekranu: ustawienie maksymalnej jasności (1f) i przywrócenie w onDispose
-    DisposableEffect(Unit) {
-        val activity = context.findActivity()
-        val window = activity?.window
-        val oldBrightness = window?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        if (window != null) {
-            val lp = WindowManager.LayoutParams().apply {
-                copyFrom(window.attributes)
-                screenBrightness = 1f
-            }
-            window.attributes = lp
-        }
-        onDispose {
-            if (window != null) {
-                val lp = WindowManager.LayoutParams().apply {
-                    copyFrom(window.attributes)
-                    screenBrightness = oldBrightness
-                }
-                window.attributes = lp
-            }
-        }
-    }
 
     // Odświeżanie w tle co 15 s (co 10 s dla bonu udostępnionego), gdy ekran jest widoczny (RESUMED)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -218,6 +188,8 @@ fun VoucherScreen(
             }
             return@Scaffold
         }
+
+        if (!voucher.used) BrightCode()
 
         val networkName = state.network?.name ?: voucher.networkId?.replaceFirstChar { it.uppercase() } ?: "Brak"
         val networkLetter = state.network?.letter ?: voucher.networkId?.take(1)?.uppercase() ?: "?"
@@ -327,7 +299,7 @@ fun VoucherScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White)
+                            .hdrWhite()
                             .padding(horizontal = 8.dp, vertical = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -402,7 +374,7 @@ fun VoucherScreen(
                                     }
                                     is BarcodeResult.Success -> {
                                         Image(
-                                            bitmap = res.bitmap,
+                                            bitmap = remember(res.bitmap) { res.bitmap.withHdrWhite() },
                                             contentDescription = null,
                                             filterQuality = FilterQuality.None,
                                             modifier = if (state.isQrMode) {
@@ -786,15 +758,6 @@ private fun SheetActionRow(
             }
         }
     }
-}
-
-private fun Context.findActivity(): Activity? {
-    var current = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return null
 }
 
 private fun formatEpochMillis(millis: Long): String {

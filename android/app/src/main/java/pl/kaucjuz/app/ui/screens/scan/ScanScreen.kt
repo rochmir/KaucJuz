@@ -187,6 +187,11 @@ fun ScanScreen(
 
     // Po powrocie do skanera odmrażamy podgląd (chyba że właśnie analizujemy wynik z galerii)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // zgoda mogła zostać włączona w ustawieniach systemu
+        hasCameraPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
         if (galleryScanPending) {
             galleryScanPending = false
         } else {

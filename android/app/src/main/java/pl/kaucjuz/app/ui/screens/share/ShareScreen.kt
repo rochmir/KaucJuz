@@ -94,6 +94,15 @@ fun ShareScreen(
         }
     }
 
+    val shareLink = { url: String ->
+        shareText(
+            context,
+            context.getString(R.string.community_link_share_text, url),
+            context.getString(R.string.community_share_chooser),
+        )
+    }
+    LaunchedEffect(Unit) { viewModel.linkCreated.collect { shareLink(it) } }
+
     val linkCopied = stringResource(R.string.community_toast_link_copied)
     val title = if (state.isMultiple) shareScreenTitle(state.vouchers.size) else stringResource(R.string.screen_share)
 
@@ -202,13 +211,7 @@ fun ShareScreen(
                             Spacer(Modifier.height(12.dp))
                             GradientButton(
                                 text = stringResource(R.string.share_share),
-                                onClick = {
-                                    shareText(
-                                        context,
-                                        context.getString(R.string.community_link_share_text, url),
-                                        context.getString(R.string.community_share_chooser),
-                                    )
-                                },
+                                onClick = { shareLink(url) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(8.dp))

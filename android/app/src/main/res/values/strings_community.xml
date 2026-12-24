@@ -102,7 +102,7 @@
     </plurals>
     <string name="community_privacy_open_label">Otwórz politykę prywatności</string>
     <string name="share_error_network">Brak połączenia z internetem</string>
-    <string name="share_create_link">Utwórz link</string>
+    <string name="share_create_link">Udostępnij link</string>
     <string name="share_note">Odbiorca zobaczy kod i będzie mógł oznaczyć bon jako wykorzystany albo dodać go do swojej aplikacji.</string>
     <string name="share_link_ready">Link jest gotowy</string>
     <string name="share_share">Udostępnij</string>

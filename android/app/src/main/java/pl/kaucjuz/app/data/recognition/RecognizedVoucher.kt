@@ -12,6 +12,8 @@ data class RecognizedVoucher(
     val amountGr: Int? = null,
     val issueDate: String? = null,
     val expiry: String? = null,
+    /** Ustawione, gdy [expiry] policzono z „ważny N dni”, a nie z wydrukowanej daty. */
+    val expiryDays: Int? = null,
     val packages: PackageCounts? = null,
     /** Bon ważny tylko w placówce wydania; false = na zdjęciu nie ma takiej informacji. */
     val storeOnly: Boolean = false,

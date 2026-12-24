@@ -85,4 +85,23 @@ class VoucherFeaturesTest {
             assertEquals(c["niepewne"]!!.jsonArray.map { names.getValue(it.jsonPrimitive.content) }.toSet(), r.uncertain)
         }
     }
+
+    @Test
+    fun expiryDaysOnlyWhenExpiryComesFromDays() {
+        fun read(vararg texts: String, byNetwork: Boolean): Pair<String?, Int?> {
+            val lines = texts.mapIndexed { i, t -> OcrLine(t, Box(0.0, i * 20.0, 200.0, i * 20.0 + 15)) }
+            val p = FloatArray(lines.size * VoucherFeatures.CLASSES)
+            if (byNetwork) {
+                p[VoucherFeatures.ISSUE] = 1f
+                p[VoucherFeatures.CLASSES + VoucherFeatures.EXPIRY] = 1f
+            }
+            val r = VoucherFeatures.assemble(lines, lines, p, FloatArray(VoucherFeatures.NETWORKS.size), networks, LocalDate.of(2026, 1, 10))
+            return r.expiry to r.expiryDays
+        }
+        // raz z sieci neuronowej, raz z samych reguł
+        for (byNetwork in listOf(true, false)) {
+            assertEquals("2026-02-01" to 30, read("02.01.2026", "WAZNY 30 DNI", byNetwork = byNetwork))
+            assertEquals("2026-12-31" to null, read("02.01.2026", "31.12.2026", "WAZNY 30 DNI", byNetwork = byNetwork))
+        }
+    }
 }
