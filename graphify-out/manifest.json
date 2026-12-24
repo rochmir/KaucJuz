@@ -210,8 +210,8 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle.kts": {
-    "mtime": 1798075219.1918085,
-    "seen": 1798075723.6054456,
+    "mtime": 1798076419.877695,
+    "seen": 1798076772.8237102,
     "ast_hash": "15204031c3820de22866ebd20b5ea239",
     "semantic_hash": ""
   },
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/data/training/TrainingPhotoPreferences.kt": {
-    "mtime": 1798075112.8276455,
-    "seen": 1798075723.6054456,
-    "ast_hash": "cc19e9abf5fa873b562eb27d8fa18ae5",
+    "mtime": 1798076205.9363868,
+    "seen": 1798076772.8237102,
+    "ast_hash": "565bb3f00bf5a8c84123856f1df810e1",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/data/training/TrainingPhotoQueue.kt": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/MainViewModel.kt": {
-    "mtime": 1798066802.5149653,
-    "seen": 1798074732.7307897,
-    "ast_hash": "3aa858210c0ab6ce1d5ec93692821f9f",
+    "mtime": 1798076205.938387,
+    "seen": 1798076772.8237102,
+    "ast_hash": "d9284da1ce52187eaad35f720b9f8772",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/components/CircleIconButton.kt": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/navigation/AppNavHost.kt": {
-    "mtime": 1798073800.761379,
-    "seen": 1798074732.7307897,
-    "ast_hash": "927461fee17b16099ec64e5c2aae9ec3",
+    "mtime": 1798076205.9783185,
+    "seen": 1798076772.824708,
+    "ast_hash": "db6eb3e2c8b9fae262307972ecd848b2",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/navigation/DeepLink.kt": {
@@ -786,9 +786,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/screens/settings/SettingsScreen.kt": {
-    "mtime": 1798075112.8301718,
-    "seen": 1798075723.6054456,
-    "ast_hash": "90179779ced84c5faf712472d0f4aa05",
+    "mtime": 1798076205.9753923,
+    "seen": 1798076772.824708,
+    "ast_hash": "691c8693f0559702e7fba62fe1e9494b",
     "semantic_hash": ""
   },
   "android/app/src/main/java/pl/kaucjuz/app/ui/screens/settings/SettingsViewModel.kt": {
@@ -1326,9 +1326,9 @@
     "semantic_hash": ""
   },
   "docs/figma/spec-apka.md": {
-    "mtime": 1798075112.835921,
-    "seen": 1798075723.6054456,
-    "ast_hash": "50902aeacc2556d7e89fb4c4040f1711",
+    "mtime": 1798076205.9817064,
+    "seen": 1798076772.824708,
+    "ast_hash": "1e23f1bbf94aada1c893176f7950a700",
     "semantic_hash": ""
   },
   "docs/figma/spec-strona.md": {
@@ -2355,6 +2355,12 @@
     "mtime": 1798069464.5959017,
     "seen": 1798074732.7307897,
     "ast_hash": "3db459d3bfd2a027adb9c6856bd6a727",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/pl/kaucjuz/app/TrainingConsentTest.kt": {
+    "mtime": 1798076206.0386367,
+    "seen": 1798076772.824708,
+    "ast_hash": "d35e5d7c05ef931040e1ebcdbfe83b4f",
     "semantic_hash": ""
   }
 }

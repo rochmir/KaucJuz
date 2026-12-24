@@ -1,17 +1,17 @@
 # Graph Report - KaucJuz  (2026-12-24)
 
 ## Corpus Check
-- 241 files · ~266,353 words
+- 242 files · ~266,668 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 91 file(s) not represented in the graph (top: .xml 29, .typ 20, .ttf 12)
 
 ## Summary
-- 3715 nodes · 10197 edges · 196 communities (117 shown, 79 thin omitted)
+- 3724 nodes · 10217 edges · 204 communities (119 shown, 85 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 483 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `86fe03fd`
+- Built from commit: `a3fd45e2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,7 +24,7 @@
 - smoke-admin.js
 - demo.js
 - konta.rs
-- KaucTextField.kt
+- KaucApi
 - bony.rs
 - admin_proby.rs
 - ReportViewModel.kt
@@ -42,9 +42,9 @@
 - grupy.rs
 - admin-proby.js
 - u.js
-- CommunityViewModel.kt
+- Invites05Test.kt
 - with
-- NotificationCenterRepository
+- FriendRepository
 - Inject
 - KJ
 - VoucherFormViewModel.kt
@@ -57,14 +57,13 @@
 - ArchiveAndUpdateTest.kt
 - localdate
 - NetworkDao
-- Inject
 - 4. Zmiana AI: własna sieć zamiast LLM
 - ScanScreen.kt
-- ReportAttachmentsTest.kt
+- VoucherDto
 - VoucherScreen.kt
 - admin_wydania.rs
 - ShareDao
-- FriendRepository
+- zalaczniki.rs
 - 3. Milestone'y
 - AppNavHost.kt
 - NotificationsViewModel.kt
@@ -80,15 +79,15 @@
 - smoke-0.4.5.js
 - Haptics.kt
 - AddSharedViewModel.kt
-- dispatchers
+- stripSymbologyPrefix
 - environment
 - environment
 - JsBarcode.all.min.js
-- CodeKind
+- ShareRepository
 - zaproszenia.rs
-- stripSymbologyPrefix
+- admin_wspolne.rs
 - NotificationsScreen.kt
-- MainViewModel.kt
+- PendingLink
 - PhotoScans.kt
 - KaucBottomBar.kt
 - md.test.js
@@ -108,7 +107,7 @@
 - Color.kt
 - 1. Tokeny
 - Stan pliku Figma „KaucJuz UI” – etap 1 (fundamenty i komponenty apki)
-- GroupScreen.kt
+- ProfileFields.kt
 - AppNotification
 - ReportAttachmentsTest.kt
 - admin-zgloszenia.js
@@ -121,19 +120,19 @@
 - ReportRepository
 - lokalnie.sh script
 - render_ekrany.sh
-- KaucApi
+- GroupResponseDto
 - 3. Ekrany (screens/)
 - mutablestateflow
 - smoke-0.3.js
 - smoke-0.4.js
 - AuthDtos.kt
 - 2. Komponenty (components/)
-- ShareScreen.kt
+- StatsScreen.kt
 - ProfileViewModel.kt
 - KaucJuż – strona WWW i mały serwer
 - NotificationsTest.kt
 - 1. Tokeny (theme/)
-- RecognizedVoucher
+- SharedVouchersViewModel
 - TrainingPhotoQueue.kt
 - formatGrosze
 - KaucJuż – kontrakt API, zmiany w wersji 0.3
@@ -145,29 +144,30 @@
 - FriendDtos.kt
 - ReceivedViewModel.kt
 - RecognitionFormTest.kt
-- .format
-- Friend
+- VoucherEntity
+- GroupMember
 - VoucherViewModel.kt
 - NotificationStore
 - Voucher
-- 1. Tokeny (theme/)
-- VoucherMapperTest.kt
-- VoucherFeaturesTest
-- WalletScreen
+- VoucherLayoutTest.kt
+- Test
+- VoucherFeaturesTest.kt
+- Voucher
 - NotificationModels.kt
-- scanBarcodes
+- AuthInterceptor
 - API 0.5 (zmiany względem 0.4.5)
 - TimeGranularity
 - NetworksResponseDto
 - localdate
+- ErrorDto
 
 ## God Nodes (most connected - your core abstractions)
 1. `App` - 152 edges
 2. `Zadanie` - 112 edges
 3. `Wynik` - 92 edges
 4. `ApiResult` - 78 edges
-5. `Box` - 63 edges
-6. `KaucApi` - 62 edges
+5. `KaucApi` - 62 edges
+6. `Box` - 62 edges
 7. `VoucherRepository` - 50 edges
 8. `FakeKaucApi` - 47 edges
 9. `safeApiCall()` - 47 edges
@@ -188,27 +188,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (196 total, 79 thin omitted)
+## Communities (204 total, 85 thin omitted)
 
 ### Community 0 - "AuthRepository"
 Cohesion: 0.10
-Nodes (12): toDomain(), toDto(), AuthRepository, SyncLock, Gender, FEMALE, MALE, OTHER (+4 more)
-
-### Community 1 - "WalletScreen.kt"
-Cohesion: 0.09
-Nodes (4): KaucTopBar(), PlaceholderScreen(), KaucTheme, Money
+Nodes (11): toDomain(), AuthRepository, Gender, FEMALE, MALE, OTHER, UNDISCLOSED, User (+3 more)
 
 ### Community 2 - "App"
-Cohesion: 0.04
-Nodes (124): blad_500(), blokada_uzytkownika(), blokuj(), brak_uprawnien(), buduj_ciastko(), CACHE_ZDJECIA_MS, cel_dzialania(), CZAS_TRWANIA_SESJI (+116 more)
+Cohesion: 0.05
+Nodes (110): blad_500(), blokada_uzytkownika(), blokuj(), brak_uprawnien(), CACHE_ZDJECIA_MS, cel_dzialania(), CZAS_TRWANIA_SESJI, czy_secure() (+102 more)
 
 ### Community 3 - "wspolne.rs"
 Cohesion: 0.05
 Nodes (44): main(), obsluz(), obsluz_api(), port(), przygotuj(), rozmiar_katalogu(), sprawdz_zdrowie(), blad() (+36 more)
 
 ### Community 4 - "ReportScreen.kt"
-Cohesion: 0.14
-Nodes (10): formatAttachmentSize(), AttachmentFeedbackBanner(), AttachmentRow(), AttachmentsSection(), ErrorText(), ReportCard(), ReportScreen(), statusLabel() (+2 more)
+Cohesion: 0.16
+Nodes (8): AttachmentFeedbackBanner(), AttachmentRow(), AttachmentsSection(), ErrorText(), ReportCard(), ReportScreen(), StatusPill(), typeLabel()
 
 ### Community 5 - "smoke-admin.js"
 Cohesion: 0.15
@@ -220,55 +216,59 @@ Nodes (43): anulujPowrot(), anulujSkan(), anulujSuwak(), arkuszBonu(), cofnijSuw
 
 ### Community 7 - "konta.rs"
 Cohesion: 0.07
-Nodes (39): ustaw_ustawienie(), dane_logowania(), dane_profilu(), ja(), logowanie(), MAX_WIEK, MIN_WIEK, nowa_sesja() (+31 more)
-
-### Community 8 - "KaucTextField.kt"
-Cohesion: 0.12
-Nodes (4): KaucTextField(), valueStyle(), LoginScreen(), RegisterScreen()
+Nodes (42): buduj_ciastko(), logowanie(), uciete(), ustaw_ustawienie(), dane_logowania(), dane_profilu(), ja(), logowanie() (+34 more)
 
 ### Community 9 - "bony.rs"
 Cohesion: 0.09
 Nodes (32): BonWejscie, BonWiersz, DOZWOLONE_TYPY_KODU, opis_bonu_po_id(), pobierz_bon_pelny(), pole_opcjonalny_tekst(), REGEX_UUID_V4, synchronizuj_bony() (+24 more)
 
 ### Community 10 - "admin_proby.rs"
-Cohesion: 0.06
-Nodes (33): BUFOR_WYMIAROW, czy_liczba_01(), MAX_RAMEK, MAX_ZDJEC_W_ZIP, parsuj_json(), POLA, poprawna_siec(), poprawny_dzien() (+25 more)
+Cohesion: 0.10
+Nodes (28): BUFOR_WYMIAROW, czy_liczba_01(), edytuj(), eksport(), MAX_RAMEK, MAX_ZDJEC_W_ZIP, obsluz(), parsuj_json() (+20 more)
 
 ### Community 11 - "ReportViewModel.kt"
-Cohesion: 0.14
+Cohesion: 0.11
 Nodes (13): AttachmentFeedbackUi, AttachmentUploadState, Failed, Pending, Uploaded, Uploading, ReportAttachmentItem, ReportError (+5 more)
+
+### Community 12 - "SessionStore"
+Cohesion: 0.12
+Nodes (4): Session, SessionStore, MainViewModel, UpdateBanner
 
 ### Community 13 - "ReportRepository.kt"
 Cohesion: 0.08
-Nodes (18): AndroidAttachmentSource, RequestBody, AttachmentInspectionBatch, AttachmentInspectResult, Accepted, Rejected, AttachmentSource, AttachmentValidationError (+10 more)
+Nodes (25): AndroidAttachmentSource, asciiAt(), AttachmentInspectionBatch, AttachmentInspectResult, Accepted, Rejected, AttachmentSource, AttachmentValidationError (+17 more)
 
 ### Community 14 - "AddSharedScreen.kt"
 Cohesion: 0.09
-Nodes (8): ButtonVariant, Ghost, Primary, Soft, GradientButton(), ErrorText(), VersionScreen(), kaucShadow()
+Nodes (11): ButtonVariant, Ghost, Primary, Soft, GradientButton(), MultiVoucherRevokeDialog(), RevokeTarget, SharedVoucherCard() (+3 more)
 
 ### Community 15 - "ApiErrorType"
 Cohesion: 0.11
 Nodes (18): ApiErrorType, ACCOUNT_BLOCKED, ALREADY_ADDED, ALREADY_IN_GROUP, BAD_CREDENTIALS, EMAIL_TAKEN, GROUP_FULL, INVALID_DATA (+10 more)
 
 ### Community 16 - "VersionViewModel.kt"
-Cohesion: 0.16
+Cohesion: 0.12
 Nodes (12): CheckStatus, CHECKING, FAILED, IDLE, UP_TO_DATE, DownloadError, FAILED, HASH (+4 more)
 
 ### Community 17 - "AuthViewModel"
-Cohesion: 0.14
-Nodes (5): AuthEvent, Error, Success, AuthUiState, AuthViewModel
+Cohesion: 0.13
+Nodes (4): AuthEvent, Error, Success, AuthViewModel
 
 ### Community 19 - "ApiResult"
-Cohesion: 0.07
-Nodes (10): ApiResult, NetworkError, Success, safeApiCall(), ErrorDto, GroupNameRequest, GroupRepository, InviteRepository (+2 more)
+Cohesion: 0.08
+Nodes (9): ApiResult, NetworkError, Success, safeApiCall(), GroupRepository, InviteRepository, toDomain(), Group (+1 more)
 
 ### Community 20 - "trenuj.py"
 Cohesion: 0.05
 Nodes (38): cechy(), _cyfry(), data(), dni(), kotwica(), kwota(), liczbowe(), _miesiac() (+30 more)
 
 ### Community 21 - "FriendRepository"
-Cohesion: 0.12
-Nodes (13): toFriendInvite(), FriendInvite, FriendPreviewState, Failed, Idle, Loading, Ready, FriendsEvent (+5 more)
+Cohesion: 0.11
+Nodes (11): FriendPreviewState, Failed, Idle, Loading, Ready, FriendsEvent, Message, Text (+3 more)
+
+### Community 22 - "MainActivity.kt"
+Cohesion: 0.18
+Nodes (3): MainActivity, StartupGate(), KaucJuzTheme()
 
 ### Community 23 - "grupy.rs"
 Cohesion: 0.16
@@ -282,25 +282,25 @@ Nodes (27): idz(), kwotaTekst(), montuj(), nazwaSieci(), odswiezPrzyciski(), ods
 Cohesion: 0.18
 Nodes (28): formatujKwote(), formatujTermin(), formatujWaznoscLinku(), inicjalizujFullscreen(), czyFullscreen(), zmienStanPrzyciskFullscreen(), mapujFormatJsBarcode(), obliczStatus() (+20 more)
 
-### Community 26 - "CommunityViewModel.kt"
-Cohesion: 0.13
-Nodes (13): toDomain(), Group, GroupInvite, GroupInvitePreview, GroupMember, canInviteMemberAsFriend(), CommunityUiState, invitableFriendsForGroup() (+5 more)
+### Community 26 - "Invites05Test.kt"
+Cohesion: 0.21
+Nodes (7): DirectInvitesResponseDto, SendInviteRequest, SentInviteDto, canInviteMemberAsFriend(), invitableFriendsForGroup(), sentInvitesByRecipient(), Invites05Test
 
 ### Community 27 - "with"
 Cohesion: 0.07
 Nodes (29): jobs, obraz, name, runs-on, steps, on, push, workflow_dispatch (+21 more)
 
-### Community 28 - "NotificationCenterRepository"
-Cohesion: 0.08
-Nodes (10): NotificationCenterRepository, NotificationRefreshResult, NetworkRepository, ShareAction, FRIEND, LINK, shareActionFor(), ShareViewModel (+2 more)
+### Community 28 - "FriendRepository"
+Cohesion: 0.07
+Nodes (17): sortFriends(), toDomain(), toFriendInvite(), FriendRepository, normalizeFriendCode(), FriendInvite, ReceivedShare, ReceivedVoucher (+9 more)
 
 ### Community 31 - "VoucherFormViewModel.kt"
-Cohesion: 0.16
-Nodes (4): calculateExpiryFromDays(), VoucherFormUiState, VoucherFormViewModel, withPhoto()
+Cohesion: 0.11
+Nodes (6): CodeKind, BARCODE, QR, VoucherFormUiState, VoucherFormViewModel, withPhoto()
 
 ### Community 33 - "VoucherRepository"
-Cohesion: 0.14
-Nodes (3): shouldResetForGroupChange(), VoucherRepository, minuteTicker()
+Cohesion: 0.06
+Nodes (5): SyncPreferences, NotificationCenterRepository, shouldResetForGroupChange(), VoucherRepository, SyncLock
 
 ### Community 34 - "SettingsScreen.kt"
 Cohesion: 0.12
@@ -308,18 +308,22 @@ Nodes (4): SettingsRow(), SettingsScreen(), SettingsSwitchRow(), TrainingConsent
 
 ### Community 35 - "WalletViewModel.kt"
 Cohesion: 0.17
-Nodes (6): last30DaysSums(), VoucherItemUi, WalletSums, WalletUiState, WalletViewModel, SelectionState
+Nodes (5): VoucherItemUi, WalletSums, WalletUiState, WalletViewModel, SelectionState
 
 ### Community 37 - "Friend"
-Cohesion: 0.42
-Nodes (5): applyNotificationDiff(), NotificationDiffInput, PersistedNotificationState, Report, NotificationsTest
+Cohesion: 0.41
+Nodes (6): applyNotificationDiff(), NotificationDiffInput, PersistedNotificationState, Report, Friend, NotificationsTest
 
 ### Community 38 - "ArchiveAndUpdateTest.kt"
-Cohesion: 0.10
-Nodes (5): TrainingMetadata, isArchived(), VoucherArchive, ArchiveAndUpdateTest, VoucherLayoutTest
+Cohesion: 0.12
+Nodes (5): TrainingMetadata, isArchived(), VoucherArchive, minuteTicker(), ArchiveAndUpdateTest
+
+### Community 39 - "localdate"
+Cohesion: 0.32
+Nodes (3): calculateExpiryFromDays(), calculateVoucherStatus(), VoucherStatusTest
 
 ### Community 40 - "NetworkDao"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (4): NetworkDao, NetworkEntity, toDomain(), toEntity()
 
 ### Community 42 - "4. Zmiana AI: własna sieć zamiast LLM"
@@ -328,15 +332,15 @@ Nodes (46): 1. W skrócie, 2. Gdzie jesteśmy, 3.1 Wynik wymagany, 3.2 Zasada: n
 
 ### Community 43 - "ScanScreen.kt"
 Cohesion: 0.03
-Nodes (13): ScanShutter, GeometriaLogo, KaucJuzLoader(), rysujStrzalke(), zawin(), StartupGate(), findActivity(), ScanScreen() (+5 more)
+Nodes (16): DissolvingContent(), ScanShutter, GeometriaLogo, KaucJuzLoader(), rysujStrzalke(), zawin(), rememberAppHaptics(), LoginScreen() (+8 more)
 
-### Community 44 - "ReportAttachmentsTest.kt"
-Cohesion: 0.14
+### Community 44 - "VoucherDto"
+Cohesion: 0.40
 Nodes (6): OwnerDto, SyncVoucherItemDto, SyncVouchersRequest, SyncVouchersResponseDto, VoucherDto, VouchersResponseDto
 
 ### Community 45 - "VoucherScreen.kt"
-Cohesion: 0.07
-Nodes (13): CircleIconButton(), InviteMethodsPanel(), InviteQrCode(), StatusBadge(), findActivity(), formatEpochMillis(), InfoRow(), SheetActionRow() (+5 more)
+Cohesion: 0.05
+Nodes (21): CircleIconButton(), InviteMethodsPanel(), InviteQrCode(), KaucToastHost(), NetworkAvatar(), StatusBadge(), findActivity(), formatEpochMillis() (+13 more)
 
 ### Community 46 - "admin_wydania.rs"
 Cohesion: 0.09
@@ -346,33 +350,37 @@ Nodes (23): blad_zapisu(), maks_kod(), MAX_APK, MAX_KOD, NAGLOWEK_ZIP, NIE_APK, 
 Cohesion: 0.18
 Nodes (3): ShareDao, ShareEntity, toEntity()
 
+### Community 48 - "zalaczniki.rs"
+Cohesion: 0.18
+Nodes (15): lista_dla_zgloszen(), lista_dla_zgloszenia(), MAX_ROZMIAR_ZALACZNIKA, MAX_ZALACZNIKOW, pobierz_wiersz(), rozszerzenie(), sprawdz_poczatek(), sprawdz_sygnature() (+7 more)
+
 ### Community 49 - "3. Milestone'y"
 Cohesion: 0.06
 Nodes (29): Funkcje aplikacji, Grupa docelowa, KaucJuż, Logo i wygląd, Problem, Zasada „najpierw klient”, 1. Role w zespole, 2. Wymagania techniczne z założeń projektu – jak je spełniamy (+21 more)
 
 ### Community 50 - "AppNavHost.kt"
 Cohesion: 0.06
-Nodes (15): KaucToastHost(), navEnter(), navExit(), navPopEnter(), navPopExit(), navTween(), route(), routeTab() (+7 more)
+Nodes (20): navEnter(), navExit(), navPopEnter(), navPopExit(), navTween(), route(), routeTab(), Scope (+12 more)
 
 ### Community 51 - "NotificationsViewModel.kt"
-Cohesion: 0.20
+Cohesion: 0.17
 Nodes (6): NotificationsEvent, Message, Text, NotificationsUiState, NotificationsViewModel, LocalState
 
 ### Community 52 - "UpdateRepository.kt"
-Cohesion: 0.12
-Nodes (10): DownloadResult, Done, Failed, HashMismatch, toRelease(), UpdateCheck, Available, Failed (+2 more)
+Cohesion: 0.14
+Nodes (11): AppRelease, DownloadResult, Done, Failed, HashMismatch, toRelease(), UpdateCheck, Available (+3 more)
 
 ### Community 53 - "admin-regulamin.js"
 Cohesion: 0.20
 Nodes (14): bajty(), montuj(), odswiezPodglad(), podgladStarej(), pokaz(), publikuj(), renderHistorii(), zaladuj() (+6 more)
 
 ### Community 54 - "CommunityViewModel"
-Cohesion: 0.05
-Nodes (28): ShareRecipient, Share, CommunityEvent, Message, Text, CommunityViewModel, Local, countUniqueActiveSharedVouchers() (+20 more)
+Cohesion: 0.08
+Nodes (14): CommunityEvent, Message, Text, CommunityUiState, CommunityViewModel, Local, InviteDialogError, Message (+6 more)
 
 ### Community 57 - "Blad"
-Cohesion: 0.08
-Nodes (29): Blad, lista_dla_zgloszen(), lista_dla_zgloszenia(), MAX_ROZMIAR_ZALACZNIKA, MAX_ZALACZNIKOW, pobierz_wiersz(), rozszerzenie(), sprawdz_poczatek() (+21 more)
+Cohesion: 0.11
+Nodes (17): Blad, brak_miejsca(), czytaj_surowe_cialo(), dodaj_zalacznik(), id_ze_sciezki(), LIMIT_NA_DOBE, LIMIT_ZALACZNIKOW_GODZINA, lista() (+9 more)
 
 ### Community 58 - "udostepnienia.rs"
 Cohesion: 0.08
@@ -383,12 +391,12 @@ Cohesion: 0.13
 Nodes (9): dodajPliki(), komunikat(), listaMin, msgZdjecia, odswiezPrzycisk(), pasek, przyciskZdjecia, rysujMiniatury() (+1 more)
 
 ### Community 60 - "OcrLine"
-Cohesion: 0.12
-Nodes (8): GrayImage, OcrLine, VoucherFeatures, Rules, VoucherInput, VoucherText, Parsed, VoucherFeaturesTest
+Cohesion: 0.18
+Nodes (7): GrayImage, OcrLine, VoucherFeatures, Rules, VoucherInput, VoucherText, Parsed
 
 ### Community 61 - "znajomi.rs"
 Cohesion: 0.19
-Nodes (11): ALFABET_KODU, DLUGOSC_KODU, dodaj_znajomosc(), MAX_ZNAJOMYCH, nowy_kod(), opis_znajomego(), REGEX_PUB, REGEX_ZNAJOMY (+3 more)
+Nodes (12): ALFABET_KODU, DLUGOSC_KODU, dodaj_znajomosc(), MAX_ZNAJOMYCH, nowe_zaproszenie(), nowy_kod(), opis_znajomego(), REGEX_PUB (+4 more)
 
 ### Community 62 - "smoke-0.4.5.js"
 Cohesion: 0.16
@@ -398,9 +406,9 @@ Nodes (14): assert, crypto, czekajNaSerwer(), DATA_DIR, { DatabaseSync }, fs, kr
 Cohesion: 0.15
 Nodes (8): AddSharedError, ALREADY_ADDED, INACTIVE, NOT_FOUND, OFFLINE, OTHER, AddSharedUiState, AddSharedViewModel
 
-### Community 65 - "dispatchers"
-Cohesion: 0.18
-Nodes (6): BarcodeGenerator, BarcodeResult, Empty, Error, Loading, Success
+### Community 65 - "stripSymbologyPrefix"
+Cohesion: 0.10
+Nodes (14): stripSymbologyPrefix(), mapBarcodeFormat(), parseKaucAppLink(), scanBarcodes(), ScanOutcome, AppLink, Voucher, BarcodeGenerator (+6 more)
 
 ### Community 66 - "environment"
 Cohesion: 0.12
@@ -414,56 +422,60 @@ Nodes (15): ADRES_PUBLICZNY, ANDROID_CERT_SHA256, KLUCZ_DANYCH, MAX_GB, MAX_ZDJE
 Cohesion: 0.28
 Nodes (14): a(), b(), c(), e(), f(), i(), n(), o() (+6 more)
 
-### Community 69 - "CodeKind"
-Cohesion: 0.21
-Nodes (6): toDomain(), CodeKind, BARCODE, QR, SharedLinkVoucher, SharePreview
+### Community 69 - "ShareRepository"
+Cohesion: 0.12
+Nodes (13): toDomain(), recipientsOf(), ShareRepository, ShareRecipient, Share, SharedLinkVoucher, SharePreview, countUniqueActiveSharedVouchers() (+5 more)
 
 ### Community 70 - "zaproszenia.rs"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (15): jest_znajomym(), MAX_CZLONKOW, MAX_WYSLANYCH, MAX_ZNAJOMYCH, pobierz_admina_grupy(), pobierz_uzytkownika(), przyjmij(), REGEX_PRZYJMIJ (+7 more)
 
-### Community 72 - "NotificationsScreen.kt"
-Cohesion: 0.09
-Nodes (14): Box, KaucCard(), EmptyNotificationsCard(), formatNotificationTime(), MarkAllReadButton(), NotificationCard(), NotificationsScreen(), NotificationVisual (+6 more)
+### Community 71 - "admin_wspolne.rs"
+Cohesion: 0.19
+Nodes (12): data(), data_warszawa(), dodaj_dni(), DZIEN_MS, maska_emaila(), NA_STRONE, poczatek_dnia(), przesun() (+4 more)
 
-### Community 73 - "MainViewModel.kt"
-Cohesion: 0.11
-Nodes (11): normalizeFriendCode(), MainViewModel, UpdateBanner, isAcceptedHost(), parseDeepLink(), parseDeepLinkParts(), PendingLink, AddFriend (+3 more)
+### Community 72 - "NotificationsScreen.kt"
+Cohesion: 0.08
+Nodes (18): Box, KaucCard(), PlaceholderScreen(), EmptyNotificationsCard(), formatNotificationTime(), MarkAllReadButton(), NotificationCard(), NotificationsScreen() (+10 more)
+
+### Community 73 - "PendingLink"
+Cohesion: 0.33
+Nodes (7): isAcceptedHost(), parseDeepLink(), parseDeepLinkParts(), PendingLink, AddFriend, AddShared, JoinGroup
 
 ### Community 74 - "PhotoScans.kt"
-Cohesion: 0.14
+Cohesion: 0.12
 Nodes (3): PhotoScan, PhotoScans, ScanViewModel
 
 ### Community 75 - "KaucBottomBar.kt"
-Cohesion: 0.04
-Nodes (13): DissolvingContent(), bottomBarContentPadding(), BottomTab, SETTINGS, SHARED, STATS, WALLET, KaucBottomBar() (+5 more)
+Cohesion: 0.07
+Nodes (10): bottomBarContentPadding(), BottomTab, SETTINGS, SHARED, STATS, WALLET, KaucBottomBar(), NavItem() (+2 more)
 
 ### Community 76 - "md.test.js"
 Cohesion: 0.15
 Nodes (6): assert, ctx, fs, kod, path, vm
 
 ### Community 77 - "file"
-Cohesion: 0.20
+Cohesion: 0.24
 Nodes (5): ApkInstaller, InstallStart, FAILED, NEEDS_PERMISSION, STARTED
 
 ### Community 78 - "StatsViewModel.kt"
-Cohesion: 0.12
-Nodes (19): buildTimeBuckets(), niceScaleMaxGr(), rangeGranularity(), StatBarUi, statDate(), StatGroup, statGroup(), ACTIVE (+11 more)
+Cohesion: 0.10
+Nodes (14): StatBarUi, StatGroup, ACTIVE, EXPIRED, USED, StatsPeriod, ALL, MONTH (+6 more)
 
 ### Community 79 - "admin.js"
 Cohesion: 0.32
 Nodes (9): init(), nawiguj(), pokazLogowanie(), pokazPanel(), sprawdzSesje(), ustawJa(), wyloguj(), zaloguj() (+1 more)
 
 ### Community 80 - "SettingsViewModel.kt"
-Cohesion: 0.07
-Nodes (4): TrainingPhotoPreferences, UpdatePreferences, SettingsUiState, SettingsViewModel
+Cohesion: 0.06
+Nodes (5): TrainingPhotoPreferences, UpdatePreferences, SettingsUiState, SettingsViewModel, TrainingConsentTest
 
 ### Community 82 - "admin-pulpit.js"
 Cohesion: 0.33
 Nodes (9): kafel(), montuj(), obliczSkaleY(), pokaz(), renderujKafle(), renderujSieci(), renderujWykres(), svgEl() (+1 more)
 
 ### Community 83 - "admin_zip.rs"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (6): czas_dos(), naglowek_lokalny(), ROZMIAR_KAWALKA, Wpis, Zip, Zip<W>
 
 ### Community 84 - "admin-wersje.js"
@@ -479,12 +491,16 @@ Cohesion: 0.08
 Nodes (25): Bony (synchronizacja), `DELETE /ja` (wymaga tokenu), `DELETE /udostepnienia/:id` (wymaga tokenu), `GET /bony?od=<wersja>` (wymaga tokenu), `GET /ja` (wymaga tokenu), `GET /pub/u/:token` (publiczne, limit 120 żądań na minutę z IP), `GET /sieci` (publiczne), `GET /udostepnienia` (wymaga tokenu) (+17 more)
 
 ### Community 87 - "FakeKaucApi"
-Cohesion: 0.12
-Nodes (7): BasicResponseDto, DirectInvitesResponseDto, InvitePersonDto, ReceivedInviteDto, SendInviteRequest, SentInviteDto, FakeKaucApi
+Cohesion: 0.10
+Nodes (4): BasicResponseDto, InviteResponseDto, RequestBody, FakeKaucApi
 
 ### Community 88 - "admin-testerzy.js"
 Cohesion: 0.39
 Nodes (5): pokaz(), przefiltrowane(), renderuj(), usun(), zaladuj()
+
+### Community 90 - "Color.kt"
+Cohesion: 0.29
+Nodes (6): KaucColors, NetworkColors, parseNetworkColor(), toScheme(), 1.1 Kolory – `KaucColors` (theme/Color.kt), 5. Podsumowanie
 
 ### Community 91 - "1. Tokeny"
 Cohesion: 0.08
@@ -494,16 +510,16 @@ Nodes (24): 1.1 Kolory (HEX), 1.2 Typografia, 1.3 Zaokrąglenia, 1.4 Cienie, 1.5
 Cohesion: 0.08
 Nodes (23): 0.4.0 – udostępnianie kilku bonów naraz, Etap 0.4.0 – nowości (strona „Apka – ekrany”, 2:3), Etap 2a – Ekrany 1–6 apki (strona „Apka – ekrany”, 2:3), Etap 2b – Ekrany 7–12 apki (strona „Apka – ekrany”, 2:3), Etap 2c – Ekrany 13–18 apki (strona „Apka – ekrany”, 2:3), Etap 3a – Strona www, część 1 (strony „Strona – komponenty” 2:4 i „Strona – widoki” 2:5), Etap 3b – Strona www, część 2 (strona „Strona – widoki”, 2:5), Etap 3c – Panel admina (strona „Panel admina”, 2:6) (+15 more)
 
-### Community 93 - "GroupScreen.kt"
-Cohesion: 0.07
-Nodes (17): ArchiveScreen(), DetailRow(), formatUsedAt(), BirthDateField(), SelectableDates, GenderChoice(), labelRes(), ProfileFields() (+9 more)
+### Community 93 - "ProfileFields.kt"
+Cohesion: 0.06
+Nodes (12): KaucTextField(), valueStyle(), BirthDateField(), SelectableDates, GenderChoice(), labelRes(), ProfileFields(), ProfileMode (+4 more)
 
 ### Community 94 - "AppNotification"
 Cohesion: 0.08
-Nodes (25): AppNotification, AppUpdateAvailable, BecameGroupAdmin, GroupMemberJoined, GroupMemberLeft, IncompleteProfile, NewFriend, PendingInvite (+17 more)
+Nodes (23): AppNotification, AppUpdateAvailable, BecameGroupAdmin, GroupMemberJoined, GroupMemberLeft, IncompleteProfile, NewFriend, PendingInvite (+15 more)
 
 ### Community 95 - "ReportAttachmentsTest.kt"
-Cohesion: 0.35
+Cohesion: 0.16
 Nodes (6): LatestVersionDto, ReportDto, ReportRequest, ReportResponseDto, ReportsResponseDto, VersionResponseDto
 
 ### Community 96 - "admin-zgloszenia.js"
@@ -527,12 +543,12 @@ Cohesion: 0.83
 Nodes (3): drawBarcode(), drawQR(), rng()
 
 ### Community 108 - "ReportRepository"
-Cohesion: 0.16
-Nodes (11): asciiAt(), AttachmentValidationResult, Invalid, Valid, detectAttachmentMimeFromHeader(), normalizeAttachmentMime(), ReportRepository, validateAttachmentCandidate() (+3 more)
+Cohesion: 0.22
+Nodes (4): ReportRepository, ReportAttachmentsTest, FakeAttachmentSource, UploadedCall
 
-### Community 117 - "KaucApi"
-Cohesion: 0.09
-Nodes (9): GroupDto, GroupInviteDto, GroupMemberDto, GroupPreviewResponseDto, GroupResponseDto, InviteResponseDto, JoinGroupRequest, TransferAdminRequest (+1 more)
+### Community 117 - "GroupResponseDto"
+Cohesion: 0.20
+Nodes (8): GroupDto, GroupInviteDto, GroupMemberDto, GroupNameRequest, GroupPreviewResponseDto, GroupResponseDto, JoinGroupRequest, TransferAdminRequest
 
 ### Community 122 - "3. Ekrany (screens/)"
 Cohesion: 0.10
@@ -547,20 +563,20 @@ Cohesion: 0.16
 Nodes (14): assert, crypto, czekajNaSerwer(), DATA_DIR, { DatabaseSync }, fs, krok(), main() (+6 more)
 
 ### Community 126 - "AuthDtos.kt"
-Cohesion: 0.20
-Nodes (7): AuthResponseDto, DeleteAccountRequest, LoginRequest, MeResponseDto, ProfileDto, RegisterRequest, UserDto
+Cohesion: 0.18
+Nodes (8): toDto(), AuthResponseDto, DeleteAccountRequest, LoginRequest, MeResponseDto, ProfileDto, RegisterRequest, UserDto
 
 ### Community 127 - "2. Komponenty (components/)"
 Cohesion: 0.13
 Nodes (15): 2.10 StartupGate (StartupGate.kt) – ekran startowy, 2.11 KaucToastHost (KaucToastHost.kt) – komunikat (toast/snackbar), 2.12 StatBar (w screens/stats/StatsScreen.kt) – pasek kwoty (używany tylko na Statystykach), 2.13 Pozostałe elementy wspólne, 2.14 PlaceholderScreen (components/PlaceholderScreen.kt), 2.1 CircleIconButton (CircleIconButton.kt), 2.2 GradientButton (GradientButton.kt) – trzy warianty + stan wyłączony/ładowania, 2.3 KaucCard (KaucCard.kt) (+7 more)
 
-### Community 128 - "ShareScreen.kt"
-Cohesion: 0.12
-Nodes (13): NetworkAvatar(), AddSharedScreen(), SharedVoucherCard(), FriendsRow(), InfoText(), MultipleVouchersSummary(), ShareScreen(), shareScreenTitle() (+5 more)
+### Community 128 - "StatsScreen.kt"
+Cohesion: 0.08
+Nodes (20): KaucTopBar(), FriendsRow(), InfoText(), MultipleVouchersSummary(), ShareScreen(), shareScreenTitle(), VoucherSummary(), ShareUiState (+12 more)
 
 ### Community 129 - "ProfileViewModel.kt"
-Cohesion: 0.11
-Nodes (9): recipientsOf(), ProfileEvent, FormInvalid, NetworkError, Saved, ServerError, TooYoung, ProfileUiState (+1 more)
+Cohesion: 0.12
+Nodes (8): ProfileEvent, FormInvalid, NetworkError, Saved, ServerError, TooYoung, ProfileUiState, ProfileViewModel
 
 ### Community 130 - "KaucJuż – strona WWW i mały serwer"
 Cohesion: 0.14
@@ -568,22 +584,22 @@ Nodes (13): Budowanie lokalne, Cloudflare Tunnel (cloudflared), Dane, Jak powsta
 
 ### Community 131 - "NotificationsTest.kt"
 Cohesion: 0.26
-Nodes (7): buildNotificationList(), expiringVoucherNotificationId(), inviteNotificationId(), mergeLiveTimestamps(), updateNotificationId(), AppRelease, Network
+Nodes (8): NotificationRefreshResult, buildNotificationList(), expiringVoucherNotificationId(), inviteNotificationId(), mergeLiveTimestamps(), updateNotificationId(), InvitePersonDto, ReceivedInviteDto
 
 ### Community 132 - "1. Tokeny (theme/)"
-Cohesion: 0.22
-Nodes (8): NetworkColors, 4.1 Dolny pasek – zakładki (BottomTab), 4.2 Przejścia ekranów, 4.3 Mapa przepływów, 4.4 Lista tras (ekranów) – do ułożenia w Figmie, 4. Nawigacja (navigation/), 5. Podsumowanie, Specyfikacja wyglądu aplikacji KaucJuż – do odtworzenia w Figmie
+Cohesion: 0.17
+Nodes (11): 1.2 Cienie (`kaucShadow`, theme/Theme.kt), 1.3 Typografia (theme/Type.kt) – rodzina **Lato**, 1.4 Zaokrąglenia (theme/Shape.kt), 1.5 Odstępy i wymiary typowe, 1. Tokeny (theme/), 4.1 Dolny pasek – zakładki (BottomTab), 4.2 Przejścia ekranów, 4.3 Mapa przepływów (+3 more)
 
-### Community 133 - "RecognizedVoucher"
-Cohesion: 0.25
-Nodes (6): RecognizedVoucher, VoucherField, AMOUNT, EXPIRY, ISSUE_DATE, NETWORK
+### Community 133 - "SharedVouchersViewModel"
+Cohesion: 0.19
+Nodes (5): SharedVouchersEvent, Message, Text, SharedVouchersViewModel, Local
 
 ### Community 134 - "TrainingPhotoQueue.kt"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (4): FieldBox, VoucherLayout, TrainingPhotoQueue, StagedPhoto
 
 ### Community 135 - "formatGrosze"
-Cohesion: 0.31
+Cohesion: 0.24
 Nodes (3): formatGrosze(), parseKwotaDoGroszy(), MoneyTest
 
 ### Community 136 - "KaucJuż – kontrakt API, zmiany w wersji 0.3"
@@ -603,48 +619,40 @@ Cohesion: 0.24
 Nodes (9): AddSharedVoucherRequest, AddSharedVoucherResponseDto, CreateShareRequest, CreateShareResponseDto, PublicNetworkDto, PublicShareResponseDto, PublicVoucherDto, ShareDto (+1 more)
 
 ### Community 145 - "FriendDtos.kt"
-Cohesion: 0.26
+Cohesion: 0.29
 Nodes (9): AddFriendRequest, AddFriendResponseDto, FriendDto, FriendPreviewResponseDto, FriendsResponseDto, PersonDto, ReceivedShareDto, ReceivedSharesResponseDto (+1 more)
 
 ### Community 146 - "ReceivedViewModel.kt"
-Cohesion: 0.23
-Nodes (7): filterVisibleReceivedShares(), ReceivedEvent, Message, Text, ReceivedUiState, ReceivedViewModel, Local
+Cohesion: 0.20
+Nodes (6): ReceivedEvent, Message, Text, ReceivedUiState, ReceivedViewModel, Local
 
-### Community 150 - ".format"
-Cohesion: 0.23
-Nodes (8): ChartWithScale(), cleanBarLabel(), DetailCard(), formatScaleZl(), SectionTitle(), StatsScreen(), timeBarDimensions(), VBar()
+### Community 149 - "RecognitionFormTest.kt"
+Cohesion: 0.15
+Nodes (7): RecognizedVoucher, VoucherField, AMOUNT, EXPIRY, ISSUE_DATE, NETWORK, RecognitionFormTest
 
-### Community 151 - "Friend"
-Cohesion: 0.50
-Nodes (4): toDomain(), Friend, ReceivedShare, ReceivedVoucher
+### Community 150 - "VoucherEntity"
+Cohesion: 0.24
+Nodes (6): VoucherEntity, isOwnedBy(), toDomain(), toEntity(), toSyncDto(), VoucherMapperTest
+
+### Community 151 - "GroupMember"
+Cohesion: 0.28
+Nodes (9): toDomain(), GroupInvite, GroupInvitePreview, GroupMember, GroupCard(), GroupScreen(), memberName(), MemberRow() (+1 more)
 
 ### Community 152 - "VoucherViewModel.kt"
-Cohesion: 0.10
-Nodes (6): ArchiveItemUi, ArchiveUiState, ArchiveViewModel, UsedResult, VoucherDetailsUiState, VoucherViewModel
+Cohesion: 0.06
+Nodes (9): NetworkRepository, Network, Routes, ArchiveItemUi, ArchiveUiState, ArchiveViewModel, UsedResult, VoucherDetailsUiState (+1 more)
 
-### Community 155 - "1. Tokeny (theme/)"
-Cohesion: 0.25
-Nodes (7): toScheme(), 1.1 Kolory – `KaucColors` (theme/Color.kt), 1.2 Cienie (`kaucShadow`, theme/Theme.kt), 1.3 Typografia (theme/Type.kt) – rodzina **Lato**, 1.4 Zaokrąglenia (theme/Shape.kt), 1.5 Odstępy i wymiary typowe, 1. Tokeny (theme/)
+### Community 154 - "Voucher"
+Cohesion: 0.19
+Nodes (7): buildTimeBuckets(), niceScaleMaxGr(), rangeGranularity(), statDate(), statGroup(), last30DaysSums(), StatsLogicTest
 
-### Community 156 - "VoucherMapperTest.kt"
-Cohesion: 0.16
-Nodes (6): isOwnedBy(), toDomain(), toEntity(), toSyncDto(), VoucherMapperGroupTest, VoucherMapperTest
-
-### Community 157 - "VoucherFeaturesTest"
-Cohesion: 0.33
-Nodes (5): Czas odczytu i obróbka zdjęcia, Jak to działa, Rozpoznawanie bonów: nauka sieci, Uruchomienie, Wyniki, paczka 1 (46 zdjęć po odrzuceniu 3 duplikatów i bonu w euro)
-
-### Community 158 - "WalletScreen"
-Cohesion: 0.44
-Nodes (6): FilterPill(), NotificationsBellButton(), StatCard(), VoucherRow(), WalletHero(), WalletScreen()
+### Community 157 - "VoucherFeaturesTest.kt"
+Cohesion: 0.13
+Nodes (6): VoucherFeaturesTest, Czas odczytu i obróbka zdjęcia, Jak to działa, Rozpoznawanie bonów: nauka sieci, Uruchomienie, Wyniki, paczka 1 (46 zdjęć po odrzuceniu 3 duplikatów i bonu w euro)
 
 ### Community 159 - "NotificationModels.kt"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (18): toSnapshot(), FriendSnapshot, GroupMemberSnapshot, GroupSnapshot, PersistedNotification, PersistedNotificationKind, GROUP_BECAME_ADMIN, GROUP_MEMBER_JOINED (+10 more)
-
-### Community 160 - "scanBarcodes"
-Cohesion: 0.36
-Nodes (6): mapBarcodeFormat(), parseKaucAppLink(), scanBarcodes(), ScanOutcome, AppLink, Voucher
 
 ### Community 161 - "API 0.5 (zmiany względem 0.4.5)"
 Cohesion: 0.25
@@ -655,28 +663,28 @@ Cohesion: 0.40
 Nodes (5): TimeGranularity, DAY, MONTH, WEEK, YEAR
 
 ### Community 165 - "localdate"
-Cohesion: 0.15
+Cohesion: 0.22
 Nodes (6): VoucherStatus, ACTIVE, EXPIRED, EXPIRING, USED, daysUntil()
 
 ## Knowledge Gaps
 - **123 isolated node(s):** `Pending`, `Uploaded`, `Uploading`, `Network`, `FormInvalid` (+118 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1012 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1020 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **85 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `VoucherRepository` connect `VoucherRepository` to `AuthRepository`, `SessionStore`, `VoucherDao`, `ApiResult`, `ReceivedViewModel.kt`, `VoucherViewModel.kt`, `NotificationStore`, `NotificationCenterRepository`, `Inject`, `VoucherFormViewModel.kt`, `WalletViewModel.kt`, `TrainingPhotoWorker.kt`, `admin_wydania.rs`, `CommunityViewModel`, `KaucDatabase`, `AddSharedViewModel.kt`, `CodeKind`, `StatsViewModel.kt`, `KaucApi`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `VoucherRepository` connect `VoucherRepository` to `AddSharedViewModel.kt`, `WalletViewModel.kt`, `TrainingPhotoWorker.kt`, `KaucApi`, `Inject`, `SessionStore`, `admin_wydania.rs`, `VoucherDao`, `ApiResult`, `ReceivedViewModel.kt`, `KaucDatabase`, `VoucherViewModel.kt`, `FriendRepository`, `Inject`, `Voucher`, `VoucherFormViewModel.kt`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 97 inferred relationships involving `Zadanie` (e.g. with `blokada_uzytkownika()` and `czy_secure()`) actually correct?**
   _`Zadanie` has 97 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Pending`, `Uploaded`, `Uploading` to the rest of the system?**
   _123 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `AuthRepository` be split into smaller, more focused modules?**
-  _Cohesion score 0.10252100840336134 - nodes in this community are weakly interconnected._
-- **Why does `User` connect `AuthRepository` to `NotificationsTest.kt`, `4. Zmiana AI: własna sieć zamiast LLM`, `SettingsViewModel.kt`, `3. Milestone'y`, `ApiResult`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+  _Cohesion score 0.10338680926916222 - nodes in this community are weakly interconnected._
+- **Why does `KaucApi` connect `KaucApi` to `AuthRepository`, `VoucherRepository`, `NetworkModule.kt`, `ShareRepository`, `VoucherDto`, `ReportRepository.kt`, `KaucApi.kt`, `ReportRepository`, `FriendDtos.kt`, `ApiResult`, `UpdateRepository.kt`, `GroupResponseDto`, `FakeKaucApi`, `VoucherViewModel.kt`, `FriendRepository`, `AuthDtos.kt`, `ReportAttachmentsTest.kt`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 90 inferred relationships involving `Wynik` (e.g. with `blokada_uzytkownika()` and `do_prob()`) actually correct?**
   _`Wynik` has 90 INFERRED edges - model-reasoned connections that need verification._
 - **Should `WalletScreen.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.08909194745859508 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12240896358543417 - nodes in this community are weakly interconnected._

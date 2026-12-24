@@ -20,6 +20,7 @@ import pl.kaucjuz.app.data.repository.AuthRepository
 import pl.kaucjuz.app.data.repository.FriendRepository
 import pl.kaucjuz.app.data.session.Session
 import pl.kaucjuz.app.data.session.SessionStore
+import pl.kaucjuz.app.data.training.TrainingPhotoPreferences
 import pl.kaucjuz.app.data.update.UpdateCheck
 import pl.kaucjuz.app.data.update.UpdatePreferences
 import pl.kaucjuz.app.data.update.UpdateRepository
@@ -39,6 +40,7 @@ class MainViewModel @Inject constructor(
     private val updateRepository: UpdateRepository,
     private val updatePreferences: UpdatePreferences,
     private val friendRepository: FriendRepository,
+    private val trainingPreferences: TrainingPhotoPreferences,
 ) : ViewModel() {
 
     /** Dyskretna informacja o nowej wersji przy starcie (critical = bez aktualizacji część funkcji sieciowych przestanie działać). */
@@ -69,6 +71,14 @@ class MainViewModel @Inject constructor(
 
     val profileKnown: StateFlow<Boolean> = authRepository.profileKnown
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Zmieniła się treść zgody na zdjęcia do nauki, a użytkownik miał je włączone. */
+    val needsNewTrainingConsent: StateFlow<Boolean> = trainingPreferences.needsNewConsent
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun answerTrainingConsent(agreed: Boolean) {
+        viewModelScope.launch { trainingPreferences.setEnabled(agreed) }
+    }
 
     private val _pendingLink = MutableStateFlow<PendingLink?>(null)
     val pendingLink: StateFlow<PendingLink?> = _pendingLink.asStateFlow()

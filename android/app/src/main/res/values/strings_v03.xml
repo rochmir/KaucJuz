@@ -23,6 +23,8 @@
     <string name="settings_training_desc">Wysyłamy zdjęcie bonu, dane zatwierdzone w formularzu (sieć, kwotę i daty) oraz ich miejsce na zdjęciu. Bez informacji o Twoim koncie.</string>
     <string name="settings_training_wifi_title">Tylko przez Wi-Fi</string>
     <string name="settings_training_wifi_desc">Gdy wyłączone, zdjęcia wysyłamy też przez dane komórkowe.</string>
+    <string name="settings_training_dialog_renewed">Zmieniliśmy treść zgody, dlatego pytamy ponownie. Dopóki się nie zgodzisz, nie wysyłamy zdjęć.</string>
+    <string name="settings_training_refuse">Nie zgadzam się</string>
     <string name="settings_training_dialog_text">Po zapisaniu bonu dodanego ze zdjęcia wyślemy to zdjęcie, dane zatwierdzone w formularzu (sieć, kwotę, termin ważności, datę wydania) oraz miejsca tych danych i kodu na zdjęciu. Na zdjęciu widać cały bon, także jego kod. Nie dołączamy informacji o Twoim koncie. Służy to wyłącznie do uczenia rozpoznawania bonów.\n\nWysyłamy przez Wi-Fi lub dane komórkowe. W ustawieniach możesz wybrać tylko Wi-Fi albo w każdej chwili wyłączyć wysyłanie.</string>
 
     <!-- Wersja i aktualizacje -->
