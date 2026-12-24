@@ -156,6 +156,9 @@ async function testMigracjiV4DoV5() {
         uzytkownik_id TEXT PRIMARY KEY REFERENCES uzytkownicy(id) ON DELETE CASCADE,
         kod TEXT NOT NULL UNIQUE, wygasa INTEGER NOT NULL
       );
+      -- w prawdziwej bazie v4 tabela istnieje od v3; potrzebuje jej migracja 7
+      CREATE TABLE proby_nauki (id TEXT PRIMARY KEY, dzien TEXT NOT NULL, dane TEXT, pola TEXT, szerokosc INTEGER,
+        wysokosc INTEGER, status TEXT NOT NULL DEFAULT 'nowe', utworzono INTEGER NOT NULL, zweryfikowano INTEGER);
       INSERT INTO uzytkownicy (id, email_hmac, email_szyfr, haslo, utworzono, ostatnio_aktywny)
       VALUES ('u1', X'01', X'01', 'h', 1, 1);
       INSERT INTO zaproszenia_znajomych (uzytkownik_id, kod, wygasa) VALUES ('u1', 'ABC234', 1000);
@@ -165,7 +168,7 @@ async function testMigracjiV4DoV5() {
 
     await migrujSerwerem(tmpDir);
     const zmigrowana = new DatabaseSync(dbFile);
-    assert.equal(zmigrowana.prepare('PRAGMA user_version').get().user_version, 6);
+    assert.equal(zmigrowana.prepare('PRAGMA user_version').get().user_version, 7);
     assert.equal(zmigrowana.prepare('SELECT wygasa FROM zaproszenia_znajomych WHERE uzytkownik_id = ?').get('u1').wygasa, STALE_WYGASA);
     const tabela = zmigrowana.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='zaproszenia_bezposrednie'").get();
     const tabelaZal = zmigrowana.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='zgloszenia_zalaczniki'").get();
@@ -180,8 +183,8 @@ async function testMigracjiV4DoV5() {
 async function testy() {
   await testMigracjiV4DoV5();
   const db = new DatabaseSync(path.join(DATA_DIR, 'kaucjuz.db'));
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 6);
-  krok('migracja v5/v6: user_version=6, zaproszenia_bezposrednie i zgloszenia_zalaczniki');
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 7);
+  krok('migracja v5–v7: user_version=7, zaproszenia_bezposrednie i zgloszenia_zalaczniki');
 
   const ania = await zarejestruj('ania05@example.com', 'Ania', 'Kowalska');
   const bartek = await zarejestruj('bartek05@example.com', 'Bartek', 'Nowak');

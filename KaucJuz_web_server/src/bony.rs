@@ -43,6 +43,10 @@ struct BonWejscie {
     zmieniono: i64,
     rodzinny: Option<bool>,
     przywroc: Option<bool>,
+    // None = brak klucza (bez zmiany), Some(None) = jawny null (wyczyść)
+    puszki: Option<Option<i64>>,
+    butelki: Option<Option<i64>>,
+    tylko_placowka: Option<Option<bool>>,
 }
 
 struct BonWiersz {
@@ -61,6 +65,9 @@ struct BonWiersz {
     usuniety: i64,
     zmieniono: i64,
     rodzinny: i64,
+    puszki: Option<i64>,
+    butelki: Option<i64>,
+    tylko_placowka: Option<bool>,
 }
 
 impl BonWiersz {
@@ -81,6 +88,9 @@ impl BonWiersz {
             usuniety: w.get("usuniety")?,
             zmieniono: w.get("zmieniono")?,
             rodzinny: w.get("rodzinny")?,
+            puszki: w.get("puszki")?,
+            butelki: w.get("butelki")?,
+            tylko_placowka: w.get("tylko_placowka")?,
         })
     }
 }
@@ -217,6 +227,25 @@ fn waliduj_bon_wew(v: &Value, db: &Connection) -> Result<Result<BonWejscie, &'st
         Some(_) => return Ok(Err("pole \"przywroc\" musi być wartością logiczną (true/false)")),
     };
 
+    let liczba_opakowan = |klucz: &str| match b.get(klucz) {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(w) => calkowita(w).filter(|n| (0..=1000).contains(n)).map(|n| Some(Some(n))).ok_or(()),
+    };
+    let Ok(puszki) = liczba_opakowan("puszki") else {
+        return Ok(Err("pole \"puszki\" musi być liczbą całkowitą z zakresu 0–1000 lub null"));
+    };
+    let Ok(butelki) = liczba_opakowan("butelki") else {
+        return Ok(Err("pole \"butelki\" musi być liczbą całkowitą z zakresu 0–1000 lub null"));
+    };
+
+    let tylko_placowka = match b.get("tylkoPlacowka") {
+        None => None,
+        Some(Value::Null) => Some(None),
+        Some(Value::Bool(t)) => Some(Some(*t)),
+        Some(_) => return Ok(Err("pole \"tylkoPlacowka\" musi być wartością logiczną (true/false) lub null")),
+    };
+
     Ok(Ok(BonWejscie {
         id: id.to_string(),
         usuniety,
@@ -232,6 +261,9 @@ fn waliduj_bon_wew(v: &Value, db: &Connection) -> Result<Result<BonWejscie, &'st
         zmieniono,
         rodzinny,
         przywroc,
+        puszki,
+        butelki,
+        tylko_placowka,
     }))
 }
 
@@ -472,8 +504,9 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
 
                 db.execute(
                     "INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
-                                       uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+                                       uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny,
+                                       puszki, butelki, tylko_placowka, zrodlo_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
                     params![
                         b.id,
                         u.id,
@@ -492,6 +525,9 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                         teraz,
                         wersja_nowa,
                         i64::from(b.rodzinny == Some(true)),
+                        b.puszki.flatten(),
+                        b.butelki.flatten(),
+                        b.tylko_placowka.flatten(),
                     ],
                 )?;
                 przetworzone_bony.push(opis_bonu_po_id(&db, &app.krypto, &b.id, &mut cache)?);
@@ -536,6 +572,9 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
             let mut nowy_adres = istn_adres.clone();
             let mut nowy_zmieniono = istn.zmieniono;
             let mut nowy_rodzinny = istn.rodzinny;
+            let mut nowe_puszki = istn.puszki;
+            let mut nowe_butelki = istn.butelki;
+            let mut nowa_tylko_placowka = istn.tylko_placowka;
 
             if b.zmieniono > istn.zmieniono {
                 nowa_siec = b.siec.clone();
@@ -549,6 +588,10 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                 if let Some(r) = b.rodzinny {
                     nowy_rodzinny = i64::from(r);
                 }
+                // stara aplikacja nie wysyła tych kluczy, więc brak = bez zmiany
+                nowe_puszki = b.puszki.unwrap_or(istn.puszki);
+                nowe_butelki = b.butelki.unwrap_or(istn.butelki);
+                nowa_tylko_placowka = b.tylko_placowka.unwrap_or(istn.tylko_placowka);
             }
 
             // Usunięcie czyści pola szyfrowane na NULL
@@ -570,7 +613,10 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                 || nowy_typ_kodu != istn_typ_kodu
                 || nowy_adres != istn_adres
                 || nowy_zmieniono != istn.zmieniono
-                || nowy_rodzinny != istn.rodzinny;
+                || nowy_rodzinny != istn.rodzinny
+                || nowe_puszki != istn.puszki
+                || nowe_butelki != istn.butelki
+                || nowa_tylko_placowka != istn.tylko_placowka;
 
             if zmienil_sie {
                 let wersja_bonu = nastepna_wersja(&db)?;
@@ -602,7 +648,8 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                      SET siec = ?, kwota_gr = ?, termin = ?, data_wydania = ?,
                          kod_szyfr = ?, typ_kodu_szyfr = ?, adres_szyfr = ?,
                          uzyty = ?, uzyty_kiedy = ?, uzyty_przez_link = ?,
-                         usuniety = ?, zmieniono = ?, wersja = ?, rodzinny = ?
+                         usuniety = ?, zmieniono = ?, wersja = ?, rodzinny = ?,
+                         puszki = ?, butelki = ?, tylko_placowka = ?
                      WHERE id = ?",
                     params![
                         nowa_siec,
@@ -619,6 +666,9 @@ async fn synchronizuj_bony(app: &App, req: &mut Zadanie) -> Wynik {
                         nowy_zmieniono,
                         wersja_bonu,
                         nowy_rodzinny,
+                        nowe_puszki,
+                        nowe_butelki,
+                        nowa_tylko_placowka,
                         b.id,
                     ],
                 )?;

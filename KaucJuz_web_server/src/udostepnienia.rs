@@ -43,6 +43,9 @@ struct BonPelny {
     uzyty_kiedy: Option<i64>,
     usuniety: i64,
     zrodlo_id: Option<String>,
+    puszki: Option<i64>,
+    butelki: Option<i64>,
+    tylko_placowka: Option<bool>,
 }
 
 impl BonPelny {
@@ -61,6 +64,9 @@ impl BonPelny {
             uzyty_kiedy: w.get("uzyty_kiedy")?,
             usuniety: w.get("usuniety")?,
             zrodlo_id: w.get("zrodlo_id")?,
+            puszki: w.get("puszki")?,
+            butelki: w.get("butelki")?,
+            tylko_placowka: w.get("tylko_placowka")?,
         })
     }
 }
@@ -344,8 +350,9 @@ async fn dodaj_kopie(app: &App, req: &mut Zadanie) -> Wynik {
         let wersja = nastepna_wersja(&db)?;
         db.execute(
             "INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
-                               uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)",
+                               uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id,
+                               puszki, butelki, tylko_placowka)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)",
             params![
                 id,
                 u.id,
@@ -363,6 +370,9 @@ async fn dodaj_kopie(app: &App, req: &mut Zadanie) -> Wynik {
                 wersja,
                 i64::from(rodzinny),
                 korzen,
+                orig.puszki,
+                orig.butelki,
+                orig.tylko_placowka,
             ],
         )?;
         let mut cache = HashMap::new();
@@ -582,6 +592,7 @@ fn pobierz_pub_u(app: &App, req: &Zadanie, token: &str) -> Wynik {
     let mut q = db.prepare(
         "SELECT b.id, b.siec, b.kwota_gr, b.termin, b.kod_szyfr, b.typ_kodu_szyfr, b.adres_szyfr,
                 b.uzyty, b.uzyty_kiedy,
+                COALESCE(b.tylko_placowka, s.tylko_placowka, 0) AS tylko_placowka,
                 s.nazwa AS siec_nazwa, s.litera AS siec_litera, s.kolor AS siec_kolor
          FROM udostepnienia_bony ub
          JOIN bony b ON b.id = ub.bon_id
@@ -628,6 +639,7 @@ fn pobierz_pub_u(app: &App, req: &Zadanie, token: &str) -> Wynik {
                 "kod": app.krypto.odszyfruj(b.get::<_, Option<Vec<u8>>>("kod_szyfr")?.as_deref()),
                 "typKodu": app.krypto.odszyfruj(b.get::<_, Option<Vec<u8>>>("typ_kodu_szyfr")?.as_deref()),
                 "adres": app.krypto.odszyfruj(b.get::<_, Option<Vec<u8>>>("adres_szyfr")?.as_deref()),
+                "tylkoPlacowka": b.get::<_, bool>("tylko_placowka")?,
                 "uzyty": b.get::<_, i64>("uzyty")? == 1,
                 "uzytyKiedy": b.get::<_, Option<i64>>("uzyty_kiedy")?,
             }))

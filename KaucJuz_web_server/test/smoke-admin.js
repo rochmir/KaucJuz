@@ -395,27 +395,44 @@ async function testy() {
     { pola: [{ ...ramka, pole: 'cena' }] },
     { pola: [{ ...ramka, x: 0.8 }] },
     { pola: [{ ...ramka, y: -0.1 }] },
-    { pola: Array.from({ length: 11 }, () => ramka) },
+    { pola: Array.from({ length: 21 }, () => ramka) },
+    { dane: { puszki: -1 } },
+    { dane: { puszki: 1001 } },
+    { dane: { puszki: 1.5 } },
+    { dane: { butelki: '5' } },
+    { dane: { adres: 'a'.repeat(201) } },
+    { dane: { tylkoPlacowka: 'tak' } },
+    { dane: { dniWaznosci: 0 } },
+    { dane: { dniWaznosci: 731 } },
     { status: 'zatwierdzone' },
   ];
   for (const b of zleBody) {
     r = await wlasciciel.zapytaj('PUT', `/proby/${nowa.id}`, { body: b });
     assert.equal(r.status, 400, JSON.stringify(b));
   }
+  // termin z dni ważności liczy serwer: przez koniec roku, z nadpisaniem przysłanego
+  r = await wlasciciel.zapytaj('PUT', `/proby/${nowa.id}`, { body: { dane: { dataWydania: '2026-12-15', dniWaznosci: 30, termin: '2026-01-01' } } });
+  assert.equal(r.status, 200, r.tekst);
+  assert.deepEqual(r.json.proba.dane, { dataWydania: '2026-12-15', dniWaznosci: 30, termin: '2027-01-14' });
+  r = await wlasciciel.zapytaj('PUT', `/proby/${nowa.id}`, { body: { dane: { dniWaznosci: 30, termin: '2026-12-31', adres: '   ' } } });
+  assert.equal(r.status, 200, r.tekst);
+  assert.deepEqual(r.json.proba.dane, { dniWaznosci: 30 }, 'bez daty wydania nie ma terminu, pusty adres pominięty');
+  const daneNowe = { puszki: 0, butelki: 12, adres: 'ul. Łąkowa 5, Łódź', tylkoPlacowka: false, dniWaznosci: 60 };
   r = await wlasciciel.zapytaj('PUT', `/proby/${nowa.id}`, {
     body: {
-      dane: { siec: siecId, kwotaGr: 650, termin: '2026-12-31', dataWydania: '2026-11-01' },
+      dane: { siec: siecId, kwotaGr: 650, dataWydania: '2026-11-01', ...daneNowe, adres: `  ${daneNowe.adres}  ` },
       pola: [
         { pole: 'siec', x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
         { pole: 'kwota', x: 0.5, y: 0.5, w: 0.5, h: 0.5 },
         { pole: 'kod', x: 0, y: 0.8, w: 1, h: 0.2 },
+        ...['termin', 'puszki', 'butelki', 'adres', 'tylkoPlacowka'].map((pole) => ({ ...ramka, pole })),
       ],
       status: 'zweryfikowane',
     },
   });
   assert.equal(r.status, 200, r.tekst);
   assert.equal(r.json.proba.status, 'zweryfikowane');
-  assert.equal(r.json.proba.dane.kwotaGr, 650);
+  assert.deepEqual(r.json.proba.dane, { siec: siecId, kwotaGr: 650, dataWydania: '2026-11-01', termin: '2026-12-31', ...daneNowe });
   assert.ok(r.json.proba.zweryfikowano > 0);
   // druga próba: zweryfikowana, ale bez ramek – nie trafi do eksportu
   r = await wlasciciel.zapytaj('PUT', `/proby/${stara.id}`, { body: { status: 'zweryfikowane' } });
@@ -429,10 +446,10 @@ async function testy() {
   assert.deepEqual(Object.keys(zip).sort(), ['README.txt', 'annotations.json', `images/${nowa.id}.jpg`].sort());
   assert.ok(zip[`images/${nowa.id}.jpg`].equals(jpeg));
   const coco = JSON.parse(zip['annotations.json'].toString('utf8'));
-  assert.deepEqual(coco.categories.map((c) => c.name), ['siec', 'kwota', 'dataWydania', 'termin', 'kod']);
+  assert.deepEqual(coco.categories.map((c) => c.name), ['siec', 'kwota', 'dataWydania', 'termin', 'kod', 'puszki', 'butelki', 'adres', 'tylkoPlacowka']);
   assert.equal(coco.images.length, 1);
   assert.deepEqual(coco.images[0], { id: 1, file_name: `images/${nowa.id}.jpg`, width: 60, height: 40 });
-  assert.equal(coco.annotations.length, 3);
+  assert.equal(coco.annotations.length, 8);
   const aKwota = coco.annotations.find((a) => a.category_id === 2);
   assert.deepEqual(aKwota.bbox, [30, 20, 30, 20]);
   assert.equal(aKwota.area, 600);
@@ -441,6 +458,9 @@ async function testy() {
   assert.equal(aKwota.attributes.wartosc, 650);
   assert.equal(coco.annotations.find((a) => a.category_id === 1).attributes.wartosc, siecId);
   assert.equal(coco.annotations.find((a) => a.category_id === 5).attributes.wartosc, undefined);
+  const atrybuty = (kat) => coco.annotations.find((a) => a.category_id === kat).attributes;
+  assert.deepEqual(atrybuty(4), { wartosc: '2026-12-31', dniWaznosci: 60 });
+  assert.deepEqual([6, 7, 8, 9].map((k) => atrybuty(k).wartosc), [0, 12, daneNowe.adres, false]);
   const readme = zip['README.txt'].toString('utf8');
   assert.ok(readme.includes('CocoDetection'));
   krok('próby: dopisanie zdjęć z dysku, filtry, walidacja PUT, zapis ramek, eksport COCO ZIP');

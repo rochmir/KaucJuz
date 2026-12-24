@@ -432,6 +432,14 @@ async fn pulpit(app: &App) -> Wynik {
     let proby = grupuj(&db, "proby_nauki", "status", &["nowe", "zweryfikowane", "odrzucone"])?;
     let pary = liczba(&db, "SELECT COUNT(*) AS n FROM znajomi", [])? / 2;
     let grupy = liczba(&db, "SELECT COUNT(*) AS n FROM grupy", [])?;
+    // bez kopii z udostępnień, żeby nie liczyć tych samych opakowań dwa razy
+    let opakowania = db.query_row(
+        "SELECT COALESCE(SUM(puszki), 0), COALESCE(SUM(butelki), 0),
+                COUNT(CASE WHEN puszki IS NOT NULL OR butelki IS NOT NULL THEN 1 END)
+         FROM bony WHERE usuniety = 0 AND zrodlo_id IS NULL",
+        [],
+        |r| Ok(json!({"puszki": r.get::<_, i64>(0)?, "butelki": r.get::<_, i64>(1)?, "bonow": r.get::<_, i64>(2)?})),
+    )?;
     let wersja = db
         .query_row("SELECT kod, nazwa FROM wydania ORDER BY kod DESC LIMIT 1", [], |r| {
             Ok(json!({"kod": r.get::<_, i64>(0)?, "nazwa": r.get::<_, String>(1)?}))
@@ -442,6 +450,7 @@ async fn pulpit(app: &App) -> Wynik {
         "ok": true,
         "konta": konta,
         "bony": bony,
+        "opakowania": opakowania,
         "wgSieci": wg_sieci,
         "dziennie": dziennie,
         "linki": linki,

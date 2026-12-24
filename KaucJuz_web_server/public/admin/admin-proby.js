@@ -14,7 +14,11 @@
     { id: 'kwota', etykieta: 'Kwota', kolor: '#16D67A', tekstNaKolorze: '#0C2419' },
     { id: 'dataWydania', etykieta: 'Data wydania', kolor: '#FFC22E', tekstNaKolorze: '#0C2419' },
     { id: 'termin', etykieta: 'Termin', kolor: '#FF5C5C', tekstNaKolorze: '#0C2419' },
-    { id: 'kod', etykieta: 'Kod', kolor: '#A855F7', tekstNaKolorze: '#FFFFFF' }
+    { id: 'kod', etykieta: 'Kod', kolor: '#A855F7', tekstNaKolorze: '#FFFFFF' },
+    { id: 'puszki', etykieta: 'Puszki', kolor: '#00CFE8', tekstNaKolorze: '#0C2419' },
+    { id: 'butelki', etykieta: 'Butelki', kolor: '#C0187A', tekstNaKolorze: '#FFFFFF' },
+    { id: 'adres', etykieta: 'Adres sklepu', kolor: '#8B4A1F', tekstNaKolorze: '#FFFFFF' },
+    { id: 'tylkoPlacowka', etykieta: 'Tylko ta placówka', kolor: '#55606E', tekstNaKolorze: '#FFFFFF' }
   ];
   const POLE_PO_ID = Object.fromEntries(POLA.map((p) => [p.id, p]));
   const STATUSY = { nowe: ['Do weryfikacji', 'ostrzezenie'], zweryfikowane: ['Zweryfikowane', 'zielony'], odrzucone: ['Odrzucone', 'szary'] };
@@ -101,9 +105,35 @@
     // dane od użytkownika
     w.siec = el('select', { className: 'pole-tekstowe', id: 'wer-siec', onChange: oznaczZmiane });
     w.kwota = el('input', { type: 'text', inputmode: 'decimal', className: 'pole-tekstowe', id: 'wer-kwota', placeholder: 'np. 6,00', autocomplete: 'off', onInput: oznaczZmiane });
-    w.dataWyd = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-data-wyd', onChange: oznaczZmiane });
+    const zmianaZPodgladem = () => { oznaczZmiane(); odswiezZalezne(); };
+    w.siec.addEventListener('change', odswiezZalezne);
+    w.dataWyd = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-data-wyd', onInput: zmianaZPodgladem, onChange: zmianaZPodgladem });
     w.termin = el('input', { type: 'date', className: 'pole-tekstowe', id: 'wer-termin', onChange: oznaczZmiane });
-    const grupa = (et, input) => el('div', { className: 'pole-grupa' }, el('label', { className: 'etykieta-pola', htmlFor: input.id }, et), input);
+    w.dni = el('input', { type: 'number', min: '1', max: '730', step: '1', inputmode: 'numeric', className: 'pole-tekstowe', id: 'wer-dni', onInput: zmianaZPodgladem });
+    const liczba = (id) => el('input', { type: 'number', min: '0', max: '1000', step: '1', inputmode: 'numeric', className: 'pole-tekstowe', id, onInput: oznaczZmiane });
+    w.puszki = liczba('wer-puszki');
+    w.butelki = liczba('wer-butelki');
+    w.adres = el('input', { type: 'text', maxlength: '200', className: 'pole-tekstowe', id: 'wer-adres', autocomplete: 'off', onInput: oznaczZmiane });
+    w.tylkoPlacowka = el('select', { className: 'pole-tekstowe', id: 'wer-tylko-placowka', 'aria-describedby': 'wer-placowka-podp', onChange: zmianaZPodgladem },
+      el('option', { value: '' }, '— nie określono —'),
+      el('option', { value: 'tak' }, 'Tak'),
+      el('option', { value: 'nie' }, 'Nie'));
+    w.placowkaPodp = el('p', { className: 'pole-podpowiedz', id: 'wer-placowka-podp' });
+    const grupa = (et, input, ...reszta) => el('div', { className: 'pole-grupa' }, el('label', { className: 'etykieta-pola', htmlFor: input.id }, et), input, reszta);
+
+    // termin: data wprost albo liczba dni od wydania
+    const radio = () => el('input', { type: 'radio', name: 'wer-tryb-terminu', onChange: zmianaZPodgladem });
+    w.trybData = radio();
+    w.trybDni = radio();
+    w.grupaTermin = grupa('Data ważności', w.termin);
+    w.podgladTerminu = el('p', { className: 'pole-podpowiedz', 'aria-live': 'polite' });
+    w.grupaDni = grupa('Liczba dni (1–730)', w.dni);
+    const termin = el('fieldset', { className: 'wer-termin' },
+      el('legend', { className: 'etykieta-pola' }, 'Termin ważności'),
+      el('div', { className: 'wer-tryby' },
+        el('label', { className: 'wer-tryb' }, w.trybData, 'Data'),
+        el('label', { className: 'wer-tryb' }, w.trybDni, 'Dni od wydania')),
+      w.grupaTermin, w.grupaDni, w.podgladTerminu);
 
     // narzędzia mapowania
     w.przyciskiPol = POLA.map((p, i) => {
@@ -134,9 +164,12 @@
       el('p', { className: 'pole-podpowiedz' }, 'Popraw, jeśli na zdjęciu widać co innego.'),
       grupa('Sieć', w.siec),
       el('div', { className: 'siatka-dwa-pola' }, grupa('Kwota (zł)', w.kwota), grupa('Data wydania', w.dataWyd)),
-      grupa('Termin ważności', w.termin),
+      termin,
+      el('div', { className: 'siatka-dwa-pola' }, grupa('Puszki', w.puszki), grupa('Butelki', w.butelki)),
+      grupa('Adres sklepu', w.adres),
+      grupa('Ważny tylko w tej placówce', w.tylkoPlacowka, w.placowkaPodp),
       el('h3', { className: 'wer-h' }, 'Mapowanie pól na zdjęciu'),
-      el('p', { className: 'pole-podpowiedz' }, 'Wybierz pole (klawisze 1–5) i przeciągnij prostokąt na zdjęciu. Ramkę można zaznaczyć, przesunąć, zmienić jej rozmiar uchwytami albo usunąć (Delete).'),
+      el('p', { className: 'pole-podpowiedz' }, `Wybierz pole (klawisze 1–${POLA.length}) i przeciągnij prostokąt na zdjęciu. To samo pole można zaznaczyć kilka razy (np. kilka linii z butelkami). Ramkę można zaznaczyć, przesunąć, zmienić jej rozmiar uchwytami albo usunąć (Delete).`),
       el('div', { className: 'wer-pola-siatka' }, w.przyciskiPol),
       w.listaRamek,
       el('div', { className: 'wer-akcje' }, w.btnZatwierdz, w.btnOdrzuc, w.btnZapisz),
@@ -217,6 +250,15 @@
     w.kwota.value = typeof dane.kwotaGr === 'number' ? (dane.kwotaGr / 100).toFixed(2).replace('.', ',') : '';
     w.dataWyd.value = dane.dataWydania || '';
     w.termin.value = dane.termin || '';
+    const maDni = typeof dane.dniWaznosci === 'number';
+    w.dni.value = maDni ? String(dane.dniWaznosci) : '';
+    w.trybDni.checked = maDni;
+    w.trybData.checked = !maDni;
+    w.puszki.value = typeof dane.puszki === 'number' ? String(dane.puszki) : '';
+    w.butelki.value = typeof dane.butelki === 'number' ? String(dane.butelki) : '';
+    w.adres.value = dane.adres || '';
+    w.tylkoPlacowka.value = dane.tylkoPlacowka === true ? 'tak' : dane.tylkoPlacowka === false ? 'nie' : '';
+    odswiezZalezne();
 
     w.licznik.textContent = `${idx + 1} z ${W.elementy.length}`;
     w.btnPoprz.disabled = idx <= 0;
@@ -269,6 +311,33 @@
   }
 
   function oznaczZmiane() { W.brudny = true; }
+
+  // Widoczność trybu terminu, podgląd wyliczonej daty i podpowiedź o sieci.
+  function odswiezZalezne() {
+    const w = W.wezly;
+    const trybDni = w.trybDni.checked;
+    w.grupaTermin.hidden = trybDni;
+    w.grupaDni.hidden = !trybDni;
+    let podglad = '';
+    if (trybDni) {
+      const dni = Number(w.dni.value);
+      const data = new Date(w.dataWyd.value + 'T00:00:00Z');
+      if (!w.dataWyd.value || isNaN(data)) podglad = 'Uzupełnij datę wydania, aby wyliczyć termin';
+      else if (!Number.isInteger(dni) || dni < 1 || dni > 730) podglad = 'Wpisz liczbę dni od 1 do 730.';
+      else {
+        data.setUTCDate(data.getUTCDate() + dni);
+        const dwa = (n) => String(n).padStart(2, '0');
+        podglad = `Termin: ${dwa(data.getUTCDate())}.${dwa(data.getUTCMonth() + 1)}.${data.getUTCFullYear()}`;
+      }
+    }
+    // bez zmiany tekstu nie ruszamy węzła, żeby czytnik ekranu nie powtarzał komunikatu
+    if (w.podgladTerminu.textContent !== podglad) w.podgladTerminu.textContent = podglad;
+    const siec = siecSlownik.find((s) => s.id === w.siec.value);
+    const domyslnie = !!(siec && siec.tylkoPlacowka && !w.tylkoPlacowka.value);
+    // sam hidden nie wystarczy: aria-describedby czyta też ukryty tekst
+    w.placowkaPodp.textContent = domyslnie ? 'Domyślnie dla tej sieci: tylko placówka wydania' : '';
+    w.placowkaPodp.hidden = !domyslnie;
+  }
 
   // ----- narzędzia i lista ramek -----
   function wybierzNarzedzie(id) {
@@ -533,11 +602,25 @@
     const kw = w.kwota.value.trim().replace(/\s/g, '').replace(',', '.');
     if (kw !== '') {
       const n = Number(kw);
-      if (!isFinite(n) || n < 0 || n > 100000) return { blad: 'Niepoprawna kwota.' };
+      if (!isFinite(n) || n < 0 || n > 100000) return { blad: 'Niepoprawna kwota.', pole: w.kwota };
       dane.kwotaGr = Math.round(n * 100);
     }
-    if (w.termin.value) dane.termin = w.termin.value;
     if (w.dataWyd.value) dane.dataWydania = w.dataWyd.value;
+    const liczby = [['puszki', w.puszki, 0, 1000, 'Puszki'], ['butelki', w.butelki, 0, 1000, 'Butelki']];
+    if (w.trybDni.checked) liczby.push(['dniWaznosci', w.dni, 1, 730, 'Liczba dni']);
+    else if (w.termin.value) dane.termin = w.termin.value;
+    for (const [klucz, pole, min, max, nazwa] of liczby) {
+      // przy błędnym wpisie value jest puste – bez badInput uznalibyśmy to za „nie podano”
+      const n = Number(pole.value);
+      // pusta liczba dni skasowałaby po cichu dotychczasowy termin
+      if (pole.validity.badInput || (pole === w.dni && pole.value === '') || (pole.value !== '' && (!Number.isInteger(n) || n < min || n > max))) {
+        return { blad: `${nazwa}: podaj liczbę całkowitą od ${min} do ${max}.`, pole };
+      }
+      if (pole.value !== '') dane[klucz] = n;
+    }
+    const adres = w.adres.value.trim();
+    if (adres) dane.adres = adres;
+    if (w.tylkoPlacowka.value) dane.tylkoPlacowka = w.tylkoPlacowka.value === 'tak';
     return { dane };
   }
 
@@ -552,7 +635,7 @@
       return;
     }
     const z = zbierzDane();
-    if (z.blad) { KJ.toast(z.blad, 'blad'); W.wezly.kwota.focus(); return; }
+    if (z.blad) { KJ.toast(z.blad, 'blad'); z.pole.focus(); return; }
 
     W.zajety = true;
     odswiezPrzyciski();
@@ -572,7 +655,7 @@
       return;
     }
     rekord.status = nowyStatus;
-    rekord.dane = z.dane;
+    rekord.dane = (odp.proba && odp.proba.dane) || z.dane; // serwer wylicza termin z dni
     rekord.pola = pola;
     W.brudny = false;
     KJ.toast(nowyStatus === 'zweryfikowane' ? 'Zatwierdzono' : nowyStatus === 'odrzucone' ? 'Odrzucono' : 'Zapisano', 'sukces', 1800);
@@ -636,7 +719,7 @@
     if (wPolu || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); idz(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); idz(1); }
-    else if (e.key >= '1' && e.key <= '5') { wybierzNarzedzie(POLA[Number(e.key) - 1].id); }
+    else if (/^[1-9]$/.test(e.key) && POLA[e.key - 1]) { wybierzNarzedzie(POLA[e.key - 1].id); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && W.zaznaczona >= 0) { e.preventDefault(); usunRamke(W.zaznaczona); }
   });
 

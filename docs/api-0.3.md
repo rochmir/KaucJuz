@@ -50,8 +50,13 @@ APK wgrywają ręcznie administratorzy w panelu. Najnowsza wersja = największy 
 `GET /regulamin` (publiczne, JSON): `{"ok": true, "wersja": 2, "md": "# Regulamin ...", "zmieniono": 1760000000000}`. Strona `GET /regulamin.html` (i `/regulamin`) renderuje Markdown w przeglądarce (`public/js/md.js`, bez zewnętrznych bibliotek, z ucieczką HTML). Panel używa tego samego `md.js` w podglądzie.
 
 ## Zdjęcia do nauki z danymi (opt-in „Pomagam uczyć KaucJuż”)
-`POST /api/zdjecia` (bez tokenu, anonimowo) przyjmuje dodatkowy opcjonalny nagłówek `X-Dane` = JSON zakodowany base64url (≤ 1 kB): `{"siec": "biedronka", "kwotaGr": 600, "termin": "2026-12-31", "dataWydania": "2026-11-01", "pola": [ramki]}` – wyłącznie dane zatwierdzone przez użytkownika w formularzu (nigdy kod bonu, adres ani id konta). Serwer waliduje pola (błędne odrzuca po cichu), odczytuje rozmiar JPEG z nagłówka SOF i zapisuje wiersz w `proby_nauki`. Odpowiedź bez zmian: `{"ok": true}`. Zdjęcia bez wiersza w tabeli (sprzed 0.3) są dopisywane przy pierwszym listowaniu w panelu.
-Ramki (`pola`): lista `{"pole": "siec"|"kwota"|"dataWydania"|"termin"|"kod", "x", "y", "w", "h"}` we współrzędnych względnych 0–1 (lewy górny róg + rozmiar), odczytana przez aplikację (od 0.6.0) i poprawiana przez admina. W `X-Dane` jedna błędna ramka odrzuca całą listę `pola`, a pozostałe dane zostają.
+`POST /api/zdjecia` (bez tokenu, anonimowo) przyjmuje dodatkowy opcjonalny nagłówek `X-Dane` = JSON zakodowany base64url (≤ 4096 znaków po zakodowaniu, ≤ 3072 bajty po dekodowaniu): `{"siec": "biedronka", "kwotaGr": 600, "termin": "2026-12-31", "dataWydania": "2026-11-01", "pola": [ramki], "puszki": 2, "butelki": 1, "adres": "ul. Przykładowa 1, Wrocław", "tylkoPlacowka": true, "dniWaznosci": 365}` – wyłącznie dane zatwierdzone przez użytkownika w formularzu (nigdy kod bonu ani id konta). Serwer waliduje pola (błędne pojedyncze pola pomija po cichu), odczytuje rozmiar JPEG z nagłówka SOF i zapisuje wiersz w `proby_nauki`. Odpowiedź bez zmian: `{"ok": true}`. Zdjęcia bez wiersza w tabeli (sprzed 0.3) są dopisywane przy pierwszym listowaniu w panelu.
+- `puszki`, `butelki`: 0–1000.
+- `adres`: tekst po przycięciu, 1–200 znaków; pusty jest pomijany.
+- `tylkoPlacowka`: bool; brak klucza = nie określono.
+- `dniWaznosci`: 1–730, liczba dni ważności od `dataWydania`. Gdy podano `dniWaznosci` i `dataWydania`, serwer liczy `termin` = `dataWydania` + `dniWaznosci` i nadpisuje przysłany termin. Gdy jest `dniWaznosci` bez `dataWydania`, dni zapisujemy, a termin pomijamy.
+
+Ramki (`pola`): lista `{"pole": "siec"|"kwota"|"dataWydania"|"termin"|"kod"|"puszki"|"butelki"|"adres"|"tylkoPlacowka", "x", "y", "w", "h"}` we współrzędnych względnych 0–1 (lewy górny róg + rozmiar), odczytana przez aplikację (od 0.6.0) i poprawiana przez admina. Kolejność pól = id kategorii COCO: siec 1 … kod 5 (niezmienne), puszki 6, butelki 7, adres 8, tylkoPlacowka 9. Maks. 20 ramek na zdjęcie; to samo pole może wystąpić kilka razy. W `X-Dane` jedna błędna ramka odrzuca całą listę `pola`, a pozostałe dane zostają.
 
 ## Panel admina (0.3)
 Logowanie kontem aplikacji (e-mail + hasło) z rangą `admin` albo `owner`; sesja i CSRF jak dotąd (ciasteczko `kj_admin`, nagłówek `X-Admin-CSRF`); ranga i blokada sprawdzane przy każdym żądaniu (zmiana rangi lub blokada kończy dostęp od razu). `POST /admin/logowanie` `{"email","haslo"}` → `{"ok": true, "csrf", "ja": {"id","emailMaska","ranga"}}`; `GET /admin/sesja` zwraca też `ja`. Zwykły użytkownik dostaje 401 `ZLE_DANE_LOGOWANIA` (jak przy złym haśle).
@@ -59,15 +64,15 @@ Wszystkie listy: `?szukaj=&strona=&...filtry`, 50 na stronę, odpowiedź `{"ok",
 
 | Ścieżka | Działanie |
 |---|---|
-| `GET /admin/pulpit` | jak dotąd + `rangi:{"user","admin","owner"}`, `zgloszenia:{"nowe","przyjete","odrzucone","zrobione"}`, `proby:{"nowe","zweryfikowane","odrzucone"}`, `znajomi:{"pary"}`, `grupy:{"liczba"}`, `wersja:{"kod","nazwa"}\|null` |
+| `GET /admin/pulpit` | jak dotąd + `rangi:{"user","admin","owner"}`, `zgloszenia:{"nowe","przyjete","odrzucone","zrobione"}`, `proby:{"nowe","zweryfikowane","odrzucone"}`, `znajomi:{"pary"}`, `grupy:{"liczba"}`, `wersja:{"kod","nazwa"}\|null`, `opakowania:{"puszki","butelki","bonow"}` (z bonów nieusuniętych, bez kopii z udostępnień; `bonow` = bony z co najmniej jedną z liczb) |
 | `GET /admin/uzytkownicy?szukaj=&ranga=&zablokowany=0\|1&aktywny=7\|30\|90&od=&do=&strona=` | filtry: ranga, blokada, aktywność (dni), data utworzenia (`RRRR-MM-DD`); wiersz ma nowe pole `ranga` |
 | `POST /admin/uzytkownicy/:id/ranga` `{"ranga":"admin"\|"user"}` | tylko `owner`; nie można zmienić rangi właściciela ani samego siebie |
 | `GET /admin/sieci?szukaj=&aktywna=0\|1` | filtr; wiersz ma dodatkowo `bonow` |
 | `GET /admin/proby?status=&siec=&od=&do=&strona=` | lista zdjęć do nauki: `{"id","dzien","status","dane","pola","utworzono"}` |
 | `GET /admin/proby/:id/zdjecie` | JPEG |
-| `PUT /admin/proby/:id` `{"dane":{...},"pola":[...],"status":"zweryfikowane"\|"odrzucone"\|"nowe"}` | poprawa danych, ramek i statusu |
+| `PUT /admin/proby/:id` `{"dane":{...},"pola":[...],"status":"zweryfikowane"\|"odrzucone"\|"nowe"}` | poprawa danych, ramek i statusu; `dane` przyjmuje te same klucze co `X-Dane` (`puszki`, `butelki`, `adres`, `tylkoPlacowka`, `dniWaznosci`), z tymi samymi zasadami; przy `dniWaznosci` i `dataWydania` termin liczy serwer |
 | `DELETE /admin/proby/:id` | usuwa zdjęcie i wiersz |
-| `GET /admin/proby/eksport.zip?status=zweryfikowane` | ZIP: `images/*.jpg`, `annotations.json` (COCO: `images`, `annotations` z `bbox` w pikselach `[x,y,w,h]`, `categories` = pola, `attributes.wartosc` = wartość pola), `README.txt` |
+| `GET /admin/proby/eksport.zip?status=zweryfikowane` | ZIP: `images/*.jpg`, `annotations.json` (COCO: `images`, `annotations` z `bbox` w pikselach `[x,y,w,h]`, `categories` = pola, `attributes.wartosc` = wartość pola: liczba dla puszek i butelek, tekst dla adresu, bool dla tylkoPlacowka; dla `termin` data `RRRR-MM-DD` jak dotąd, a gdy podano dni, dodatkowo `attributes.dniWaznosci`), `README.txt` |
 | `GET /admin/zgloszenia?status=&typ=&szukaj=&strona=` | wiersz: `id`, `typ`, `tresc`, `status`, `wersjaApp`, `notatka`, `odpowiedz`, `uzytkownik` (maska e-maila lub `null`), `utworzono`, `zmieniono` |
 | `PUT /admin/zgloszenia/:id` `{"status","notatka","odpowiedz"}` | weryfikacja zgłoszenia |
 | `GET /admin/regulamin` | `{"ok", "aktualny":{"wersja","md","utworzono"}, "historia":[{"wersja","utworzono"}]}`; `GET /admin/regulamin/:wersja` – pełna treść |
@@ -78,3 +83,6 @@ Wszystkie listy: `?szukaj=&strona=&...filtry`, 50 na stronę, odpowiedź `{"ok",
 | `GET /admin/wydania/:id/apk` | pobranie dowolnego (także archiwalnego) APK – tylko panel |
 
 Panel nie pokazuje kodów bonów ani treści bonów kont; e-maile są maskowane. Jawne są tylko zdjęcia przesłane z opt-in.
+
+## Migracja `user_version = 7`
+Jedna transakcja: w tabeli `bony` dochodzą 3 kolumny nullable (`puszki`, `butelki`, `tylko_placowka`). Zdjęcia do nauki o statusie `zweryfikowane` wracają do `nowe` (`zweryfikowano` = `NULL`), czyli do „Do weryfikacji”; ich dane i ramki zostają. Odrzucone zdjęcia bez zmian. Potem `user_version = 7`.
