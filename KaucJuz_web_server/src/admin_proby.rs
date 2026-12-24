@@ -390,7 +390,7 @@ fn czy_liczba_01(v: Option<&Value>) -> Option<f64> {
     v.and_then(Value::as_f64).filter(|n| n.is_finite() && (0.0..=1.0).contains(n))
 }
 
-fn waliduj_pola(pola: &Value) -> Result<Value, Blad> {
+pub fn waliduj_pola(pola: &Value) -> Result<Value, Blad> {
     let Some(lista) = pola.as_array().filter(|l| l.len() <= MAX_RAMEK) else {
         return Err(Blad::dane(format!("Pole \"pola\" musi być listą (maks. {MAX_RAMEK} ramek).")));
     };

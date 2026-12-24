@@ -23,8 +23,8 @@ android {
         applicationId = "pl.kaucjuz.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.6.0"
 
         val apiUrl = providers.gradleProperty("kaucjuz.apiUrl").getOrElse("https://kaucjuz.pl")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
@@ -115,6 +115,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.executorch.android)
     implementation(libs.zxing.core)
 
     implementation(libs.androidx.work.runtime.ktx)

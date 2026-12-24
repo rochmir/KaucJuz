@@ -2,7 +2,7 @@ package pl.kaucjuz.app.data.training
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -10,9 +10,14 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import pl.kaucjuz.app.data.recognition.FieldBox
+import pl.kaucjuz.app.data.recognition.VoucherLayout
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -21,7 +26,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Metadane zatwierdzone przez użytkownika w formularzu bonu (nigdy kod bonu, adres ani id konta).
+ * Metadane zatwierdzone przez użytkownika w formularzu bonu (nigdy kod bonu, adres ani id konta)
+ * i ramki tych pól na zdjęciu; admin już tylko je poprawia.
  * Wysyłane razem ze zdjęciem w nagłówku X-Dane (base64url JSON, do 1 kB).
  */
 data class TrainingMetadata(
@@ -29,12 +35,26 @@ data class TrainingMetadata(
     val amountGr: Int,
     val expiry: String,
     val issueDate: String? = null,
+    val boxes: List<FieldBox> = emptyList(),
 ) {
     fun toJson(): String = buildJsonObject {
         put("siec", network)
         put("kwotaGr", amountGr)
         put("termin", expiry)
         if (!issueDate.isNullOrBlank()) put("dataWydania", issueDate)
+        if (boxes.isNotEmpty()) {
+            putJsonArray("pola") {
+                boxes.forEach {
+                    addJsonObject {
+                        put("pole", it.field)
+                        put("x", it.x)
+                        put("y", it.y)
+                        put("w", it.w)
+                        put("h", it.h)
+                    }
+                }
+            }
+        }
     }.toString()
 
     companion object {
@@ -49,7 +69,7 @@ data class TrainingMetadata(
     }
 }
 
-/** Kolejka zdjęć do nauki: zapis w filesDir/training oraz wysyłka w tle (Wi-Fi lub dane komórkowe). */
+/** Kolejka zdjęć do nauki: zapis w filesDir/training oraz wysyłka w tle (dane komórkowe lub tylko Wi-Fi). */
 @Singleton
 class TrainingPhotoQueue @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -74,60 +94,39 @@ class TrainingPhotoQueue @Inject constructor(
 
     fun directory(): File = File(context.filesDir, DIR_NAME).also { it.mkdirs() }
 
-    @Volatile
-    private var pendingName: String? = null
+    /** Zdjęcie zapisane, ale jeszcze nieoddane do wysyłki. */
+    class StagedPhoto internal constructor(internal val name: String, internal val layout: VoucherLayout?)
 
     /**
-     * Zapisuje klatkę (jeśli zgoda włączona) jako oczekującą (nazwa.pend) - jeszcze nie wysyłaną.
-     * Dopiero [commitPending] po zapisaniu bonu dołącza metadane i oddaje zdjęcie do wysyłki.
-     * Zwraca true, gdy plik został zapisany.
+     * Zapisuje całe zdjęcie obrócone o [rotationDegrees] (jeśli zgoda włączona) jako oczekujące (nazwa.pend).
+     * Dopiero [commit] po zapisaniu bonu dołącza metadane i oddaje je do wysyłki.
+     * [layout] musi dotyczyć tego samego obrotu.
      */
-    suspend fun stage(bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
-        if (!preferences.isEnabled()) return@withContext false
-        try {
-            val (w, h) = scaledSize(bitmap.width, bitmap.height)
-            val scaled = if (w != bitmap.width || h != bitmap.height) {
-                Bitmap.createScaledBitmap(bitmap, w, h, true)
-            } else {
-                bitmap
-            }
-            val dir = directory()
-            trimQueue(dir)
-            discardPending()
-            val name = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
-            val tmp = File(dir, "$name.tmp")
-            val pend = File(dir, "$name.pend")
-            tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            if (scaled !== bitmap) scaled.recycle()
-            if (!tmp.renameTo(pend)) {
-                tmp.delete()
-                return@withContext false
-            }
-            pendingName = name
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    /** Wariant dla gotowego JPEG-a (np. z ImageProxy): dekoduje, skaluje i zapisuje jako oczekujące. */
-    suspend fun stage(jpegBytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
-        val bitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size) ?: return@withContext false
-        try {
-            stage(bitmap)
-        } finally {
-            bitmap.recycle()
+    suspend fun stage(bitmap: Bitmap, rotationDegrees: Int, layout: VoucherLayout?): StagedPhoto? = withContext(Dispatchers.IO) {
+        if (!preferences.isEnabled()) return@withContext null
+        val (w, h) = scaledSize(bitmap.width, bitmap.height)
+        val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+        val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+        val upright = Bitmap.createBitmap(small, 0, 0, w, h, matrix, true)
+        val dir = directory()
+        trimQueue(dir)
+        val name = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
+        val tmp = File(dir, "$name.tmp")
+        tmp.outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        if (tmp.renameTo(File(dir, "$name.pend"))) {
+            StagedPhoto(name, layout)
+        } else {
+            tmp.delete()
+            null
         }
     }
 
     /**
-     * Po zapisaniu bonu: zapisuje metadane obok zdjęcia (nazwa.json) i przenosi zdjęcie do kolejki wysyłki.
-     * Gdy zgoda została cofnięta w międzyczasie, usuwa zdjęcie. Bez oczekującego zdjęcia nic nie robi.
-     * Brak metadanych (null) = wysyłka samego zdjęcia.
+     * Po zapisaniu bonu: zapisuje metadane z ramkami obok zdjęcia (nazwa.json) i przenosi zdjęcie do kolejki wysyłki.
+     * Gdy zgoda została cofnięta w międzyczasie, usuwa zdjęcie.
      */
-    suspend fun commitPending(metadata: TrainingMetadata?) = withContext(Dispatchers.IO) {
-        val name = pendingName ?: return@withContext
-        pendingName = null
+    suspend fun commit(photo: StagedPhoto, metadata: TrainingMetadata) = withContext(Dispatchers.IO) {
+        val name = photo.name
         val dir = directory()
         val pend = File(dir, "$name.pend")
         if (!pend.exists()) return@withContext
@@ -136,11 +135,10 @@ class TrainingPhotoQueue @Inject constructor(
             return@withContext
         }
         try {
-            if (metadata != null) {
-                val tmp = File(dir, "$name.tmp")
-                tmp.writeText(metadata.toJson(), Charsets.UTF_8)
-                if (!tmp.renameTo(File(dir, "$name.json"))) tmp.delete()
-            }
+            val boxes = photo.layout?.boxes(metadata.network, metadata.amountGr, metadata.issueDate, metadata.expiry)
+            val tmp = File(dir, "$name.tmp")
+            tmp.writeText(metadata.copy(boxes = boxes.orEmpty()).toJson(), Charsets.UTF_8)
+            if (!tmp.renameTo(File(dir, "$name.json"))) tmp.delete()
             if (pend.renameTo(File(dir, "$name.jpg"))) {
                 schedule()
             } else {
@@ -154,26 +152,30 @@ class TrainingPhotoQueue @Inject constructor(
     }
 
     /** Odrzuca oczekujące zdjęcie (formularz porzucony bez zapisu bonu). */
-    fun discardPending() {
-        val name = pendingName ?: return
-        pendingName = null
-        File(directory(), "$name.pend").delete()
+    fun discard(photo: StagedPhoto) {
+        File(directory(), "${photo.name}.pend").delete()
+    }
+
+    /** Zmiana sieci dotyczy też zdjęć, które już czekają na wysłanie. */
+    suspend fun setWifiOnly(wifiOnly: Boolean) {
+        preferences.setWifiOnly(wifiOnly)
+        schedule(ExistingWorkPolicy.REPLACE)
     }
 
     /** Ponawia wysyłkę zaległych plików (np. po starcie aplikacji). */
-    fun schedule() {
+    suspend fun schedule(policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE) {
+        val network = if (preferences.wifiOnly.first()) NetworkType.UNMETERED else NetworkType.CONNECTED
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(network)
             .build()
         val request = OneTimeWorkRequestBuilder<TrainingPhotoWorker>()
             .setConstraints(constraints)
             .build()
-        workManager.enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        workManager.enqueueUniqueWork(WORK_NAME, policy, request)
     }
 
     /** Usuwa wszystkie niewysłane pliki (zdjęcia, metadane, oczekujące), np. po cofnięciu zgody. */
     suspend fun clear() = withContext(Dispatchers.IO) {
-        pendingName = null
         directory().listFiles()?.forEach { it.delete() }
     }
 

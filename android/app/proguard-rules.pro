@@ -29,3 +29,7 @@
 -keepclassmembers,allowshrinking,allowobfuscation interface * {
     @retrofit2.http.* <methods>;
 }
+
+# ExecuTorch: klasy wołane z kodu natywnego (JNI)
+-keep class org.pytorch.executorch.** { *; }
+-keep class com.facebook.jni.** { *; }

@@ -1,0 +1,16 @@
+{
+  "_opis": "Ręczne poprawki adnotacji paczki 1, sprawdzone na zdjęciach. Klucz = początek nazwy pliku. pomin = zdjęcie nie uczestniczy w nauce.",
+  "0105d4a5": {"pomin": "ten sam plik co 6781bd72 (i błędna sieć 'inna' zamiast spolem)"},
+  "25bcba37": {"pomin": "ten sam plik co 9e4ff20e"},
+  "c44b234e": {"pomin": "ten sam plik co c1ad6b44, bez kwoty"},
+  "807d0d22": {"pomin": "zrzut ekranu z portugalskim bonem w euro; służy tylko jako próba, że nie wpisujemy EUR jako PLN"},
+  "9c632456": {"termin": "2027-02-05", "_": "90 dni od 2026-11-07"},
+  "51e5d20b": {"termin": "2027-02-07", "_": "100 dni od 2026-10-30, było 2027-01-31"},
+  "bcf7ac02": {"termin": "2027-02-28", "_": "100 dni od 2026-11-20, było 2027-02-20"},
+  "17600fc7": {"kwota": 2690, "termin": "2027-03-06", "_": "na bonie 26,90, było 26,60; 100 dni od 2026-11-26, brakowało pola"},
+  "530b2d61": {"dataWydania": "2026-10-31", "_": "widoczna, nieoznaczona"},
+  "7ccd1067": {"dataWydania": "2026-11-16", "_": "widoczna, nieoznaczona"},
+  "9785e206": {"dataWydania": "2026-12-07", "_": "ramka była bez wartości"},
+  "32010725": {"siec": "biedronka", "_": "nagłówek ucięty, nazwa w treści regulaminu"},
+  "3c0a8c98": {"siec": "spolem", "_": "nagłówek ucięty, ten sam wzór bonu"}
+}

@@ -15,6 +15,9 @@ serializationJson = "1.7.3"
 coroutines = "1.9.0"
 camerax = "1.4.1"
 mlkitBarcode = "17.3.0"
+mlkitText = "16.0.1"
+# musi być zgodny z wersją w ml/requirements.txt, którą wyeksportowano model
+executorch = "1.5.1"
 zxing = "3.5.3"
 work = "2.10.0"
 datastore = "1.1.1"
@@ -61,6 +64,8 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
+mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
+executorch-android = { module = "org.pytorch:executorch-android", version.ref = "executorch" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }

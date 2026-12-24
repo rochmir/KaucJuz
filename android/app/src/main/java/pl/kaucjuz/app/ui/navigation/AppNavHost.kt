@@ -489,6 +489,11 @@ fun AppNavHost(
                             nullable = true
                             defaultValue = null
                         },
+                        navArgument(Routes.ARG_SCAN_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
                 ) { entry ->
                     val editVoucherId = entry.arguments?.getString(Routes.ARG_VOUCHER_ID)
@@ -561,13 +566,14 @@ fun AppNavHost(
                     shutter = shutter,
                     onBack = { scanOpen = false },
                     onManualEntry = { navController.navigate(Routes.voucherForm(scanAttempted = false)) },
-                    onScanned = { code, codeType, success ->
+                    onScanned = { code, codeType, success, scanId ->
                         navController.navigate(
                             Routes.voucherForm(
                                 code = code,
                                 codeType = codeType,
                                 scanSuccess = success,
                                 scanAttempted = true,
+                                scanId = scanId,
                             ),
                         )
                     },

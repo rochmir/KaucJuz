@@ -142,7 +142,7 @@ const MIGRACJA_3: &str = r#"
           id TEXT PRIMARY KEY,                     -- uuid pliku .jpg
           dzien TEXT NOT NULL,                     -- RRRR-MM-DD (katalog)
           dane TEXT,                               -- JSON z aplikacji: siec, kwotaGr, termin, dataWydania
-          pola TEXT,                               -- JSON: ramki zaznaczone przez admina
+          pola TEXT,                               -- JSON: ramki z aplikacji, poprawiane przez admina
           szerokosc INTEGER,
           wysokosc INTEGER,
           status TEXT NOT NULL DEFAULT 'nowe',     -- nowe | zweryfikowane | odrzucone

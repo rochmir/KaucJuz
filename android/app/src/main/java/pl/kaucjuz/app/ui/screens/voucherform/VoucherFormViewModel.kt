@@ -7,14 +7,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.kaucjuz.app.data.recognition.PhotoScans
+import pl.kaucjuz.app.data.recognition.RecognizedVoucher
+import pl.kaucjuz.app.data.recognition.VoucherField
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.repository.GroupRepository
 import pl.kaucjuz.app.data.repository.NetworkRepository
 import pl.kaucjuz.app.data.repository.VoucherRepository
 import pl.kaucjuz.app.data.training.TrainingMetadata
-import pl.kaucjuz.app.data.training.TrainingPhotoQueue
 import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.domain.model.Network
 import pl.kaucjuz.app.domain.model.stripSymbologyPrefix
@@ -40,6 +43,37 @@ fun calculateExpiryFromDays(
         today
     }
     return baseDate.plusDays(daysCount.toLong()).toString()
+}
+
+/**
+ * Wpisuje pola odczytane ze zdjęcia, gdy odczyt skończy się już po otwarciu formularza.
+ * Tego, co użytkownik zmienił (także wyczyścił), nie rusza; po naciśnięciu „Zapisz” nie zmienia nic.
+ */
+fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState {
+    val read = copy(isReadingPhoto = false)
+    if (photo == null || isSaving || isEditMode) return read
+    val network = networks.find { it.id == photo.networkId }.takeIf { VoucherField.NETWORK !in touchedFields }
+    val amount = photo.amountGr.takeIf { VoucherField.AMOUNT !in touchedFields }
+    val issueDate = photo.issueDate.takeIf { VoucherField.ISSUE_DATE !in touchedFields }
+    val expiry = photo.expiry.takeIf { VoucherField.EXPIRY !in touchedFields }
+    val days = daysText.toIntOrNull()?.takeIf { isDaysMode && it in 1..3650 }
+    val newExpiry = expiry ?: if (days != null && issueDate != null) calculateExpiryFromDays(days, issueDate) else expiryIso
+    val filled = buildSet {
+        if (network != null) add(VoucherField.NETWORK)
+        if (amount != null) add(VoucherField.AMOUNT)
+        if (issueDate != null) add(VoucherField.ISSUE_DATE)
+        if (expiry != null) add(VoucherField.EXPIRY)
+    }
+    return read.copy(
+        selectedNetwork = network ?: selectedNetwork,
+        amountText = if (amount != null) Money.formatInput(amount) else amountText,
+        amountGr = amount ?: amountGr,
+        issueDateIso = issueDate ?: issueDateIso,
+        expiryIso = newExpiry,
+        isExpiryPast = if (newExpiry != expiryIso) (Dates.daysUntil(newExpiry) ?: 0) < 0 else isExpiryPast,
+        isFilledFromPhoto = filled.isNotEmpty(),
+        uncertainFields = photo.uncertain intersect filled,
+    )
 }
 
 data class VoucherFormUiState(
@@ -68,6 +102,12 @@ data class VoucherFormUiState(
     val isScanSuccess: Boolean = false,
     val isSaving: Boolean = false,
     val generalError: String? = null,
+    // true, gdy choć jedno pole wypełniono ze zdjęcia
+    val isFilledFromPhoto: Boolean = false,
+    val uncertainFields: Set<VoucherField> = emptySet(),
+    // pola zmienione przez użytkownika; późniejszy odczyt ze zdjęcia ich nie nadpisuje
+    val touchedFields: Set<VoucherField> = emptySet(),
+    val isReadingPhoto: Boolean = false,
 )
 
 @HiltViewModel
@@ -75,11 +115,12 @@ class VoucherFormViewModel @Inject constructor(
     private val voucherRepository: VoucherRepository,
     private val networkRepository: NetworkRepository,
     private val groupRepository: GroupRepository,
-    private val trainingQueue: TrainingPhotoQueue,
+    private val photoScans: PhotoScans,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val editVoucherId: String? = savedStateHandle.get<String>(Routes.ARG_VOUCHER_ID)
+    private val scanId: String? = savedStateHandle.get<String>(Routes.ARG_SCAN_ID)
     private var pendingNetworkId: String? = null
     private var loadedInitialVoucher = false
 
@@ -112,6 +153,14 @@ class VoucherFormViewModel @Inject constructor(
             }
         }
 
+        if (scanId != null) {
+            viewModelScope.launch {
+                val photo = photoScans.result(scanId)
+                uiState.first { it.networks.isNotEmpty() }
+                _uiState.update { it.withPhoto(photo) }
+            }
+        }
+
         if (!editVoucherId.isNullOrEmpty()) {
             viewModelScope.launch {
                 voucherRepository.observeVoucher(editVoucherId).collect { voucher ->
@@ -120,11 +169,7 @@ class VoucherFormViewModel @Inject constructor(
                         pendingNetworkId = voucher.networkId
                         _uiState.update { current ->
                             val net = current.networks.find { it.id == voucher.networkId }
-                            val amountStr = voucher.amountGr?.let { gr ->
-                                val zl = gr / 100
-                                val rem = gr % 100
-                                if (rem == 0) "$zl" else "%d,%02d".format(zl, rem)
-                            }.orEmpty()
+                            val amountStr = Money.formatInput(voucher.amountGr)
                             val exp = voucher.expiry.orEmpty()
                             val past = if (exp.isNotBlank()) (Dates.daysUntil(exp) ?: 0) < 0 else false
                             current.copy(
@@ -159,6 +204,7 @@ class VoucherFormViewModel @Inject constructor(
         val isEdit = !vId.isNullOrEmpty()
 
         return VoucherFormUiState(
+            isReadingPhoto = !isEdit && scanId != null,
             isEditMode = isEdit,
             editVoucherId = vId,
             code = initialCode,
@@ -170,8 +216,12 @@ class VoucherFormViewModel @Inject constructor(
     }
 
     fun selectNetwork(network: Network?) {
+        // Ręczny wybór (także wyczyszczenie) wygrywa z siecią edytowanego bonu.
+        pendingNetworkId = null
         _uiState.update {
             it.copy(
+                uncertainFields = it.uncertainFields - VoucherField.NETWORK,
+                touchedFields = it.touchedFields + VoucherField.NETWORK,
                 selectedNetwork = network,
                 generalError = null,
             )
@@ -187,6 +237,8 @@ class VoucherFormViewModel @Inject constructor(
 
         _uiState.update {
             it.copy(
+                uncertainFields = it.uncertainFields - VoucherField.AMOUNT,
+                touchedFields = it.touchedFields + VoucherField.AMOUNT,
                 amountText = text,
                 amountGr = parsed,
                 amountError = error,
@@ -199,6 +251,7 @@ class VoucherFormViewModel @Inject constructor(
         _uiState.update { current ->
             current.copy(
                 isDaysMode = isDays,
+                touchedFields = current.touchedFields + VoucherField.EXPIRY,
                 generalError = null,
             )
         }
@@ -220,6 +273,8 @@ class VoucherFormViewModel @Inject constructor(
                 current.expiryIso
             }
             current.copy(
+                uncertainFields = current.uncertainFields - VoucherField.EXPIRY,
+                touchedFields = current.touchedFields + VoucherField.EXPIRY,
                 daysText = digits,
                 daysError = error,
                 expiryIso = newExpiry,
@@ -235,6 +290,8 @@ class VoucherFormViewModel @Inject constructor(
         val past = days != null && days < 0
         _uiState.update {
             it.copy(
+                uncertainFields = it.uncertainFields - VoucherField.EXPIRY,
+                touchedFields = it.touchedFields + VoucherField.EXPIRY,
                 expiryIso = trimmed,
                 isExpiryPast = past,
                 generalError = null,
@@ -252,7 +309,14 @@ class VoucherFormViewModel @Inject constructor(
                 } else current.expiryIso
             } else current.expiryIso
 
+            val changed = buildSet {
+                add(VoucherField.ISSUE_DATE)
+                // w trybie „liczba dni” zmiana daty wydania przelicza też termin
+                if (newExpiry != current.expiryIso) add(VoucherField.EXPIRY)
+            }
             current.copy(
+                uncertainFields = current.uncertainFields - changed,
+                touchedFields = current.touchedFields + changed,
                 issueDateIso = trimmed,
                 expiryIso = newExpiry,
                 generalError = null,
@@ -365,14 +429,17 @@ class VoucherFormViewModel @Inject constructor(
                 when (result) {
                     is ApiResult.Success -> {
                         // Zdjęcie do nauki (jeśli było i zgoda włączona) wychodzi tylko dla nowego bonu.
-                        trainingQueue.commitPending(
-                            TrainingMetadata(
-                                network = network?.id ?: "",
-                                amountGr = amount ?: 0,
-                                expiry = expiry ?: "",
-                                issueDate = issueDate,
-                            ),
-                        )
+                        if (scanId != null) {
+                            photoScans.commit(
+                                scanId,
+                                TrainingMetadata(
+                                    network = network?.id ?: "",
+                                    amountGr = amount ?: 0,
+                                    expiry = expiry ?: "",
+                                    issueDate = issueDate,
+                                ),
+                            )
+                        }
                         _uiState.update { it.copy(isSaving = false) }
                         onSuccess()
                     }
@@ -392,7 +459,7 @@ class VoucherFormViewModel @Inject constructor(
 
     override fun onCleared() {
         // Porzucony formularz: zdjęcie bez zatwierdzonych danych nie jest wysyłane.
-        trainingQueue.discardPending()
+        photoScans.discard(scanId)
         super.onCleared()
     }
 }

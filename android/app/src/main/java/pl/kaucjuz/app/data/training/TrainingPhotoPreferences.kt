@@ -18,11 +18,19 @@ class TrainingPhotoPreferences @Inject constructor(
 ) {
     companion object {
         val KEY_ENABLED = booleanPreferencesKey("training_photos_enabled")
+        val KEY_WIFI_ONLY = booleanPreferencesKey("training_photos_wifi_only")
         val KEY_CONSENT_AT = longPreferencesKey("training_photos_consent_at")
     }
 
     /** Przełącznik włączony (zgoda udzielona i nie cofnięta). */
     val enabled: Flow<Boolean> = dataStore.data.map { it[KEY_ENABLED] ?: false }
+
+    /** Wysyłka tylko przez Wi-Fi; domyślnie także przez dane komórkowe. */
+    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[KEY_WIFI_ONLY] ?: false }
+
+    suspend fun setWifiOnly(wifiOnly: Boolean) {
+        dataStore.edit { it[KEY_WIFI_ONLY] = wifiOnly }
+    }
 
     suspend fun isEnabled(): Boolean = enabled.first()
 

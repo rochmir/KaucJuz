@@ -131,7 +131,8 @@ fun ScanScreen(
     shutter: ScanShutter,
     onBack: () -> Unit,
     onManualEntry: () -> Unit,
-    onScanned: (code: String?, codeType: String?, success: Boolean) -> Unit = { _, _, _ -> },
+    onScanned: (code: String?, codeType: String?, success: Boolean, scanId: String?) -> Unit =
+        { _, _, _, _ -> },
     onAppLink: (Uri) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ScanViewModel = hiltViewModel(),
@@ -236,21 +237,22 @@ fun ScanScreen(
                             imageProxy.close()
                         }
                         val frame = bitmap
+                        val scanId = frame?.let { viewModel.photoScans.start(it, rotation) }
                         coroutineScope.launch(Dispatchers.Default) {
                             var outcome: ScanOutcome? = null
                             try {
                                 if (frame != null) {
                                     val inputImage = InputImage.fromBitmap(frame, rotation)
                                     outcome = scanBarcodes(inputImage)
-                                    if (outcome is ScanOutcome.Voucher) {
-                                        viewModel.onScanSuccess(frame, rotation)
-                                    }
                                 }
                             } catch (_: Exception) {
                                 outcome = null
                             }
 
+                            viewModel.photoScans.codeRead(scanId, outcome is ScanOutcome.Voucher)
+
                             if (outcome is ScanOutcome.AppLink) {
+                                viewModel.photoScans.discard(scanId)
                                 withContext(Dispatchers.Main) {
                                     if (!appLinkHandled) {
                                         appLinkHandled = true
@@ -270,9 +272,9 @@ fun ScanScreen(
                                 isAnalyzing = false
                                 val voucher = outcome as? ScanOutcome.Voucher
                                 if (voucher != null) {
-                                    onScanned(voucher.code, voucher.formatContract, true)
+                                    onScanned(voucher.code, voucher.formatContract, true, scanId)
                                 } else {
-                                    onScanned(null, null, false)
+                                    onScanned(null, null, false, scanId)
                                 }
                             }
                         }
@@ -285,7 +287,7 @@ fun ScanScreen(
                             if (remaining > 0) delay(remaining)
                             withContext(Dispatchers.Main) {
                                 isAnalyzing = false
-                                onScanned(null, null, false)
+                                onScanned(null, null, false, null)
                             }
                         }
                     }
@@ -313,10 +315,10 @@ fun ScanScreen(
             coroutineScope.launch {
                 val startMs = System.currentTimeMillis()
                 var outcome: ScanOutcome? = null
-                var galleryBitmap: Bitmap? = null
+                var scanId: String? = null
 
                 try {
-                    galleryBitmap = withContext(Dispatchers.IO) {
+                    val galleryBitmap = withContext(Dispatchers.IO) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                             val source = ImageDecoder.createSource(context.contentResolver, uri)
                             ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
@@ -329,17 +331,18 @@ fun ScanScreen(
                         }
                     }
                     frozenBitmap = galleryBitmap
+                    scanId = viewModel.photoScans.start(galleryBitmap, 0)
 
                     val inputImage = InputImage.fromFilePath(context, uri)
                     outcome = scanBarcodes(inputImage)
-                    if (outcome is ScanOutcome.Voucher && galleryBitmap != null) {
-                        viewModel.onScanSuccess(galleryBitmap, 0)
-                    }
                 } catch (_: Exception) {
                     outcome = null
                 }
 
+                viewModel.photoScans.codeRead(scanId, outcome is ScanOutcome.Voucher)
+
                 if (outcome is ScanOutcome.AppLink) {
+                    viewModel.photoScans.discard(scanId)
                     withContext(Dispatchers.Main) {
                         if (!appLinkHandled) {
                             appLinkHandled = true
@@ -357,9 +360,9 @@ fun ScanScreen(
                     isAnalyzing = false
                     val voucher = outcome as? ScanOutcome.Voucher
                     if (voucher != null) {
-                        onScanned(voucher.code, voucher.formatContract, true)
+                        onScanned(voucher.code, voucher.formatContract, true, scanId)
                     } else {
-                        onScanned(null, null, false)
+                        onScanned(null, null, false, scanId)
                     }
                 }
             }
@@ -818,7 +821,7 @@ fun ScanScreen(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .clip(KaucShapes.Button)
-                    .clickable(role = Role.Button, onClick = onManualEntry)
+                    .clickable(role = Role.Button, enabled = !isAnalyzing, onClick = onManualEntry)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {

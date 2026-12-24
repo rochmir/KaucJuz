@@ -84,6 +84,7 @@ fun SettingsScreen(
     val userEmail by viewModel.userEmail.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
     val trainingEnabled by viewModel.trainingEnabled.collectAsStateWithLifecycle()
+    val trainingWifiOnly by viewModel.trainingWifiOnly.collectAsStateWithLifecycle()
     val updateNotifications by viewModel.updateNotifications.collectAsStateWithLifecycle()
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val c = KaucTheme.colors
@@ -232,12 +233,23 @@ fun SettingsScreen(
                     .clip(KaucShapes.Card)
                     .background(c.pow),
             ) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_training_title),
-                    description = stringResource(R.string.settings_training_desc),
-                    checked = trainingEnabled,
-                    onCheckedChange = viewModel::onTrainingToggle,
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_training_title),
+                        description = stringResource(R.string.settings_training_desc),
+                        checked = trainingEnabled,
+                        onCheckedChange = viewModel::onTrainingToggle,
+                    )
+                    if (trainingEnabled) {
+                        HorizontalDivider(color = c.linia, thickness = 1.dp)
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.settings_training_wifi_title),
+                            description = stringResource(R.string.settings_training_wifi_desc),
+                            checked = trainingWifiOnly,
+                            onCheckedChange = viewModel::setTrainingWifiOnly,
+                        )
+                    }
+                }
             }
 
             // Sekcja „O aplikacji”

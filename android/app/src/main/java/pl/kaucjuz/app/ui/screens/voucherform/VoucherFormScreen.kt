@@ -64,6 +64,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import pl.kaucjuz.app.R
+import pl.kaucjuz.app.data.recognition.VoucherField
 import pl.kaucjuz.app.domain.model.CodeKind
 import pl.kaucjuz.app.ui.components.CircleIconButton
 import pl.kaucjuz.app.ui.components.GradientButton
@@ -158,7 +159,15 @@ fun VoucherFormScreen(
                                         fontWeight = FontWeight.Normal,
                                     ),
                                 ) {
-                                    append(stringResource(R.string.voucher_form_scanned_success_desc))
+                                    append(
+                                        stringResource(
+                                            when {
+                                                state.isReadingPhoto -> R.string.voucher_form_scanned_success_reading_desc
+                                                state.isFilledFromPhoto -> R.string.voucher_form_scanned_success_filled_desc
+                                                else -> R.string.voucher_form_scanned_success_desc
+                                            },
+                                        ),
+                                    )
                                 }
                             },
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
@@ -181,7 +190,13 @@ fun VoucherFormScreen(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            text = stringResource(R.string.voucher_form_scanned_failed),
+                            text = stringResource(
+                                when {
+                                    state.isReadingPhoto -> R.string.voucher_form_scanned_failed_reading
+                                    state.isFilledFromPhoto -> R.string.voucher_form_scanned_failed_filled
+                                    else -> R.string.voucher_form_scanned_failed
+                                },
+                            ),
                             color = c.sloncTekst,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 13.sp,
@@ -263,6 +278,9 @@ fun VoucherFormScreen(
                             tint = c.pom,
                         )
                     }
+                    if (state.selectedNetwork != null && VoucherField.NETWORK in state.uncertainFields) {
+                        UncertainHint()
+                    }
                 }
             }
 
@@ -275,6 +293,9 @@ fun VoucherFormScreen(
                 placeholder = stringResource(R.string.voucher_form_field_amount_placeholder),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
+            if (VoucherField.AMOUNT in state.uncertainFields) {
+                UncertainHint()
+            }
 
             // 3. Pole: Termin ważności (opcjonalnie)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,6 +397,9 @@ fun VoucherFormScreen(
                         }
                     }
                 }
+                if (VoucherField.EXPIRY in state.uncertainFields) {
+                    UncertainHint()
+                }
             }
 
             // 4. Pole: Data wydania (opcjonalnie)
@@ -436,6 +460,9 @@ fun VoucherFormScreen(
                                 tint = c.pom,
                             )
                         }
+                    }
+                    if (VoucherField.ISSUE_DATE in state.uncertainFields) {
+                        UncertainHint()
                     }
                 }
             }
@@ -645,6 +672,22 @@ fun VoucherFormScreen(
             onDismiss = { showIssueDatePicker = false },
         )
     }
+}
+
+/** Podpowiedź przy polu, którego odczyt ze zdjęcia jest niepewny. */
+@Composable
+private fun UncertainHint() {
+    val c = KaucTheme.colors
+    Text(
+        text = stringResource(R.string.voucher_form_uncertain),
+        color = c.sloncTekst,
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(c.sloncTlo)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
