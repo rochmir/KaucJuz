@@ -85,6 +85,46 @@ def dni(t):
     return n if 7 <= n <= 730 else None
 
 
+# --- Opakowania i placówka: same reguły, bez udziału sieci neuronowej ---
+OPAK = re.compile(r"^[^0-9A-Z]*([0-9OQILZSB]{1,3})[X*%]?([0-9]{8}|[0-9][.,][0-9]{2})?(PU+[SZ]|BU[TI]|PET|OPAK)")
+
+
+def opakowania(t):
+    """Linia "8x Puszka 4,00" -> (rodzaj, sztuk, czy_poprawiano, czy_bez_kaucji) albo None; "inne" = bon nie dzieli na puszki i butelki."""
+    u = re.sub(r"\s", "", uprosc(t))
+    m = OPAK.match(u)
+    if not m:
+        return None
+    n = _cyfry(m.group(1))
+    return {"PU": "puszki", "OP": "opakowaniaInne"}.get(m.group(3)[:2], "butelki"), int(n), n != m.group(1), "BEZ" in u
+
+
+def zlicz(linie):
+    """-> ({rodzaj: sztuk}, pewne) z wszystkich linii opakowań; kaucja 0,50 zł, bez kaucji 0,10 zł."""
+    o = [x for l in linie if (x := opakowania(l["t"])) and x[1] > 0]
+    w = {k: sum(x[1] for x in o if x[0] == k) for k in ("puszki", "butelki", "opakowaniaInne") if any(x[0] == k for x in o)}
+    return w, sum(x[1] * (10 if x[3] else 50) for x in o), any(x[2] for x in o)
+
+
+# "wyłącznie w sklepie, w którym był wydany" (Aldi, Lidl), "zrealizować w kasie sklepu" (Społem);
+# Biedronka: "wyłącznie raz" i "wymienić na gotówkę w kasie sklepu" to nie to.
+PLACOWKA = re.compile(r"WYL[A-Z]{3,6}EWSKLEPIE|ZREALI[A-Z]{3,6}WKASIESKL")
+POCZTA = re.compile(r"(?<![0-9-])[0-9]{2}-[0-9]{3} ?[A-Z]")
+ULICA = re.compile(r"(?<![A-Z])[UA]L[. ]+[A-Z]{3}.*[0-9]")
+CENTRALE = re.compile("62-025|62-080|41-506|50-541|ZNIWNA|POZNANSKA 48")  # siedziby Biedronki, Lidla, Aldi i Kauflandu
+
+
+def placowka(linie):
+    """-> indeks linii z informacją, że bon działa tylko w sklepie wydania, albo None."""
+    return next((i for i, l in enumerate(linie) if PLACOWKA.search(re.sub(r"[^A-Z]", "", uprosc(l["t"])))), None)
+
+
+def adres(linie):
+    """-> indeks linii z adresem sklepu (kod pocztowy, a gdy go brak, ulica; nie centrala sieci) albo None."""
+    T = [uprosc(l["t"]) for l in linie]
+    return next((i for w in (POCZTA, ULICA) for i, t in enumerate(T) if w.search(t) and not CENTRALE.search(t)), None)
+
+
 # --- Sieć sklepów ze słownika (nazwa sieci albo nazwa spółki) ---
 def _odl(a, b):
     p = list(range(len(b) + 1))
@@ -219,13 +259,18 @@ def obca_waluta(linie):
     return any(re.search(r"€|\bEUR\b", uprosc(l["t"])) for l in linie)
 
 
+def pod_do_dnia(linie, i):
+    """Data tuż pod "BON WAŻNY DO DNIA:" to zawsze termin, także na przeterminowanym bonie."""
+    return i > 0 and "DODNIA" in re.sub(r"\s", "", uprosc(linie[i - 1]["t"]))
+
+
 def zloz(linie, p, siec_p, sieci, nazwy, dzis, pewne=.8, minimum=.4, wszystkie=None):
     """Prawdopodobieństwa sieci (linie x 5: INNE, SIEC, KWOTA, WYDANIE, TERMIN) -> pola bonu i zbiór niepewnych."""
     w, niep = {}, set()
 
     def naj(k, f, ok=lambda v: True):
         kand = [(float(p[i, k]), i, f(l["t"])) for i, l in enumerate(linie)]
-        kand = [x for x in kand if x[2] is not None and x[0] >= minimum and ok(x[2])]
+        kand = [x for x in kand if x[2] is not None and x[0] >= minimum and ok(x[2]) and not (k == 3 and pod_do_dnia(linie, x[1]))]
         return max(kand, key=lambda x: (x[0], -x[1])) if kand else None
 
     if not obca_waluta(wszystkie or linie) and (k := naj(2, kwota)):
@@ -259,7 +304,22 @@ def zloz(linie, p, siec_p, sieci, nazwy, dzis, pewne=.8, minimum=.4, wszystkie=N
         if k not in w and v not in w.values() and not (k == "dataWydania" and v >= w.get("termin", "9")) and not (k == "termin" and v <= w.get("dataWydania", "")):
             w[k] = v
             niep.add(k)
+    dodatki(wszystkie or linie, w, niep)
     return w, niep
+
+
+def dodatki(linie, w, niep):
+    """Dopisuje opakowania, "tylko ta placówka" i adres (tylko gdy potrzebny). Liczba opakowań jest pewna, gdy zgadza się z kwotą."""
+    o, wartosc, popr = zlicz(linie)
+    if o:
+        w["opakowania"] = o
+        if popr or wartosc != w.get("kwota"):
+            niep.add("opakowania")
+    if placowka(linie) is not None:
+        w["tylkoPlacowka"] = True
+        if (i := adres(linie)) is not None:
+            w["adres"] = linie[i]["t"].strip()
+            niep.add("adres")
 
 
 def reguly(linie, nazwy, dzis):
@@ -273,7 +333,7 @@ def reguly(linie, nazwy, dzis):
     N = [n for l in linie if "TERAZ" not in uprosc(l["t"]) and (n := dni(l["t"]))]
     if len(D) > 1:
         w["dataWydania"], w["termin"] = D[0].isoformat(), D[-1].isoformat()
-    elif D and D[0] > dzis:
+    elif D and (D[0] > dzis or any(data(l["t"]) and pod_do_dnia(linie, i) for i, l in enumerate(linie))):
         w["termin"] = D[0].isoformat()
     elif D:
         w["dataWydania"] = D[0].isoformat()
@@ -293,4 +353,12 @@ if __name__ == "__main__":
     assert dni("Bon ważny jest 100 dnl od daty") == 100 == dni("ważny 1o0 dni") and dni("SN 90560384") is None
     N = {"biedronka": "Biedronka", "lidl": "Lidl", "aldi": "Aldi", "dino": "Dino"}
     assert slownik(["3eronimo Martins"], N) == "biedronka" and slownik(["ALDI Sp."], N) == "aldi" and slownik(["na", "Lid."], N) is None
+    assert opakowania("19* Bute lka kaucja") == ("butelki", 19, False, False) and opakowania("lx But. bez kaucji") == ("butelki", 1, True, True)
+    assert opakowania("7% 20663588 Puszka")[:2] == ("puszki", 7) and opakowania("0x0, 50 Puszka ALU")[1] == 0 and opakowania("Zx Puszka kaUcja")[:3] == ("puszki", 2, True)
+    assert opakowania("13x Opakowania jednorazowe")[:2] == ("opakowaniaInne", 13) and opakowania("NaleznosSC z talonu za butelki") is None
+    pl = lambda t: placowka([dict(t=t)]) is not None
+    assert pl("Kupon Nàżiy wyłaznie w sklepie. w") and pl("wyłącznie w sklepie:") and pl("Kupon możesz zrealizować w kasie sklepu.")
+    assert not pl("wyłącznie raz.") and not pl("na gotówkę w kasie sklepu.") and not pl("w dowolnym sklepie Lidl.")
+    assert adres([dict(t="62-025 Kostrzyn"), dict(t="606657-90390000"), dict(t="ul. Zebrzydowicka 67, 44-210 Rybnik")]) == 2
+    assert adres([dict(t="ul. Poznańska 48,"), dict(t="Sklep Nr 16, Betchatów, AL Wyszyńskiego 13")]) == 1
     print("ok")

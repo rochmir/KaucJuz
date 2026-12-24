@@ -22,10 +22,11 @@ class TrainingConsentTest {
         val prefs = TrainingPhotoPreferences(store)
         assertFalse(prefs.needsNewConsent.first()) // nigdy nie włączone: nie pytamy
 
-        // stan po wersji 0.5.0
+        // stan po wersjach 0.5.0 i 0.6.0
         store.edit {
             it[TrainingPhotoPreferences.KEY_ENABLED] = true
             it[longPreferencesKey("training_photos_consent_at")] = 1L
+            it[longPreferencesKey("training_photos_consent_v2_at")] = 2L
         }
         assertFalse(prefs.isEnabled())
         assertTrue(prefs.needsNewConsent.first())

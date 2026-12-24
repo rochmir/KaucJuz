@@ -349,7 +349,7 @@ async function testy() {
     tylkoPlacowka: true,
     dniWaznosci: 30,
   };
-  const ramki = ['siec', 'kwota', 'dataWydania', 'termin', 'kod', 'puszki', 'butelki', 'adres', 'tylkoPlacowka'].map((pole, i) => ({ pole, x: 0.1234, y: i / 10, w: 0.5123, h: 0.0512 }));
+  const ramki = ['siec', 'kwota', 'dataWydania', 'termin', 'kod', 'opakowania', 'opakowania', 'adres', 'tylkoPlacowka'].map((pole, i) => ({ pole, x: 0.1234, y: i / 10, w: 0.5123, h: 0.0512 }));
   const duze = await wyslijDane({ ...pelneDane, termin: '2026-12-31', pola: ramki });
   assert.ok(duze.dlugosc > 1400);
   assert.deepEqual(duze.dane, { ...pelneDane, termin: '2027-01-14' });

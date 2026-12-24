@@ -45,6 +45,7 @@ struct BonPelny {
     zrodlo_id: Option<String>,
     puszki: Option<i64>,
     butelki: Option<i64>,
+    opakowania_inne: Option<i64>,
     tylko_placowka: Option<bool>,
 }
 
@@ -66,6 +67,7 @@ impl BonPelny {
             zrodlo_id: w.get("zrodlo_id")?,
             puszki: w.get("puszki")?,
             butelki: w.get("butelki")?,
+            opakowania_inne: w.get("opakowania_inne")?,
             tylko_placowka: w.get("tylko_placowka")?,
         })
     }
@@ -351,8 +353,8 @@ async fn dodaj_kopie(app: &App, req: &mut Zadanie) -> Wynik {
         db.execute(
             "INSERT INTO bony (id, uzytkownik_id, siec, kwota_gr, termin, data_wydania, kod_szyfr, typ_kodu_szyfr, adres_szyfr,
                                uzyty, uzyty_kiedy, uzyty_przez_link, usuniety, zmieniono, utworzono, wersja, rodzinny, zrodlo_id,
-                               puszki, butelki, tylko_placowka)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               puszki, butelki, opakowania_inne, tylko_placowka)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             params![
                 id,
                 u.id,
@@ -372,6 +374,7 @@ async fn dodaj_kopie(app: &App, req: &mut Zadanie) -> Wynik {
                 korzen,
                 orig.puszki,
                 orig.butelki,
+                orig.opakowania_inne,
                 orig.tylko_placowka,
             ],
         )?;

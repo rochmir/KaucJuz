@@ -11,4 +11,15 @@
     <string name="voucher_form_code_kind_qr">QR</string>
     <string name="voucher_form_field_code_kind">Rodzaj kodu</string>
     <string name="voucher_form_field_visibility">Kto widzi bon</string>
+    <string name="packages_title">Opakowania</string>
+    <string name="packages_cans">Puszki</string>
+    <string name="packages_bottles">Butelki</string>
+    <string name="packages_other">Bez podziału</string>
+    <string name="packages_total">Razem</string>
+    <string name="voucher_form_packages_other_hint">„Bez podziału” wypełnij, gdy na bonie jest tylko „Opakowania jednorazowe”.</string>
+    <string name="voucher_form_packages_total">Razem: %1$d</string>
+    <string name="voucher_form_packages_error">Od 0 do 1000</string>
+    <string name="voucher_form_store_only">Ważny tylko w tej placówce</string>
+    <string name="voucher_store_only_no_address">Ważny tylko w placówce, w której go wydano</string>
+    <string name="voucher_store_address">Placówka: %1$s</string>
 </resources>

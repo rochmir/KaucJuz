@@ -83,7 +83,7 @@ fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value
             wynik.insert(pole.into(), data.into());
         }
     }
-    for (pole, zakres) in [("puszki", 0..=1000), ("butelki", 0..=1000), ("dniWaznosci", 1..=730)] {
+    for (pole, zakres) in [("puszki", 0..=1000), ("butelki", 0..=1000), ("opakowaniaInne", 0..=1000), ("dniWaznosci", 1..=730)] {
         if let Some(n) = d.get(pole).and_then(calkowita).filter(|n| zakres.contains(n)) {
             wynik.insert(pole.into(), n.into());
         }
@@ -95,7 +95,16 @@ fn dane_z_naglowka(db: &Connection, naglowek: &str) -> Option<(Map<String, Value
         wynik.insert("tylkoPlacowka".into(), tylko.into());
     }
     wylicz_termin(&mut wynik);
-    let ramki = d.get("pola").and_then(|p| waliduj_pola(p).ok()).filter(|p| p.as_array().is_some_and(|l| !l.is_empty()));
+    // starsza aplikacja wysyła osobne ramki „puszki” i „butelki”; bez mapowania przepadłaby cała lista
+    let mut pola = d.get("pola").cloned();
+    for r in pola.as_mut().and_then(Value::as_array_mut).into_iter().flatten() {
+        if let Some(pole) = r.get_mut("pole") {
+            if matches!(pole.as_str(), Some("puszki" | "butelki")) {
+                *pole = "opakowania".into();
+            }
+        }
+    }
+    let ramki = pola.and_then(|p| waliduj_pola(&p).ok()).filter(|p| p.as_array().is_some_and(|l| !l.is_empty()));
     Some((wynik, ramki))
 }
 

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.recognition.PhotoScans
 import pl.kaucjuz.app.data.recognition.RecognizedVoucher
 import pl.kaucjuz.app.data.recognition.VoucherField
@@ -56,6 +57,18 @@ fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState 
     val amount = photo.amountGr.takeIf { VoucherField.AMOUNT !in touchedFields }
     val issueDate = photo.issueDate.takeIf { VoucherField.ISSUE_DATE !in touchedFields }
     val expiry = photo.expiry.takeIf { VoucherField.EXPIRY !in touchedFields }
+    val packages = photo.packages?.takeIf { VoucherField.PACKAGES !in touchedFields }?.let {
+        PackageCounts(
+            cans = it.cans?.takeIf { n -> n in 0..MAX_PACKAGES },
+            bottles = it.bottles?.takeIf { n -> n in 0..MAX_PACKAGES },
+            other = it.other?.takeIf { n -> n in 0..MAX_PACKAGES },
+        )
+    }?.takeIf { it != PackageCounts() }
+    // brak informacji na zdjęciu nie wyłącza przełącznika: decyduje wtedy sieć
+    val onlyHere = photo.storeOnly && VoucherField.STORE_ONLY !in touchedFields
+    val storeSwitchOn = onlyHere || (storeOnlyChoice ?: ((network ?: selectedNetwork)?.onlyIssuingStore == true))
+    val photoAddress = photo.address?.take(MAX_ADDRESS)
+        ?.takeIf { it.isNotBlank() && storeSwitchOn && VoucherField.ADDRESS !in touchedFields }
     val days = daysText.toIntOrNull()?.takeIf { isDaysMode && it in 1..3650 }
     val newExpiry = expiry ?: if (days != null && issueDate != null) calculateExpiryFromDays(days, issueDate) else expiryIso
     val filled = buildSet {
@@ -63,6 +76,9 @@ fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState 
         if (amount != null) add(VoucherField.AMOUNT)
         if (issueDate != null) add(VoucherField.ISSUE_DATE)
         if (expiry != null) add(VoucherField.EXPIRY)
+        if (packages != null) add(VoucherField.PACKAGES)
+        if (onlyHere) add(VoucherField.STORE_ONLY)
+        if (photoAddress != null) add(VoucherField.ADDRESS)
     }
     return read.copy(
         selectedNetwork = network ?: selectedNetwork,
@@ -70,6 +86,11 @@ fun VoucherFormUiState.withPhoto(photo: RecognizedVoucher?): VoucherFormUiState 
         amountGr = amount ?: amountGr,
         issueDateIso = issueDate ?: issueDateIso,
         expiryIso = newExpiry,
+        cansText = if (packages != null) packages.cans?.toString().orEmpty() else cansText,
+        bottlesText = if (packages != null) packages.bottles?.toString().orEmpty() else bottlesText,
+        otherText = if (packages != null) packages.other?.toString().orEmpty() else otherText,
+        storeOnlyChoice = if (onlyHere) true else storeOnlyChoice,
+        address = photoAddress ?: address,
         isExpiryPast = if (newExpiry != expiryIso) (Dates.daysUntil(newExpiry) ?: 0) < 0 else isExpiryPast,
         isFilledFromPhoto = filled.isNotEmpty(),
         uncertainFields = photo.uncertain intersect filled,
@@ -98,6 +119,11 @@ data class VoucherFormUiState(
     val inGroup: Boolean = false,
     val family: Boolean = true,
     val address: String = "",
+    val cansText: String = "",
+    val bottlesText: String = "",
+    val otherText: String = "",
+    // null = przełącznik „tylko w tej placówce” idzie za ustawieniem sieci
+    val storeOnlyChoice: Boolean? = null,
     val isScanAttempted: Boolean = false,
     val isScanSuccess: Boolean = false,
     val isSaving: Boolean = false,
@@ -108,7 +134,18 @@ data class VoucherFormUiState(
     // pola zmienione przez użytkownika; późniejszy odczyt ze zdjęcia ich nie nadpisuje
     val touchedFields: Set<VoucherField> = emptySet(),
     val isReadingPhoto: Boolean = false,
-)
+) {
+    val storeOnly: Boolean get() = storeOnlyChoice ?: (selectedNetwork?.onlyIssuingStore == true)
+    val packages: PackageCounts
+        get() = PackageCounts(cansText.toIntOrNull(), bottlesText.toIntOrNull(), otherText.toIntOrNull())
+
+    /** Suma wyliczana (nigdzie niezapisywana); null, gdy nie podano żadnego licznika. */
+    val packagesTotal: Int?
+        get() = listOfNotNull(packages.cans, packages.bottles, packages.other).takeIf { it.isNotEmpty() }?.sum()
+}
+
+const val MAX_PACKAGES = 1000
+private const val MAX_ADDRESS = 200
 
 @HiltViewModel
 class VoucherFormViewModel @Inject constructor(
@@ -185,6 +222,10 @@ class VoucherFormViewModel @Inject constructor(
                                 codeKind = voucher.codeKind,
                                 family = voucher.family,
                                 address = voucher.address.orEmpty(),
+                                cansText = voucher.cans?.toString().orEmpty(),
+                                bottlesText = voucher.bottles?.toString().orEmpty(),
+                                otherText = voucher.otherPackages?.toString().orEmpty(),
+                                storeOnlyChoice = voucher.storeOnly,
                                 isScanAttempted = false,
                                 isScanSuccess = false,
                             )
@@ -223,6 +264,12 @@ class VoucherFormViewModel @Inject constructor(
                 uncertainFields = it.uncertainFields - VoucherField.NETWORK,
                 touchedFields = it.touchedFields + VoucherField.NETWORK,
                 selectedNetwork = network,
+                // nieruszone „nie” idzie za nową siecią; „tak” (ze zdjęcia, zapisane) i wybór użytkownika zostają
+                storeOnlyChoice = if (VoucherField.STORE_ONLY in it.touchedFields) {
+                    it.storeOnlyChoice
+                } else {
+                    it.storeOnlyChoice?.takeIf { on -> on }
+                },
                 generalError = null,
             )
         }
@@ -337,10 +384,41 @@ class VoucherFormViewModel @Inject constructor(
         _uiState.update { it.copy(family = family) }
     }
 
+    fun updateCans(text: String) = updatePackages { it.copy(cansText = digits(text)) }
+
+    fun updateBottles(text: String) = updatePackages { it.copy(bottlesText = digits(text)) }
+
+    fun updateOtherPackages(text: String) = updatePackages { it.copy(otherText = digits(text)) }
+
+    private fun digits(text: String) = text.filter { it.isDigit() }.take(4)
+
+    private fun updatePackages(change: (VoucherFormUiState) -> VoucherFormUiState) {
+        _uiState.update {
+            change(it).copy(
+                uncertainFields = it.uncertainFields - VoucherField.PACKAGES,
+                touchedFields = it.touchedFields + VoucherField.PACKAGES,
+                generalError = null,
+            )
+        }
+    }
+
+    fun setStoreOnly(storeOnly: Boolean) {
+        _uiState.update {
+            it.copy(
+                storeOnlyChoice = storeOnly,
+                uncertainFields = it.uncertainFields - VoucherField.STORE_ONLY,
+                touchedFields = it.touchedFields + VoucherField.STORE_ONLY,
+                generalError = null,
+            )
+        }
+    }
+
     fun updateAddress(newAddress: String) {
-        if (newAddress.length <= 200) {
+        if (newAddress.length <= MAX_ADDRESS) {
             _uiState.update {
                 it.copy(
+                    uncertainFields = it.uncertainFields - VoucherField.ADDRESS,
+                    touchedFields = it.touchedFields + VoucherField.ADDRESS,
                     address = newAddress,
                     generalError = null,
                 )
@@ -372,7 +450,16 @@ class VoucherFormViewModel @Inject constructor(
             }
 
             val network = state.selectedNetwork
-            if (network != null && network.onlyIssuingStore && state.address.isBlank()) {
+            val packages = state.packages
+            if (listOfNotNull(packages.cans, packages.bottles, packages.other).any { it > MAX_PACKAGES }) {
+                val err = "Liczba opakowań może wynosić od 0 do 1000"
+                _uiState.update { it.copy(generalError = err) }
+                onError(err)
+                return@launch
+            }
+
+            val storeOnly = state.storeOnly
+            if (storeOnly && state.address.isBlank()) {
                 val err = "Podaj adres placówki"
                 _uiState.update { it.copy(generalError = err) }
                 onError(err)
@@ -383,7 +470,7 @@ class VoucherFormViewModel @Inject constructor(
 
             val expiry = state.expiryIso.ifBlank { null }
             val issueDate = state.issueDateIso.ifBlank { null }
-            val address = if (network?.onlyIssuingStore == true) state.address.trim() else state.address.trim().ifBlank { null }
+            val address = state.address.trim().ifBlank { null }
             val codeType = state.codeKind.apiValue
 
             if (state.isEditMode && state.editVoucherId != null) {
@@ -397,6 +484,8 @@ class VoucherFormViewModel @Inject constructor(
                     codeType = codeType,
                     address = address,
                     family = state.inGroup && state.family,
+                    packages = packages,
+                    storeOnly = storeOnly,
                 )
 
                 when (result) {
@@ -424,6 +513,8 @@ class VoucherFormViewModel @Inject constructor(
                     codeType = codeType,
                     address = address,
                     family = state.inGroup && state.family,
+                    packages = packages,
+                    storeOnly = storeOnly,
                 )
 
                 when (result) {
@@ -437,6 +528,9 @@ class VoucherFormViewModel @Inject constructor(
                                     amountGr = amount ?: 0,
                                     expiry = expiry ?: "",
                                     issueDate = issueDate,
+                                    packages = packages,
+                                    address = address,
+                                    storeOnly = storeOnly,
                                 ),
                             )
                         }

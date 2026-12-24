@@ -16,6 +16,7 @@ import pl.kaucjuz.app.data.mapper.isOwnedBy
 import pl.kaucjuz.app.data.mapper.toDomain
 import pl.kaucjuz.app.data.mapper.toEntity
 import pl.kaucjuz.app.data.mapper.toSyncDto
+import pl.kaucjuz.app.data.recognition.PackageCounts
 import pl.kaucjuz.app.data.remote.ApiResult
 import pl.kaucjuz.app.data.remote.KaucApi
 import pl.kaucjuz.app.data.remote.dto.AddSharedVoucherRequest
@@ -83,7 +84,9 @@ class VoucherRepository @Inject constructor(
         code: String? = null,
         codeType: String? = null,
         address: String? = null,
-        family: Boolean = false
+        family: Boolean = false,
+        packages: PackageCounts = PackageCounts(),
+        storeOnly: Boolean? = null
     ): ApiResult<String> {
         val id = UUID.randomUUID().toString().lowercase()
         val now = System.currentTimeMillis()
@@ -112,7 +115,11 @@ class VoucherRepository @Inject constructor(
                     restorePending = false,
                     syncError = null,
                     family = family,
-                    ownerId = me
+                    ownerId = me,
+                    cans = packages.cans,
+                    bottles = packages.bottles,
+                    otherPackages = packages.other,
+                    storeOnly = storeOnly
                 )
                 voucherDao.upsert(entity)
                 true
@@ -134,7 +141,9 @@ class VoucherRepository @Inject constructor(
         code: String? = null,
         codeType: String? = null,
         address: String? = null,
-        family: Boolean = false
+        family: Boolean = false,
+        packages: PackageCounts = PackageCounts(),
+        storeOnly: Boolean? = null
     ): ApiResult<Unit> {
         val me = myUserId()
         val existing = voucherDao.getById(id) ?: return ApiResult.Error(message = "Nie znaleziono bonu")
@@ -151,6 +160,10 @@ class VoucherRepository @Inject constructor(
             codeType = codeType?.let { CodeKind.fromApi(it).apiValue },
             address = address,
             family = family,
+            cans = packages.cans,
+            bottles = packages.bottles,
+            otherPackages = packages.other,
+            storeOnly = storeOnly,
             dirty = true,
             modifiedAt = now,
             syncError = null
@@ -278,7 +291,9 @@ class VoucherRepository @Inject constructor(
 
         // (a) push: wyślij dirty (syncError == null) w paczkach po 200 do /bony/sync.
         // Cudze bony (grupa): wykorzystanie i przywrócenie (każdy członek) oraz usunięcie (admin; serwer weryfikuje).
-        fun dtoFor(e: VoucherEntity) = e.toSyncDto()
+        // kursor 0 = jeszcze bez pełnego pobrania (np. tuż po aktualizacji), więc pustych pól nie czyścimy na serwerze
+        val clearMissing = syncPreferences.getCursor() != 0L
+        fun dtoFor(e: VoucherEntity) = e.toSyncDto(clearMissing)
 
         val dirty = voucherDao.getDirty()
             .filter { it.isOwnedBy(initialUserId) || it.used || it.restorePending || it.deleted }

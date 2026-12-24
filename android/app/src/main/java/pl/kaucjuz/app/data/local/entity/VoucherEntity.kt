@@ -28,5 +28,9 @@ data class VoucherEntity(
     val family: Boolean = false,
     val ownerId: String? = null,
     val ownerName: String? = null,
-    val sourceId: String? = null
+    val sourceId: String? = null,
+    val cans: Int? = null,
+    val bottles: Int? = null,
+    val otherPackages: Int? = null,
+    val storeOnly: Boolean? = null
 )

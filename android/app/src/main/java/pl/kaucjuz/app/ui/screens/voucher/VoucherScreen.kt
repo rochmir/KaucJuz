@@ -434,8 +434,10 @@ fun VoucherScreen(
                         }
                     }
 
-                    // Informacja o placówce (jeśli adres != null)
-                    if (!voucher.address.isNullOrBlank()) {
+                    // Informacja o placówce: „tylko tutaj” zależy od flagi (stare bony: od sieci), sam adres bez zastrzeżeń
+                    val storeOnly = voucher.storeOnly ?: (state.network?.onlyIssuingStore == true)
+                    val address = voucher.address?.takeIf { it.isNotBlank() }
+                    if (storeOnly || address != null) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -450,7 +452,11 @@ fun VoucherScreen(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = stringResource(R.string.voucher_store_only, voucher.address),
+                                text = when {
+                                    address == null -> stringResource(R.string.voucher_store_only_no_address)
+                                    storeOnly -> stringResource(R.string.voucher_store_only, address)
+                                    else -> stringResource(R.string.voucher_store_address, address)
+                                },
                                 color = c.pom,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -481,6 +487,23 @@ fun VoucherScreen(
                             label = stringResource(R.string.voucher_row_issue_date),
                             value = Dates.formatDisplayDate(voucher.issueDate),
                         )
+                    }
+                    // Opakowania (tylko podane liczniki; „Razem”, gdy jest ich więcej niż jeden)
+                    val split = voucher.cans != null || voucher.bottles != null
+                    val otherLabel = if (split) R.string.packages_other else R.string.packages_title
+                    val packages = listOf(
+                        R.string.packages_cans to voucher.cans,
+                        R.string.packages_bottles to voucher.bottles,
+                        otherLabel to voucher.otherPackages,
+                    ).mapNotNull { (label, count) -> count?.let { label to it } }
+                    val total = if (packages.size > 1) {
+                        listOf(R.string.packages_total to packages.sumOf { it.second })
+                    } else {
+                        emptyList()
+                    }
+                    (packages + total).forEach { (label, count) ->
+                        HorizontalDivider(color = c.linia, thickness = 1.dp)
+                        InfoRow(label = stringResource(label), value = count.toString())
                     }
                     // Widoczność (Osobisty / Rodzinny) - tylko właściciel w grupie
                     if (isOwn && state.inGroup) {

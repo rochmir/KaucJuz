@@ -159,6 +159,7 @@ pub fn opis_bonu(db: &Connection, krypto: &Krypto, w: &Row, cache: &mut HashMap<
         "adres": tajne("adres_szyfr")?,
         "puszki": w.get::<_, Option<i64>>("puszki")?,
         "butelki": w.get::<_, Option<i64>>("butelki")?,
+        "opakowaniaInne": w.get::<_, Option<i64>>("opakowania_inne")?,
         "tylkoPlacowka": w.get::<_, Option<bool>>("tylko_placowka")?,
         "uzyty": w.get::<_, i64>("uzyty")? == 1,
         "uzytyKiedy": w.get::<_, Option<i64>>("uzyty_kiedy")?,

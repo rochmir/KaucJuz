@@ -4,11 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.kaucjuz.app.domain.model.Voucher
 import pl.kaucjuz.app.domain.model.VoucherArchive
+import pl.kaucjuz.app.ui.screens.stats.PackageStats
 import pl.kaucjuz.app.ui.screens.stats.StatGroup
 import pl.kaucjuz.app.ui.screens.stats.StatsPeriod
 import pl.kaucjuz.app.ui.screens.stats.TimeGranularity
 import pl.kaucjuz.app.ui.screens.stats.buildTimeBuckets
 import pl.kaucjuz.app.ui.screens.stats.niceScaleMaxGr
+import pl.kaucjuz.app.ui.screens.stats.packageStats
 import pl.kaucjuz.app.ui.screens.stats.rangeGranularity
 import pl.kaucjuz.app.ui.screens.stats.statDate
 import pl.kaucjuz.app.ui.screens.stats.statGroup
@@ -201,6 +203,31 @@ class StatsLogicTest {
         assertEquals(listOf("2024", "2025", "2026", "2027"), yearBuckets.map { it.label })
         assertEquals(yStart, yearBuckets.first().start)
         assertEquals(yEnd, yearBuckets.last().end)
+    }
+
+    @Test
+    fun packageStats_countsOwnOriginalsByIssueDate() {
+        val dec = LocalDate.of(2026, 12, 1)
+        val vs = listOf(
+            // bez kwoty, termin poza okresem: liczy się data wydania
+            Voucher(id = "a", networkId = "lidl", cans = 3, bottles = 1, issueDate = "2026-12-05", expiry = "2027-03-01"),
+            Voucher(id = "b", otherPackages = 4, used = true, createdAt = ms(dec.plusDays(20))),
+            Voucher(id = "zero", cans = 0, issueDate = "2026-12-06"),
+            Voucher(id = "old", cans = 100, issueDate = "2026-11-30", expiry = "2026-12-20"),
+            Voucher(id = "foreign", cans = 100, issueDate = "2026-12-05", isOwn = false),
+            Voucher(id = "copy", cans = 100, issueDate = "2026-12-05", sourceId = "src"),
+            Voucher(id = "deleted", cans = 100, issueDate = "2026-12-05", deleted = true),
+            Voucher(id = "none", amountGr = 500, issueDate = "2026-12-05"),
+        )
+        val to = LocalDate.of(2026, 12, 31)
+        val all = packageStats(vs, dec, to, zone = zone)
+        assertEquals(PackageStats(cans = 3, bottles = 1, other = 4, vouchers = 3), all)
+        assertEquals(8, all.total)
+        assertEquals(PackageStats(cans = 3, bottles = 1, vouchers = 1), packageStats(vs, dec, to, shop = "lidl", zone = zone))
+        assertEquals(PackageStats(other = 4, vouchers = 1), packageStats(vs, dec, to, status = StatGroup.USED, zone = zone))
+        // zaznaczony kubełek czasu
+        assertEquals(PackageStats(other = 4, vouchers = 1), packageStats(vs, dec.plusDays(14), to, zone = zone))
+        assertEquals(PackageStats(), packageStats(emptyList(), zone = zone))
     }
 
     @Test

@@ -64,9 +64,10 @@
       kafel('Kończące się (≤ 7 dni)', bon(b.konczace), [['Liczba sztuk', bonSzt(b.konczace), 'ostrzezenie']]),
       kafel('Wykorzystane bony', bon(b.wykorzystane), [['Liczba sztuk', bonSzt(b.wykorzystane), 'szary']]),
       kafel('Przeterminowane bony', bon(b.przeterminowane), [['Liczba sztuk', bonSzt(b.przeterminowane), 'czerwony']]),
-      kafel('Zebrane opakowania', n((o.puszki || 0) + (o.butelki || 0)), [
+      kafel('Zebrane opakowania', n(o.razem), [
         ['Puszki', n(o.puszki)],
         ['Butelki', n(o.butelki)],
+        ['Bez podziału', n(o.inne)],
         ['Bony z podaną liczbą', n(o.bonow), 'szary']
       ]),
       kafel('Zgłoszenia od użytkowników', n(zg.nowe) + ' nowych', [

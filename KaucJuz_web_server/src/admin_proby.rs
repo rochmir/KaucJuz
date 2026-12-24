@@ -17,8 +17,19 @@ use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 const STATUSY: [&str; 3] = ["nowe", "zweryfikowane", "odrzucone"];
-// kolejność = id kategorii COCO (od 1); nowe pola dopisujemy tylko na końcu
-const POLA: [&str; 9] = ["siec", "kwota", "dataWydania", "termin", "kod", "puszki", "butelki", "adres", "tylkoPlacowka"];
+// (id kategorii COCO, pole); id są stałe, 6 wycofane i nie wolno użyć go ponownie
+const POLA: [(u8, &str); 8] = [
+    (1, "siec"),
+    (2, "kwota"),
+    (3, "dataWydania"),
+    (4, "termin"),
+    (5, "kod"),
+    (7, "opakowania"),
+    (8, "adres"),
+    (9, "tylkoPlacowka"),
+];
+// liczniki opakowań w `dane`; rozłączne, sumy nigdzie nie zapisujemy
+const LICZNIKI: [&str; 3] = ["puszki", "butelki", "opakowaniaInne"];
 const MAX_RAMEK: usize = 20;
 const MAX_ZDJEC_W_ZIP: i64 = 20_000;
 const BUFOR_WYMIAROW: usize = 1024 * 1024;
@@ -37,12 +48,15 @@ Opis annotations.json:
   annotations  lista ramek: id, image_id, category_id, bbox [x, y, szerokość, wysokość] w pikselach
                (lewy górny róg), area, iscrowd = 0 oraz attributes.wartosc – wartość pola
                zatwierdzona przez użytkownika (kwota w groszach, daty RRRR-MM-DD, identyfikator sieci,
-               puszki i butelki jako liczba sztuk, adres jako tekst, tylkoPlacowka jako true/false);
+               adres jako tekst, tylkoPlacowka jako true/false; dla pola \"opakowania\" suma sztuk);
+               dla pola \"opakowania\" bywają też attributes.puszki, attributes.butelki
+               i attributes.opakowaniaInne (bez podziału) – tylko te, które podano;
                dla pola \"kod\" wartości nie ma (kodów bonów nie zbieramy).
                Dla pola \"termin\" bywa też attributes.dniWaznosci – liczba dni ważności od daty wydania
                (bez daty wydania nie ma wtedy wartosc)
-  categories   pola na bonie: 1 siec, 2 kwota, 3 dataWydania, 4 termin, 5 kod, 6 puszki, 7 butelki,
-               8 adres, 9 tylkoPlacowka
+  categories   pola na bonie: 1 siec, 2 kwota, 3 dataWydania, 4 termin, 5 kod, 7 opakowania,
+               8 adres, 9 tylkoPlacowka (id 6 jest wycofane)
+               Jedna ramka \"opakowania\" obejmuje wszystkie linie opakowań.
   To samo pole może mieć na zdjęciu kilka ramek.
 
 Wczytanie w PyTorch (torchvision), po rozpakowaniu archiwum do bieżącego katalogu:
@@ -389,7 +403,7 @@ fn waliduj_dane(db: &Connection, dane: &Value) -> Result<Value, Blad> {
             wynik.insert(klucz.into(), Value::String(s.to_string()));
         }
     }
-    for (klucz, zakres) in [("puszki", 0..=1000), ("butelki", 0..=1000), ("dniWaznosci", 1..=730)] {
+    for (klucz, zakres) in LICZNIKI.map(|k| (k, 0..=1000)).into_iter().chain([("dniWaznosci", 1..=730)]) {
         if let Some(v) = obj.get(klucz).filter(|v| !v.is_null()) {
             let Some(n) = calkowita(v).filter(|n| zakres.contains(n)) else {
                 return Err(Blad::dane(format!(
@@ -446,7 +460,7 @@ pub fn waliduj_pola(pola: &Value) -> Result<Value, Blad> {
         let Some(obj) = r.as_object() else {
             return Err(Blad::dane("Niepoprawne pole ramki."));
         };
-        let Some(pole) = obj.get("pole").and_then(Value::as_str).filter(|p| POLA.contains(p)) else {
+        let Some(pole) = obj.get("pole").and_then(Value::as_str).filter(|p| POLA.iter().any(|(_, n)| n == p)) else {
             return Err(Blad::dane("Niepoprawne pole ramki."));
         };
         let (Some(x), Some(y), Some(w), Some(h)) = (
@@ -603,7 +617,7 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
 
         for r in pola {
             let Some(pole) = r.get("pole").and_then(Value::as_str) else { continue };
-            let Some(kat) = POLA.iter().position(|&p| p == pole) else { continue };
+            let Some(&(kat, _)) = POLA.iter().find(|(_, n)| *n == pole) else { continue };
             let x = r.get("x").and_then(Value::as_f64).unwrap_or(0.0);
             let y = r.get("y").and_then(Value::as_f64).unwrap_or(0.0);
             let rw = r.get("w").and_then(Value::as_f64).unwrap_or(0.0);
@@ -621,8 +635,6 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
                 "kwota" => Some("kwotaGr"),
                 "dataWydania" => Some("dataWydania"),
                 "termin" => Some("termin"),
-                "puszki" => Some("puszki"),
-                "butelki" => Some("butelki"),
                 "adres" => Some("adres"),
                 "tylkoPlacowka" => Some("tylkoPlacowka"),
                 _ => None,
@@ -630,6 +642,18 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
             if let Some(klucz) = klucz {
                 if let Some(wartosc) = dane.get(klucz).filter(|v| !v.is_null()) {
                     attributes.insert("wartosc".into(), wartosc.clone());
+                }
+            }
+            if pole == "opakowania" {
+                let mut suma = None;
+                for k in LICZNIKI {
+                    if let Some(n) = dane.get(k).and_then(Value::as_i64) {
+                        attributes.insert(k.into(), json!(n));
+                        suma = Some(suma.unwrap_or(0) + n);
+                    }
+                }
+                if let Some(suma) = suma {
+                    attributes.insert("wartosc".into(), json!(suma));
                 }
             }
             if pole == "termin" {
@@ -640,7 +664,7 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
             adnotacje.push(json!({
                 "id": adnotacje.len() + 1,
                 "image_id": id_obrazu,
-                "category_id": kat + 1,
+                "category_id": kat,
                 "bbox": ramka,
                 "area": area,
                 "iscrowd": 0,
@@ -657,7 +681,7 @@ async fn eksport(app: &App, req: &Zadanie) -> Wynik {
             "height": z.wys,
         })).collect::<Vec<_>>(),
         "annotations": adnotacje,
-        "categories": POLA.iter().enumerate().map(|(i, nazwa)| json!({"id": i + 1, "name": nazwa})).collect::<Vec<_>>(),
+        "categories": POLA.iter().map(|(id, nazwa)| json!({"id": id, "name": nazwa})).collect::<Vec<_>>(),
     });
 
     let dzis = chrono::Utc::now().format("%Y-%m-%d").to_string();

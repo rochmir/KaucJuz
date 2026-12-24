@@ -1,5 +1,6 @@
 package pl.kaucjuz.app.data.recognition
 
+import pl.kaucjuz.app.data.training.TrainingMetadata
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -23,8 +24,9 @@ class VoucherLayout(
      * Ramki dla wartości zatwierdzonych przez użytkownika: linia z tą wartością, a gdy OCR jej nie odczytał
      * (użytkownik ją poprawił), linia wskazana przez sieć. Pole puste w formularzu nie dostaje ramki.
      */
-    fun boxes(network: String, amountGr: Int, issueDate: String?, expiry: String): List<FieldBox> {
-        val issued = issueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    fun boxes(confirmed: TrainingMetadata): List<FieldBox> {
+        val (network, amountGr, expiry) = confirmed
+        val issued = confirmed.issueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         fun date(i: Int) = VoucherText.date(lines[i].text)?.value
         fun days(i: Int) = VoucherText.days(lines[i].text)
         fun best(cls: Int, matches: (Int) -> Boolean) =
@@ -50,15 +52,26 @@ class VoucherLayout(
             relative("dataWydania", line(VoucherFeatures.ISSUE, issued != null) { date(it) != null }),
             relative("termin", line(VoucherFeatures.EXPIRY, expiry.isNotBlank()) { date(it) != null || days(it) != null }),
             relative("kod", code),
+            relative("opakowania", if (confirmed.packages == PackageCounts()) null else packagesBox()),
+            relative("adres", if (confirmed.address.isNullOrBlank()) null else VoucherText.addressLine(lines.map { it.text })?.let { lines[it].box }),
+            relative("tylkoPlacowka", if (!confirmed.storeOnly) null else lines.firstOrNull { VoucherText.isStoreOnly(it.text) }?.box),
         )
     }
+
+    /** Jedna ramka na wszystkie linie opakowań. */
+    private fun packagesBox(): Box? = lines.filter { VoucherText.packages(it.text) != null }.map { it.box }
+        .reduceOrNull { a, b -> Box(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
 
     private fun probability(line: Int, cls: Int) = probabilities[line * VoucherFeatures.CLASSES + cls]
 
     /** Margines jak w wycinkach dla sieci; całe 1/10000, żeby x + w nie przekroczyło 1. */
     private fun relative(field: String, box: Box?): FieldBox? {
         if (box == null) return null
-        val m = if (field == "kod") 0.0 else .25 * box.height
+        val m = when (field) {
+            "kod" -> 0.0
+            "opakowania" -> .1 * box.height // kilka linii naraz
+            else -> .25 * box.height
+        }
         fun scale(v: Double, size: Int) = (v / size * 10000).roundToInt().coerceIn(0, 10000)
         val x = scale(box.left - m, width)
         val y = scale(box.top - m, height)

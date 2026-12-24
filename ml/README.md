@@ -10,6 +10,8 @@ Wszystko działa na telefonie, zdjęcie nigdzie nie wychodzi.
   Wynik: rola linii (sieć / kwota / data wydania / termin / inne) i sklep.
 - **Parser** (`cechy.py`) wyciąga wartość ze wskazanej linii. Kwoty i daty nigdy nie są generowane przez sieć.
 - **Reguły** są drugim głosem: uzupełniają pole, którego sieć nie znalazła, zawsze oznaczone jako niepewne.
+- **Opakowania, „tylko ta placówka” i adres** czytają same reguły (`dodatki` w `cechy.py`), bez sieci. Liczba opakowań jest pewna, gdy
+  zgadza się z kwotą (0,50 zł za sztukę, 0,10 zł bez kaucji). Adres szukany jest tylko na bonie ważnym w jednym sklepie i zawsze jest niepewny.
 - **Kod bonu** odczytuje wyłącznie czytnik kodów ML Kit.
 - Bon w euro nie wypełnia kwoty. Nieznany sklep zostaje pusty.
 
@@ -21,7 +23,7 @@ pilnuje tego `VoucherFeaturesTest` na syntetycznym pliku wzorcowym.
     uv venv --python 3.12 ml/.venv
     uv pip install --python ml/.venv/Scripts/python.exe -r ml/requirements.txt
 
-Na Windowsie dodaj `ml/.venv/Scripts` do PATH (eksport woła `flatc`). Rozpakuj paczkę zdjęć do `ml/dane/paczka1` i dołóż `ocr.json`:
+Na Windowsie dodaj `ml/.venv/Scripts` do PATH (eksport woła `flatc`). Rozpakuj paczkę zdjęć do `ml/dane/paczka2` i dołóż `ocr.json`:
 wynik ML Kit z emulatora lub telefonu, dla zdjęć w skali do 1600 px (`{plik: {w, h, lines: [{t, b}], codes: [{b, v}]}}`).
 Uczymy na odczytach ML Kit, bo takie same dostanie aplikacja.
 
@@ -33,6 +35,27 @@ Uczymy na odczytach ML Kit, bo takie same dostanie aplikacja.
     python ml/trenuj.py wzorzec                # po zmianie cech lub parsera
 
 `ml/dane/`, `ml/runs/` i zdjęcia są w `.gitignore` i nie mogą trafić do repo.
+
+## Wyniki, paczka 2 (50 zdjęć po odrzuceniu 3 duplikatów i bonu w euro)
+
+Paczka 2 to te same zdjęcia co paczka 1 i 4 nowe. Walidacja krzyżowa jak niżej, model z wersji 0.7.0:
+
+| Co | Wynik |
+|---|---|
+| Sieć pełna + reguły, sieć/kwota/daty | **48/50** (na 46 zdjęciach paczki 1: 45/46, bez zmian) |
+| Błędna wartość wpisana bez ostrzeżenia | 0; w obu pozostałych bonach brakuje daty wydania, której OCR nie odczytał |
+| Liczba opakowań (reguły) | 50/50 |
+| „Tylko ta placówka” (reguły) | 50/50 |
+| Adres placówki (reguły) | odczytany na 8 z 11 bonów; to tylko 4 różne sklepy i tekst bywa z literówkami |
+| Sieć pełna, cały wzór bonu nieznany | 38/50 (głównie Społem bez sklepu) |
+
+Model z wersji 0.6.0 na 4 nowych zdjęciach, których nigdy nie widział: 3/4. Na czwartym (przeterminowana Biedronka) termin trafił bez ostrzeżenia
+do daty wydania. Stąd reguła `pod_do_dnia`: data tuż pod „ważny do dnia” to zawsze termin.
+
+Gotowy `bony.pte` w aplikacji (emulator, wszystkie 54 zdjęcia): 0 różnic względem Pythona, 47/50 bonów ze wszystkimi polami. Ten model widział
+te zdjęcia w treningu, więc to test zgodności, nie trafności. Trzeci brak: OCR przeczytał termin „06-KWI-2027” jako „06-BUI-2027”, pole zostaje puste.
+
+Reguły opakowań, placówki i `pod_do_dnia` powstały na tych samych zdjęciach, na których są oceniane, więc na nowych wzorach bonów będzie gorzej.
 
 ## Wyniki, paczka 1 (46 zdjęć po odrzuceniu 3 duplikatów i bonu w euro)
 

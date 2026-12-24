@@ -179,7 +179,11 @@ object VoucherFeatures {
         val amount = if (foreign) null else best(AMOUNT, VoucherText::amount)
         if (amount != null && (amount.first < SURE || amount.second.corrected)) uncertain += VoucherField.AMOUNT
 
-        val issue = best(ISSUE) { t -> VoucherText.date(t)?.takeIf { it.value <= today } }
+        val issue = lines.indices
+            .filter { !isUnderValidUntil(lines, it) }
+            .mapNotNull { i -> VoucherText.date(lines[i].text)?.takeIf { it.value <= today }?.let { probabilities[i * CLASSES + ISSUE] to it } }
+            .filter { it.first >= MINIMUM }
+            .maxByOrNull { it.first }
         val issued = issue?.second?.value
         if (issue != null && (issue.first < SURE || issue.second.corrected)) uncertain += VoucherField.ISSUE_DATE
 
@@ -225,8 +229,34 @@ object VoucherFeatures {
             expiry = rules.expiry
             uncertain += VoucherField.EXPIRY
         }
-        return RecognizedVoucher(byName ?: byLogo, amountGr, issueDate?.toString(), expiry?.toString(), uncertain)
+        val packageLines = all.mapNotNull { VoucherText.packages(it.text) }.filter { it.count > 0 }
+        fun count(kind: VoucherText.PackageLine.Kind) = packageLines.filter { it.kind == kind }.sumOf { it.count }.takeIf { it > 0 }
+        // Liczba opakowań jest pewna, gdy zgadza się z kwotą.
+        if (packageLines.isNotEmpty() && (packageLines.any { it.corrected } || packageLines.sumOf { it.valueGr } != amountGr)) {
+            uncertain += VoucherField.PACKAGES
+        }
+        val storeOnly = all.any { VoucherText.isStoreOnly(it.text) }
+        val address = if (storeOnly) VoucherText.addressLine(all.map { it.text })?.let { all[it].text.trim() } else null
+        if (address != null) uncertain += VoucherField.ADDRESS
+        return RecognizedVoucher(
+            networkId = byName ?: byLogo,
+            amountGr = amountGr,
+            issueDate = issueDate?.toString(),
+            expiry = expiry?.toString(),
+            packages = if (packageLines.isEmpty()) null else PackageCounts(
+                cans = count(VoucherText.PackageLine.Kind.CANS),
+                bottles = count(VoucherText.PackageLine.Kind.BOTTLES),
+                other = count(VoucherText.PackageLine.Kind.OTHER),
+            ),
+            storeOnly = storeOnly,
+            address = address,
+            uncertain = uncertain,
+        )
     }
+
+    /** Data tuż pod „BON WAŻNY DO DNIA:” to zawsze termin, także na przeterminowanym bonie. */
+    private fun isUnderValidUntil(lines: List<OcrLine>, i: Int) =
+        i > 0 && "DODNIA" in VoucherText.fold(lines[i - 1].text).filterNot { it.isWhitespace() }
 
     private class Rules(val amount: Int?, val issue: LocalDate?, val expiry: LocalDate?)
 
@@ -240,7 +270,8 @@ object VoucherFeatures {
         return when {
             dates.size > 1 -> Rules(amount, dates.first(), dates.last())
             dates.isEmpty() -> Rules(amount, null, null)
-            dates[0] > today -> Rules(amount, null, dates[0])
+            dates[0] > today || lines.indices.any { VoucherText.date(lines[it].text) != null && isUnderValidUntil(lines, it) } ->
+                Rules(amount, null, dates[0])
             else -> Rules(amount, dates[0], days?.let { dates[0].plusDays(it.toLong()) })
         }
     }

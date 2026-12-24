@@ -21,7 +21,7 @@ class TrainingPhotoPreferences @Inject constructor(
         val KEY_WIFI_ONLY = booleanPreferencesKey("training_photos_wifi_only")
 
         /** Nowa treść zgody = nowy klucz: kto zgodził się na poprzednią, zostanie zapytany ponownie. */
-        val KEY_CONSENT_AT = longPreferencesKey("training_photos_consent_v2_at")
+        val KEY_CONSENT_AT = longPreferencesKey("training_photos_consent_v3_at")
     }
 
     /** Przełącznik włączony (zgoda na obecną treść udzielona i nie cofnięta). */

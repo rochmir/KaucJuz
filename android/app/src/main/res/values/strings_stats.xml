@@ -3,4 +3,8 @@
     <string name="stats_over_time">W czasie</string>
     <string name="stats_range_total">Suma za zakres: %1$s</string>
     <string name="stats_bar_cd">%1$s: %2$s</string>
+    <string name="stats_packages_title">Moje opakowania</string>
+    <string name="stats_packages_by_issue_date">Z Twoich bonów, według daty wydania</string>
+    <string name="stats_packages_empty">Brak bonów z liczbą opakowań w tym wyborze</string>
+    <string name="stats_packages_vouchers">Bony z liczbą opakowań</string>
 </resources>

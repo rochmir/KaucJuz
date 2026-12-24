@@ -105,7 +105,7 @@ class ArchiveAndUpdateTest {
 
     @Test
     fun trainingMetadata_tooLongHeaderIsNull() {
-        assertNull(TrainingMetadata.encodeHeader("x".repeat(2000)))
+        assertNull(TrainingMetadata.encodeHeader("x".repeat(TrainingMetadata.MAX_HEADER_BYTES)))
     }
 
     @Test
